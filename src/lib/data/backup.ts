@@ -9,6 +9,7 @@ import { readLibrary, replaceLibrary } from './library';
 import {
   DEFAULT_BOOKCASE_ID,
   DEFAULT_ROW_ID,
+  EFFECTS,
   SPINE_HEIGHT,
   SPINE_PATTERNS,
   SPINE_WIDTH,
@@ -16,7 +17,6 @@ import {
   type Bookcase,
   type LibraryData,
   type Row,
-  type SpinePattern,
 } from './types';
 
 const APP = 'libreria-recuerdos';
@@ -88,8 +88,8 @@ function color(value: unknown): string {
   return result;
 }
 
-function pattern(value: unknown): SpinePattern {
-  return SPINE_PATTERNS.find((known) => known === value) ?? fail('unknown pattern');
+function oneOf<T extends string>(known: readonly T[], value: unknown): T {
+  return known.find((item) => item === value) ?? fail('unknown choice');
 }
 
 function image(value: unknown): Blob {
@@ -142,7 +142,7 @@ function book(raw: Fields): Omit<Book, 'x'> {
     accentColor: color(raw.accentColor),
     spineHeight: number(raw.spineHeight, SPINE_HEIGHT.min, SPINE_HEIGHT.max),
     spineWidth: number(raw.spineWidth, SPINE_WIDTH.min, SPINE_WIDTH.max),
-    spinePattern: pattern(raw.spinePattern),
+    spinePattern: oneOf(SPINE_PATTERNS, raw.spinePattern),
     rowId: id(raw.rowId),
     vidrieraId: text(raw.vidrieraId),
   };
@@ -155,6 +155,8 @@ function book(raw: Fields): Omit<Book, 'x'> {
     spineArt: optional(raw.spineArt, art),
     coverArt: optional(raw.coverArt, art),
     hideSpineTitle: optional(raw.hideSpineTitle, flag),
+    effect: optional(raw.effect, (value) => oneOf(EFFECTS, value)),
+    effectColor: optional(raw.effectColor, color),
   };
   const present = Object.entries(extras).filter(([, value]) => value !== undefined);
   return Object.assign(result, Object.fromEntries(present));

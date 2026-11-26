@@ -7,6 +7,9 @@ import type { PixelArt } from '../paint/art';
 export const SPINE_PATTERNS = ['plain', 'bands', 'runes', 'gems'] as const;
 export type SpinePattern = (typeof SPINE_PATTERNS)[number];
 
+export const EFFECTS = ['glow', 'sparkles'] as const;
+export type Effect = (typeof EFFECTS)[number];
+
 export const SPINE_HEIGHT = { min: 90, max: 140 } as const;
 export const SPINE_WIDTH = { min: 24, max: 48 } as const;
 
@@ -57,6 +60,9 @@ export interface BookDetails {
   spineArt?: PixelArt;
   /** Only used with painted spines. */
   hideSpineTitle?: boolean;
+  /** A magic effect on the shelf, in the chosen color. */
+  effect?: Effect;
+  effectColor?: string;
 }
 
 export interface Book extends BookDetails {

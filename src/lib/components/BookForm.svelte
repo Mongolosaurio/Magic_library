@@ -2,6 +2,8 @@
   import { untrack } from 'svelte';
   import { createBook, updateBook } from '../data/books';
   import {
+    EFFECTS,
+    type Effect,
     SPINE_HEIGHT,
     SPINE_PATTERNS,
     SPINE_WIDTH,
@@ -54,6 +56,8 @@
   let spineArt = $state.raw(start.spineArt);
   let hideSpineTitle = $state(start.hideSpineTitle ?? false);
   let coverArt = $state.raw(start.coverArt);
+  let effect = $state<Effect | ''>(start.effect ?? '');
+  let effectColor = $state(start.effectColor ?? start.accentColor);
   let painting = $state<'spine' | 'cover'>();
   let saving = $state(false);
 
@@ -71,6 +75,7 @@
     ...(notes.trim() && { notes: notes.trim() }),
     ...(cover && { cover }),
     ...(coverArt && { coverArt }),
+    ...(effect && { effect, effectColor }),
     ...(spineArt && { spineArt }),
     ...(spineArt && hideSpineTitle && { hideSpineTitle }),
   }));
@@ -149,6 +154,20 @@
             {/each}
           </select>
         </label>
+        <div class="pair">
+          <label>
+            {$t('effect')}
+            <select bind:value={effect}>
+              <option value="">{$t('effect_none')}</option>
+              {#each EFFECTS as option}
+                <option value={option}>{$t(`effect_${option}`)}</option>
+              {/each}
+            </select>
+          </label>
+          {#if effect}
+            <label>{$t('effectColor')}<input type="color" bind:value={effectColor} /></label>
+          {/if}
+        </div>
         <label>{$t('height')}<input type="range" bind:value={spineHeight} {...SPINE_HEIGHT} /></label>
         <label>{$t('thickness')}<input type="range" bind:value={spineWidth} {...SPINE_WIDTH} /></label>
         <div class="actions">

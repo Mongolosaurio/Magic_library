@@ -16,21 +16,29 @@
 
 <div
   class="spine {book.spineArt ? 'painted' : book.spinePattern}"
+  class:glow={book.effect === 'glow'}
   style:width="{book.spineWidth}px"
   style:height="{book.spineHeight}px"
   style:--spine={book.spineColor}
   style:--trim={book.accentColor}
   style:--decoration={decoration}
   style:--art={book.spineArt ? artUrl(book.spineArt) : 'none'}
+  style:--magic={book.effectColor ?? book.accentColor}
   title={book.author ? `${book.title} — ${book.author}` : book.title}
 >
   {#if !(book.spineArt && book.hideSpineTitle)}
-    <span style:color={book.spineArt ? undefined : readableOn(book.spineColor)}>{book.title}</span>
+    <span class="title" style:color={book.spineArt ? undefined : readableOn(book.spineColor)}>{book.title}</span>
+  {/if}
+  {#if book.effect === 'sparkles'}
+    {#each [0, 1, 2, 3, 4] as i}
+      <i aria-hidden="true" style="left: {(i * 37 + 12) % 80}%; top: {i * 19 + 6}%; animation-delay: {i * -0.37}s"></i>
+    {/each}
   {/if}
 </div>
 
 <style>
   .spine {
+    position: relative;
     display: flex;
     flex: none;
     justify-content: center;
@@ -60,7 +68,7 @@
     );
   }
 
-  .bands span { background: var(--spine); }
+  .bands .title { background: var(--spine); }
 
   .runes, .gems {
     background-image: var(--decoration);
@@ -84,12 +92,47 @@
     image-rendering: pixelated;
   }
 
-  .painted span {
+  .painted .title {
     color: #fff;
     text-shadow: 1px 1px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000;
   }
 
-  span {
+  /* Light around the book. It also shows when motion is reduced. */
+  .spine.glow {
+    box-shadow:
+      inset 0 0 8px var(--magic),
+      0 0 0 2px var(--magic),
+      0 0 14px 5px var(--magic);
+    animation: glow 2.4s ease-in-out infinite;
+  }
+
+  @keyframes glow {
+    50% {
+      box-shadow:
+        inset 0 0 4px var(--magic),
+        0 0 0 2px var(--magic),
+        0 0 6px 2px var(--magic);
+    }
+  }
+
+  /* Little crosses of light that twinkle. */
+  i {
+    position: absolute;
+    width: 6px;
+    height: 6px;
+    background:
+      linear-gradient(var(--magic), var(--magic)) center / 100% 2px no-repeat,
+      linear-gradient(var(--magic), var(--magic)) center / 2px 100% no-repeat;
+    filter: drop-shadow(0 0 2px #fff);
+    pointer-events: none;
+    animation: twinkle 1.8s steps(6) infinite;
+  }
+
+  @keyframes twinkle {
+    50% { opacity: 0; transform: scale(0.3); }
+  }
+
+  .title {
     overflow: hidden;
     font-size: 12px;
     line-height: 1.1;

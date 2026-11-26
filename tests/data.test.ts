@@ -291,7 +291,7 @@ describe('backup', () => {
     const cover = new Blob([new Uint8Array([1, 2, 3, 255])], { type: 'image/png' });
     const spineArt = { width: 2, height: 1, palette: ['#112233'], pixels: [1, 0] };
     await updateBook(first, {
-      ...details('first'), cover, spineArt, coverArt: spineArt, hideSpineTitle: true, notes: 'ñandú', rating: 5, year: 1954,
+      ...details('first'), effect: 'glow', effectColor: '#00ff88', cover, spineArt, coverArt: spineArt, hideSpineTitle: true, notes: 'ñandú', rating: 5, year: 1954,
     });
     await setWoodArt(DEFAULT_BOOKCASE_ID, spineArt);
     await setWallArt(spineArt);
