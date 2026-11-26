@@ -55,11 +55,36 @@
     -webkit-touch-callout: none;
   }
 
+  /* Leather grain and the edge of the pages on top (not on painted spines). */
+  .spine:not(.painted)::before {
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(#e9dcb9 0 2px, #6b5a3a 2px 3px, transparent 3px),
+      radial-gradient(rgb(0 0 0 / 22%) 1px, transparent 1.5px) 0 0 / 7px 5px,
+      radial-gradient(rgb(255 255 255 / 12%) 1px, transparent 1.5px) 3px 2px / 11px 9px;
+    content: '';
+    pointer-events: none;
+  }
+
+  /* Two gilded lines at each end and a faint label behind the title. */
+  .plain { padding: 18px 0; }
+
   .plain {
-    background-image: linear-gradient(var(--trim), var(--trim)), linear-gradient(var(--trim), var(--trim));
-    background-position: 0 8px, 0 calc(100% - 8px);
-    background-size: 100% 3px;
+    background-image:
+      linear-gradient(var(--trim), var(--trim)),
+      linear-gradient(var(--trim), var(--trim)),
+      linear-gradient(var(--trim), var(--trim)),
+      linear-gradient(var(--trim), var(--trim));
+    background-position: 0 8px, 0 13px, 0 calc(100% - 8px), 0 calc(100% - 13px);
+    background-size: 100% 3px, 100% 1px, 100% 3px, 100% 1px;
     background-repeat: no-repeat;
+  }
+
+  .plain .title {
+    padding: 4px 2px;
+    background: rgb(0 0 0 / 14%);
+    box-shadow: 0 0 0 1px var(--trim);
   }
 
   .bands {
