@@ -8,6 +8,7 @@ export type Dialog =
   | { type: 'vidriera'; id: string }
   | { type: 'move'; kind: ItemKind; id: string }
   | { type: 'search'; place: Place }
+  | { type: 'appearance'; bookcaseId: string }
   | { type: 'settings' };
 
 interface Question {

@@ -1,6 +1,7 @@
 import Dexie from 'dexie';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { exportLibrary, importLibrary, InvalidBackupError } from '../src/lib/data/backup';
+import { setWallArt, setWoodArt } from '../src/lib/data/appearance';
 import { createBook, deleteBook, moveBook, updateBook } from '../src/lib/data/books';
 import * as containers from '../src/lib/data/containers';
 import { db, ensureDefaults } from '../src/lib/data/db';
@@ -271,6 +272,19 @@ describe('coming from version 1', () => {
   });
 });
 
+describe('painted patterns', () => {
+  it('can be removed again', async () => {
+    const art = { width: 1, height: 1, palette: ['#112233'], pixels: [1] };
+    await setWoodArt(DEFAULT_BOOKCASE_ID, art);
+    await setWoodArt(DEFAULT_BOOKCASE_ID, undefined);
+    await setWallArt(art);
+    await setWallArt(undefined);
+    const data = await readLibrary();
+    expect(data.bookcases[0]).not.toHaveProperty('woodArt');
+    expect(data).not.toHaveProperty('wall');
+  });
+});
+
 describe('backup', () => {
   it('restores everything, covers included', async () => {
     const { first } = await fantasy();
@@ -279,15 +293,20 @@ describe('backup', () => {
     await updateBook(first, {
       ...details('first'), cover, spineArt, coverArt: spineArt, hideSpineTitle: true, notes: 'ñandú', rating: 5, year: 1954,
     });
+    await setWoodArt(DEFAULT_BOOKCASE_ID, spineArt);
+    await setWallArt(spineArt);
     const before = await readLibrary();
     const file = await exportLibrary();
 
     await db.books.clear();
+    await setWallArt(undefined);
     await importLibrary(file);
 
     const after = await readLibrary();
     expect(await exportLibrary().then((t) => JSON.parse(t).books)).toEqual(JSON.parse(file).books);
     expect(after.vidrieras).toEqual(before.vidrieras);
+    expect(after.bookcases).toEqual(before.bookcases);
+    expect(after.wall).toEqual(spineArt);
     const restored = after.books.find((book) => book.id === first)!;
     expect(new Uint8Array(await restored.cover!.arrayBuffer())).toEqual(
       new Uint8Array([1, 2, 3, 255]),

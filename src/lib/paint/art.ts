@@ -11,6 +11,9 @@ export interface PixelArt {
 /** Size of a painted cover, in art pixels. */
 export const COVER_ART = { width: 70, height: 100 } as const;
 
+/** Size of the repeating patterns (wood and wall). */
+export const TILE_ART = { width: 32, height: 32 } as const;
+
 /** The same drawing while it is being edited: one color per pixel, '' if transparent. */
 export interface Grid {
   width: number;

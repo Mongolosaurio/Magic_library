@@ -23,6 +23,11 @@ Bookcase > shelf row > display case (optional; "vidriera" in Spanish and in the 
 - Deleting a bookcase, row or display case never deletes books. When something does not
   fit, it goes to another row (a new one if needed).
 
+## Painting
+A built-in pixel editor paints **book spines** and **covers** (from the book's form), the
+**wood** of each bookcase ("Appearance") and the **background wall** (Settings). Drawings are
+saved with your library and included in backups.
+
 ## Running it
 
 You need [Node.js](https://nodejs.org). In a terminal, inside this folder:
@@ -49,6 +54,7 @@ different books.
 | `src/lib/data/` | Saving and loading. Nothing else touches the database |
 | `src/lib/layout/` | Calculating where things stand (no screen, no database) |
 | `src/lib/drag/` | Dragging books and display cases |
+| `src/lib/paint/` | Pixel drawings and the paint tools |
 | `src/lib/search/` | Open Library search |
 | `src/lib/i18n/` | Texts in English (`en.ts`) and Spanish (`es.ts`) |
 | `src/lib/theme/` | Themes, colors and pixel art |

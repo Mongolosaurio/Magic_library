@@ -15,6 +15,8 @@ export interface Bookcase {
   /** Empty for the default bookcase until you rename it (the screen shows a translated name). */
   name: string;
   position: number;
+  /** Painted pattern repeated over the bookcase. */
+  woodArt?: PixelArt;
 }
 
 export interface Row {
@@ -80,4 +82,6 @@ export interface LibraryData {
   rows: Row[];
   vidrieras: Vidriera[];
   books: Book[];
+  /** Painted pattern repeated over the background wall. */
+  wall?: PixelArt;
 }

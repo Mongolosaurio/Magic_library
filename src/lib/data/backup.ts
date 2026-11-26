@@ -186,11 +186,15 @@ export function parseBackup(json: string): LibraryData {
   if (file.app !== APP) fail('not a backup of this app');
   if (file.version !== 1 && file.version !== VERSION) fail('unsupported version');
 
-  const bookcases: Bookcase[] = list(file.bookcases).map((raw) => ({
-    id: id(raw.id),
-    name: text(raw.name),
-    position: number(raw.position),
-  }));
+  const bookcases: Bookcase[] = list(file.bookcases).map((raw) => {
+    const woodArt = optional(raw.woodArt, art);
+    return {
+      id: id(raw.id),
+      name: text(raw.name),
+      position: number(raw.position),
+      ...(woodArt && { woodArt }),
+    };
+  });
   const rows: Row[] = list(file.rows).map((raw) => ({
     id: id(raw.id),
     bookcaseId: id(raw.bookcaseId),
@@ -213,7 +217,9 @@ export function parseBackup(json: string): LibraryData {
     return upgradeLibrary(old, newId);
   }
 
+  const wall = optional(file.wall, art);
   const data: LibraryData = {
+    ...(wall && { wall }),
     bookcases,
     rows,
     vidrieras: rawVidrieras.map((raw) => ({

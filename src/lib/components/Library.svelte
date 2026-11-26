@@ -111,6 +111,7 @@
   }
 
   .hint {
+    text-shadow: 1px 1px 0 #000, 0 0 6px #000;
     margin: 8px 0 12px;
     font-size: 0.9rem;
   }

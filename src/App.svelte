@@ -1,4 +1,5 @@
 <script lang="ts">
+  import AppearanceDialog from './lib/components/AppearanceDialog.svelte';
   import BookDetail from './lib/components/BookDetail.svelte';
   import BookForm from './lib/components/BookForm.svelte';
   import Decor from './lib/components/Decor.svelte';
@@ -11,8 +12,15 @@
   import VidrieraDialog from './lib/components/VidrieraDialog.svelte';
   import { library } from './lib/data/library';
   import { t } from './lib/i18n';
+  import { artUrl } from './lib/paint/art';
   import './lib/theme/themes';
   import { open, ui } from './lib/ui.svelte';
+
+  // A painted wall covers the wallpaper of the theme.
+  $effect(() => {
+    const wall = $library.data?.wall;
+    document.body.style.backgroundImage = wall ? artUrl(wall) : '';
+  });
 </script>
 
 <svelte:window onunhandledrejection={() => (ui.error = true)} />
@@ -53,6 +61,8 @@
         <VidrieraDialog {data} id={ui.dialog.id} />
       {:else if ui.dialog?.type === 'move'}
         <MoveDialog {data} kind={ui.dialog.kind} id={ui.dialog.id} />
+      {:else if ui.dialog?.type === 'appearance'}
+        <AppearanceDialog {data} id={ui.dialog.bookcaseId} />
       {:else if ui.dialog?.type === 'search'}
         <SearchDialog place={ui.dialog.place} />
       {/if}
@@ -60,7 +70,7 @@
   {/if}
 
   {#if ui.dialog?.type === 'settings'}
-    <Settings />
+    <Settings wall={$library.data?.wall} />
   {/if}
 </main>
 

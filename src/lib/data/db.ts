@@ -1,5 +1,6 @@
 import Dexie, { type EntityTable } from 'dexie';
 import { upgradeLibrary } from '../layout/migrate';
+import type { PixelArt } from '../paint/art';
 import {
   DEFAULT_BOOKCASE_ID,
   DEFAULT_ROW_ID,
@@ -9,12 +10,19 @@ import {
   type Vidriera,
 } from './types';
 
+/** Things about the whole library. For now only the painted wall. */
+export interface Setting {
+  id: 'wall';
+  art: PixelArt;
+}
+
 /** The database lives in the browser, on this device only (IndexedDB). */
 export const db = new Dexie('libreria-recuerdos') as Dexie & {
   bookcases: EntityTable<Bookcase, 'id'>;
   rows: EntityTable<Row, 'id'>;
   vidrieras: EntityTable<Vidriera, 'id'>;
   books: EntityTable<Book, 'id'>;
+  settings: EntityTable<Setting, 'id'>;
 };
 
 // Only the fields we search by are listed here; every other field is stored too.
@@ -38,9 +46,11 @@ db.version(2).upgrade(async (tx) => {
   }
 });
 
+db.version(3).stores({ settings: 'id' });
+
 /** Runs several changes as one: either all are saved or none. */
 export function transaction<T>(work: () => Promise<T>): Promise<T> {
-  return db.transaction('rw', [db.bookcases, db.rows, db.vidrieras, db.books], work);
+  return db.transaction('rw', db.tables, work);
 }
 
 /** A random id. (`crypto.randomUUID` is missing on plain http addresses, so we avoid it.) */

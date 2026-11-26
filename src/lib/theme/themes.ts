@@ -18,35 +18,35 @@ interface Theme {
     glass: string;
     spark: string;
   };
-  wallpaper: string;
+  wallpaper: { art: string[]; colors: Record<string, string> };
 }
 
-const stones = sprite(
-  [
+const stones = {
+  art: [
     'aaaaaaab', 'aaaaaaab', 'aaaaaaab', 'bbbbbbbb',
     'aaabaaaa', 'aaabaaaa', 'aaabaaaa', 'bbbbbbbb',
   ],
-  { a: '#251d38', b: '#1a1429' },
-);
+  colors: { a: '#251d38', b: '#1a1429' },
+};
 
-const leaves = sprite(
-  [
+const leaves = {
+  art: [
     '............', '..aa........', '.aaab.......', '..abb.......',
     '...b........', '............', '........a...', '.......aaa..',
     '......baa...', '......bb....', '............', '............',
   ],
-  { a: '#1f4a34', b: '#183b2a' },
-);
+  colors: { a: '#1f4a34', b: '#183b2a' },
+};
 
-const stars = sprite(
-  [
+const stars = {
+  art: [
     '................', '..a.............', '................', '.........b......',
     '................', '.............a..', '....b...........', '................',
     '..........a.....', '.........aaa....', '..........a.....', '.b..............',
     '................', '............b...', '......a.........', '................',
   ],
-  { a: '#8f9fe0', b: '#3d4a82' },
-);
+  colors: { a: '#8f9fe0', b: '#3d4a82' },
+};
 
 export const themes = {
   tower: {
@@ -87,6 +87,6 @@ theme.subscribe((id) => {
   const { colors, wallpaper } = themes[id];
   const root = document.documentElement.style;
   for (const [name, value] of Object.entries(colors)) root.setProperty(`--${name}`, value);
-  root.setProperty('--wallpaper', wallpaper);
+  root.setProperty('--wallpaper', sprite(wallpaper.art, wallpaper.colors));
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', colors.bg);
 });

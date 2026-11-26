@@ -5,21 +5,17 @@ import { readTables } from './tables';
 import type { LibraryData } from './types';
 
 export function readLibrary(): Promise<LibraryData> {
-  return db.transaction('r', [db.bookcases, db.rows, db.vidrieras, db.books], readTables);
+  return db.transaction('r', db.tables, readTables);
 }
 
 export function replaceLibrary(data: LibraryData): Promise<void> {
   return transaction(async () => {
-    await Promise.all([
-      db.bookcases.clear(),
-      db.rows.clear(),
-      db.vidrieras.clear(),
-      db.books.clear(),
-    ]);
+    await Promise.all(db.tables.map((table) => table.clear()));
     await db.bookcases.bulkAdd(data.bookcases);
     await db.rows.bulkAdd(data.rows);
     await db.vidrieras.bulkAdd(data.vidrieras);
     await db.books.bulkAdd(data.books);
+    if (data.wall) await db.settings.add({ id: 'wall', art: data.wall });
   });
 }
 

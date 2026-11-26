@@ -155,8 +155,18 @@
 
   .plank {
     margin: 0 6px 6px;
-    border-bottom: 14px solid var(--wood-light);
-    box-shadow: 0 6px 0 var(--wood-dark);
+  }
+
+  /* The board the books stand on. */
+  .plank::after {
+    display: block;
+    height: 14px;
+    background: var(--wood-light) var(--wood-image) repeat;
+    background-size: 64px;
+    box-shadow:
+      inset 0 3px 0 rgb(255 255 255 / 25%),
+      0 6px 0 var(--wood-dark);
+    content: '';
   }
 
   .fit {

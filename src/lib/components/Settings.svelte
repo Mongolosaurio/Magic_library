@@ -1,10 +1,18 @@
 <script lang="ts">
   import { exportLibrary, importLibrary, InvalidBackupError, parseBackup } from '../data/backup';
+  import { setWallArt } from '../data/appearance';
   import { isStoragePersistent, requestPersistentStorage } from '../data/persist';
   import { language, languages, t } from '../i18n';
-  import { theme, themeIds } from '../theme/themes';
+  import { TILE_ART, type PixelArt } from '../paint/art';
+  import { wallStarter } from '../paint/starters';
+  import { theme, themeIds, themes } from '../theme/themes';
   import { close, confirmAction } from '../ui.svelte';
   import Modal from './Modal.svelte';
+  import PixelEditor from './PixelEditor.svelte';
+
+  let { wall }: { wall: PixelArt | undefined } = $props();
+
+  let painting = $state(false);
 
   let persistent = $state<boolean>();
   let message = $state<'importDone' | 'importInvalid'>();
@@ -58,6 +66,13 @@
       </select>
     </label>
 
+    <div class="actions">
+      <button onclick={() => (painting = true)}>{$t('paintWall')}</button>
+      {#if wall}
+        <button onclick={() => setWallArt(undefined)}>{$t('removeArt')}</button>
+      {/if}
+    </div>
+
     <h3>{$t('backup')}</h3>
     <p class="muted">{$t('backupHelp')}</p>
     <div class="actions">
@@ -79,6 +94,19 @@
     {/if}
   </div>
 </Modal>
+
+{#if painting}
+  <PixelEditor
+    title={$t('paintWall')}
+    art={wall}
+    {...TILE_ART}
+    tile
+    starter={(width, height) =>
+      wallStarter(themes[$theme].wallpaper, themes[$theme].colors.bg, width, height)}
+    onsave={setWallArt}
+    onclose={() => (painting = false)}
+  />
+{/if}
 
 <style>
   p { margin: 0; }

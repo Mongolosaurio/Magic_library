@@ -1,7 +1,7 @@
 // Starting drawings that look like the current design, to paint on top of.
 import type { BookDetails } from '../data/types';
 import { gemArt, runeArt } from '../theme/pixel';
-import { blank, type Grid } from './art';
+import { blank, resize, type Grid } from './art';
 import { line, paint, type Point } from './tools';
 
 /** Lighter (amount above 0) or darker (below 0) version of "#rrggbb". */
@@ -63,4 +63,33 @@ export function coverStarter(book: BookDetails, width: number, height: number): 
   }
   grid = paint(grid, column(height, 0), shade(base, -0.4));
   return stamp(grid, gemArt, Math.floor(height / 2) - 4, trim);
+}
+
+/** Planks with grain, in the wood colors of the theme. */
+export function woodStarter(
+  colors: { wood: string; 'wood-light': string; 'wood-dark': string },
+  width: number,
+  height: number,
+): Grid {
+  let grid = blank(width, height, colors.wood);
+  for (let y = 0; y < height; y += 8) {
+    grid = paint(grid, row(width, y), colors['wood-dark']);
+    const start = (y * 5) % width;
+    grid = paint(grid, line({ x: start, y: y + 3 }, { x: start + 11, y: y + 3 }), colors['wood-light']);
+    const other = (start + 17) % width;
+    grid = paint(grid, line({ x: other, y: y + 5 }, { x: other + 7, y: y + 5 }), colors['wood-dark']);
+  }
+  return grid;
+}
+
+/** The wallpaper of a theme. */
+export function wallStarter(
+  wallpaper: { art: string[]; colors: Record<string, string> },
+  background: string,
+  width: number,
+  height: number,
+): Grid {
+  const { art, colors } = wallpaper;
+  const cells = art.flatMap((text) => [...text].map((char) => colors[char] ?? background));
+  return resize({ width: art[0].length, height: art.length, cells }, width, height);
 }

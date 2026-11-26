@@ -5,7 +5,8 @@
   import { DEFAULT_BOOKCASE_ID, type Bookcase, type LibraryData, type Row } from '../data/types';
   import { FLIP_MS } from '../dnd';
   import { t } from '../i18n';
-  import { askName, confirmAction, notify, showBookcase } from '../ui.svelte';
+  import { artUrl } from '../paint/art';
+  import { askName, confirmAction, notify, open, showBookcase } from '../ui.svelte';
   import ShelfRow from './ShelfRow.svelte';
 
   let { data, bookcase }: { data: LibraryData; bookcase: Bookcase } = $props();
@@ -43,12 +44,16 @@
   }
 </script>
 
-<section aria-label={name}>
+<section
+  aria-label={name}
+  style:--wood-image={bookcase.woodArt ? artUrl(bookcase.woodArt) : 'none'}
+>
   <div class="crown">
     <h2>{name}</h2>
     <div class="actions">
       <button onclick={addRow}>+ {$t('addRow')}</button>
       <button onclick={rename}>{$t('rename')}</button>
+      <button onclick={() => open({ type: 'appearance', bookcaseId: bookcase.id })}>{$t('appearance')}</button>
       {#if bookcase.id !== DEFAULT_BOOKCASE_ID}
         <button onclick={remove}>{$t('delete')}</button>
       {/if}
@@ -70,13 +75,14 @@
 </section>
 
 <style>
+  /* The frame is the background of the section, around the dark inside. */
   section {
-    border: 10px solid var(--wood);
+    padding: 0 10px 10px;
     border-radius: 4px;
-    background: var(--back);
+    background: var(--wood) var(--wood-image) repeat;
+    background-size: 64px;
     box-shadow:
       0 0 0 4px var(--wood-dark),
-      inset 0 0 0 4px var(--wood-dark),
       0 12px 0 4px #0006;
   }
 
@@ -86,9 +92,7 @@
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    padding: 12px;
-    background: var(--wood);
-    border-bottom: 4px solid var(--wood-dark);
+    padding: 14px 2px 10px;
   }
 
   h2 {
@@ -97,5 +101,9 @@
     text-shadow: 2px 2px 0 #000;
   }
 
-  .rows { min-height: 80px; }
+  .rows {
+    min-height: 80px;
+    background: var(--back);
+    box-shadow: 0 0 0 4px var(--wood-dark);
+  }
 </style>
