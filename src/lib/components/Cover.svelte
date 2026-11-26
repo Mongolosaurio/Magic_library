@@ -1,6 +1,7 @@
 <!-- The saved cover picture, or a drawn cover in the colors of the spine. -->
 <script lang="ts">
   import type { BookDetails } from '../data/types';
+  import { artUrl } from '../paint/art';
   import { readableOn } from '../theme/spines';
 
   let { book }: { book: BookDetails } = $props();
@@ -15,7 +16,9 @@
   });
 </script>
 
-{#if book.cover && url}
+{#if book.coverArt}
+  <div class="painted" style:background-image={artUrl(book.coverArt)} role="img" aria-label={book.title}></div>
+{:else if book.cover && url}
   <img src={url} alt={book.title} />
 {:else}
   <div
@@ -30,12 +33,14 @@
 {/if}
 
 <style>
-  img, .drawn {
+  img, .drawn, .painted {
     width: 140px;
     height: 200px;
     object-fit: cover;
     box-shadow: 4px 4px 0 #0008;
   }
+
+  .painted { background: #666 center / 100% 100%; }
 
   .drawn {
     display: flex;

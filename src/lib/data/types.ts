@@ -44,6 +44,8 @@ export interface BookDetails {
   rating?: number;
   notes?: string;
   cover?: Blob;
+  /** Painted by hand; shown instead of the cover picture. */
+  coverArt?: PixelArt;
   spineColor: string;
   accentColor: string;
   spineHeight: number;

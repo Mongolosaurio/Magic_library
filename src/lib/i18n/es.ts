@@ -104,6 +104,7 @@ export const es: Messages = {
   removeArt: 'Quitar mi dibujo',
   discardDrawing: '¿Cerrar sin guardar el dibujo?',
   canvasHelp: 'Lienzo. Las flechas mueven, Espacio pinta.',
+  paintCover: 'Pintar la portada',
   paintSpine: 'Pintar el lomo',
   paintedHint: 'Tu dibujo se usa en lugar de los colores y el diseño.',
   hideTitle: 'Ocultar el título en el lomo',

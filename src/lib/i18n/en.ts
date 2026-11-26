@@ -102,6 +102,7 @@ export const en = {
   removeArt: 'Remove my drawing',
   discardDrawing: 'Close without saving the drawing?',
   canvasHelp: 'Drawing canvas. Arrows move, Space paints.',
+  paintCover: 'Paint the cover',
   paintSpine: 'Paint the spine',
   paintedHint: 'Your drawing is used instead of the colors and pattern.',
   hideTitle: 'Hide the title on the spine',

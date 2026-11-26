@@ -10,7 +10,8 @@
     type Place,
   } from '../data/types';
   import { t } from '../i18n';
-  import { spineStarter } from '../paint/starters';
+  import { COVER_ART } from '../paint/art';
+  import { coverStarter, spineStarter } from '../paint/starters';
   import { randomSpine } from '../theme/spines';
   import { close, notify, open } from '../ui.svelte';
   import BookSpine from './BookSpine.svelte';
@@ -52,7 +53,8 @@
   let spinePattern = $state(start.spinePattern);
   let spineArt = $state.raw(start.spineArt);
   let hideSpineTitle = $state(start.hideSpineTitle ?? false);
-  let painting = $state<'spine'>();
+  let coverArt = $state.raw(start.coverArt);
+  let painting = $state<'spine' | 'cover'>();
   let saving = $state(false);
 
   const draft = $derived.by((): BookDetails => ({
@@ -68,6 +70,7 @@
     ...(rating && { rating }),
     ...(notes.trim() && { notes: notes.trim() }),
     ...(cover && { cover }),
+    ...(coverArt && { coverArt }),
     ...(spineArt && { spineArt }),
     ...(spineArt && hideSpineTitle && { hideSpineTitle }),
   }));
@@ -116,14 +119,19 @@
     </label>
     <label>{$t('notes')}<textarea bind:value={notes} rows="3" maxlength="10000"></textarea></label>
 
-    {#if cover}
-      <div class="actions">
-        <Cover book={draft} />
-        <button type="button" onclick={() => (cover = undefined)}>{$t('removeCover')}</button>
-      </div>
+    {#if cover || coverArt}
+      <div class="actions"><Cover book={draft} /></div>
     {:else if coverMissing}
       <p class="muted">{$t('coverUnavailable')}</p>
     {/if}
+    <div class="actions">
+      <button type="button" onclick={() => (painting = 'cover')}>{$t('paintCover')}</button>
+      {#if coverArt}
+        <button type="button" onclick={() => (coverArt = undefined)}>{$t('removeArt')}</button>
+      {:else if cover}
+        <button type="button" onclick={() => (cover = undefined)}>{$t('removeCover')}</button>
+      {/if}
+    </div>
 
     <fieldset>
       <legend>{$t('spine')}</legend>
@@ -163,6 +171,17 @@
     </div>
   </form>
 </Modal>
+
+{#if painting === 'cover'}
+  <PixelEditor
+    title={$t('paintCover')}
+    art={coverArt}
+    {...COVER_ART}
+    starter={(width, height) => coverStarter(draft, width, height)}
+    onsave={(art) => (coverArt = art)}
+    onclose={() => (painting = undefined)}
+  />
+{/if}
 
 {#if painting === 'spine'}
   <PixelEditor

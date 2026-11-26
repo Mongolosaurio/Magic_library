@@ -153,6 +153,7 @@ function book(raw: Fields): Omit<Book, 'x'> {
     notes: optional(raw.notes, text),
     cover: optional(raw.cover, image),
     spineArt: optional(raw.spineArt, art),
+    coverArt: optional(raw.coverArt, art),
     hideSpineTitle: optional(raw.hideSpineTitle, flag),
   };
   const present = Object.entries(extras).filter(([, value]) => value !== undefined);

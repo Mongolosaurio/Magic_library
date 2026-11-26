@@ -8,6 +8,9 @@ export interface PixelArt {
   pixels: number[];
 }
 
+/** Size of a painted cover, in art pixels. */
+export const COVER_ART = { width: 70, height: 100 } as const;
+
 /** The same drawing while it is being edited: one color per pixel, '' if transparent. */
 export interface Grid {
   width: number;
