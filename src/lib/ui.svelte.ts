@@ -1,13 +1,12 @@
 // What is open on screen. Shared by all components.
-import type { Place } from './data/books';
-import type { BookDetails } from './data/types';
+import type { BookDetails, ItemKind, Place } from './data/types';
 import { readPref, writePref } from './prefs';
 
 export type Dialog =
   | { type: 'bookForm'; bookId?: string; place?: Place; prefill?: Partial<BookDetails>; coverMissing?: boolean }
   | { type: 'bookDetail'; bookId: string }
   | { type: 'vidriera'; id: string }
-  | { type: 'move'; kind: 'book' | 'vidriera'; id: string }
+  | { type: 'move'; kind: ItemKind; id: string }
   | { type: 'search'; place: Place }
   | { type: 'settings' };
 
@@ -22,7 +21,8 @@ export const ui = $state({
   dialog: null as Dialog | null,
   question: null as Question | null,
   bookcaseId: readPref('bookcase') ?? '',
-  draggingVidriera: false,
+  /** A short message shown for a few seconds. */
+  notice: null as 'noRoom' | 'relocated' | null,
   error: false,
 });
 
@@ -32,6 +32,14 @@ export function open(dialog: Dialog): void {
 
 export function close(): void {
   ui.dialog = null;
+}
+
+let noticeTimer: ReturnType<typeof setTimeout>;
+
+export function notify(notice: NonNullable<typeof ui.notice>): void {
+  ui.notice = notice;
+  clearTimeout(noticeTimer);
+  noticeTimer = setTimeout(() => (ui.notice = null), 4000);
 }
 
 export function showBookcase(id: string): void {

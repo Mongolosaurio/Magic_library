@@ -1,27 +1,11 @@
 import { liveQuery } from 'dexie';
 import { readable } from 'svelte/store';
 import { db, ensureDefaults, transaction } from './db';
-import { byPosition } from './order';
+import { readTables } from './tables';
 import type { LibraryData } from './types';
 
-export async function readLibrary(): Promise<LibraryData> {
-  const [bookcases, rows, vidrieras, books] = await db.transaction(
-    'r',
-    [db.bookcases, db.rows, db.vidrieras, db.books],
-    () =>
-      Promise.all([
-        db.bookcases.toArray(),
-        db.rows.toArray(),
-        db.vidrieras.toArray(),
-        db.books.toArray(),
-      ]),
-  );
-  return {
-    bookcases: bookcases.sort(byPosition),
-    rows: rows.sort(byPosition),
-    vidrieras: vidrieras.sort(byPosition),
-    books: books.sort(byPosition),
-  };
+export function readLibrary(): Promise<LibraryData> {
+  return db.transaction('r', [db.bookcases, db.rows, db.vidrieras, db.books], readTables);
 }
 
 export function replaceLibrary(data: LibraryData): Promise<void> {

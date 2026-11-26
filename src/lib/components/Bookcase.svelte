@@ -5,7 +5,7 @@
   import { DEFAULT_BOOKCASE_ID, type Bookcase, type LibraryData, type Row } from '../data/types';
   import { FLIP_MS } from '../dnd';
   import { t } from '../i18n';
-  import { askName, confirmAction, showBookcase } from '../ui.svelte';
+  import { askName, confirmAction, notify, showBookcase } from '../ui.svelte';
   import ShelfRow from './ShelfRow.svelte';
 
   let { data, bookcase }: { data: LibraryData; bookcase: Bookcase } = $props();
@@ -38,7 +38,7 @@
 
   async function remove() {
     if (!(await confirmAction($t('confirmDeleteBookcase', { name })))) return;
-    await deleteBookcase(bookcase.id);
+    if (await deleteBookcase(bookcase.id)) notify('relocated');
     showBookcase(DEFAULT_BOOKCASE_ID);
   }
 </script>

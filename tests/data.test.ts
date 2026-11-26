@@ -1,34 +1,65 @@
+import Dexie from 'dexie';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { exportLibrary, importLibrary, InvalidBackupError } from '../src/lib/data/backup';
-import { arrangeVidriera, createBook, deleteBook, moveBook, updateBook } from '../src/lib/data/books';
+import { createBook, deleteBook, moveBook, updateBook } from '../src/lib/data/books';
 import * as containers from '../src/lib/data/containers';
 import { db, ensureDefaults } from '../src/lib/data/db';
 import { readLibrary } from '../src/lib/data/library';
-import { rowEntries } from '../src/lib/data/order';
-import { DEFAULT_BOOKCASE_ID, DEFAULT_ROW_ID, type BookDetails } from '../src/lib/data/types';
+import { moveItem, setVidrieraWidth } from '../src/lib/data/moves';
+import {
+  DEFAULT_BOOKCASE_ID,
+  DEFAULT_ROW_ID,
+  type BookDetails,
+  type LibraryData,
+} from '../src/lib/data/types';
+import { insideSpans, rowSpans } from '../src/lib/layout/move';
+import { GAP, type Span } from '../src/lib/layout/placement';
+import { CASE_FRAME, insideWidth, ROW_WIDTH } from '../src/lib/layout/sizes';
 
-const details = (title: string): BookDetails => ({
+const details = (title: string, spineWidth = 30): BookDetails => ({
   title,
   author: 'Author',
   spineColor: '#aa3344',
   accentColor: '#ffcc55',
   spineHeight: 110,
-  spineWidth: 30,
+  spineWidth,
   spinePattern: 'bands',
 });
 
-const onRow = async (rowId: string) => (await rowEntries(rowId)).map((entry) => entry.id);
-const inside = async (vidrieraId: string) =>
-  (await readLibrary()).books.filter((b) => b.vidrieraId === vidrieraId).map((b) => b.id);
+const add = async (title: string, rowId = DEFAULT_ROW_ID, vidrieraId = '', width = 30) =>
+  (await createBook(details(title, width), { rowId, vidrieraId })).id;
+const onRow = (rowId: string) => ({ rowId, vidrieraId: '' });
+const getBook = async (id: string) => (await db.books.get(id))!;
+const getCase = async (id: string) => (await db.vidrieras.get(id))!;
+
+/** Nothing overlaps or sticks out, anywhere. */
+function expectTidy(data: LibraryData) {
+  const check = (spans: Span[], capacity: number) => {
+    let end = -GAP;
+    for (const span of spans.sort((a, b) => a.x - b.x)) {
+      expect(span.x).toBeGreaterThanOrEqual(end + GAP);
+      end = span.x + span.width;
+      expect(end).toBeLessThanOrEqual(capacity);
+    }
+  };
+  for (const row of data.rows) check(rowSpans(data, row.id), ROW_WIDTH);
+  for (const item of data.vidrieras) check(insideSpans(data, item.id), insideWidth(item.width));
+  for (const book of data.books) {
+    if (book.vidrieraId) {
+      expect(data.vidrieras.find((v) => v.id === book.vidrieraId)?.rowId).toBe(book.rowId);
+    }
+    expect(data.rows.some((row) => row.id === book.rowId)).toBe(true);
+  }
+}
 
 async function fantasy() {
   const bookcase = await containers.createBookcase('Fantasy', 'Tolkien');
   const row = (await db.rows.where({ bookcaseId: bookcase }).first())!.id;
-  const first = await createBook(details('first'), { rowId: row, vidrieraId: '' });
-  const vidriera = await containers.createVidriera(row, 'Rings');
-  const a = await createBook(details('a'), { rowId: row, vidrieraId: vidriera });
-  const b = await createBook(details('b'), { rowId: row, vidrieraId: vidriera });
-  const last = await createBook(details('last'), { rowId: row, vidrieraId: '' });
+  const first = await add('first', row);
+  const vidriera = (await containers.createVidriera(row, 'Rings')).id;
+  const a = await add('a', row, vidriera);
+  const b = await add('b', row, vidriera);
+  const last = await add('last', row);
   return { bookcase, row, vidriera, first, a, b, last };
 }
 
@@ -39,66 +70,135 @@ beforeEach(async () => {
 });
 
 describe('books', () => {
-  it('adds books to the end of the default row', async () => {
-    const one = await createBook(details('one'));
-    const two = await createBook(details('two'));
-    expect(await onRow(DEFAULT_ROW_ID)).toEqual([one, two]);
+  it('adds books one after another', async () => {
+    const one = await add('one');
+    const two = await add('two');
+    expect((await getBook(one)).x).toBe(0);
+    expect((await getBook(two)).x).toBe(30 + GAP);
+  });
+
+  it('keeps a book where you drop it, with gaps', async () => {
+    const one = await add('one');
+    await moveItem('book', one, onRow(DEFAULT_ROW_ID), 333);
+    expect((await getBook(one)).x).toBe(333);
   });
 
   it('edits a book without moving it, and removes optional fields', async () => {
     const { row, vidriera, a } = await fantasy();
     await updateBook(a, { ...details('new title'), rating: 4 });
     await updateBook(a, details('newest title'));
-    const book = (await db.books.get(a))!;
-    expect(book).toMatchObject({ title: 'newest title', rowId: row, vidrieraId: vidriera });
+    const book = await getBook(a);
+    expect(book).toMatchObject({ title: 'newest title', rowId: row, vidrieraId: vidriera, x: 0 });
     expect(book.rating).toBeUndefined();
   });
 
+  it('pushes neighbours when a book gets thicker', async () => {
+    const one = await add('one');
+    const two = await add('two');
+    expect(await updateBook(one, details('one', 48))).toBe(false);
+    expect((await getBook(one)).x).toBe(0);
+    expect((await getBook(two)).x).toBe(48 + GAP);
+  });
+
   it('deletes a book', async () => {
-    const one = await createBook(details('one'));
+    const one = await add('one');
     await deleteBook(one);
     expect(await db.books.count()).toBe(0);
   });
 
-  it('moves a book between a row and a vidriera', async () => {
-    const { row, vidriera, first, a, b, last } = await fantasy();
+  it('goes to a new row when its row is full', async () => {
+    for (let i = 0; i < 20; i++) await add(`b${i}`);
+    const extra = await createBook(details('extra'));
+    expect(extra.relocated).toBe(true);
+    expect((await getBook(extra.id)).rowId).not.toBe(DEFAULT_ROW_ID);
+    expectTidy(await readLibrary());
+  });
+
+  it('moves a thicker book away if its full row cannot hold it', async () => {
+    const ids = [];
+    for (let i = 0; i < 20; i++) ids.push(await add(`b${i}`));
+    expect(await updateBook(ids[3], details('thick', 48))).toBe(true);
+    expectTidy(await readLibrary());
+  });
+});
+
+describe('vidrieras', () => {
+  it('takes books in and out', async () => {
+    const { row, vidriera, first, a } = await fantasy();
     await moveBook(first, { rowId: row, vidrieraId: vidriera });
-    expect(await inside(vidriera)).toEqual([a, b, first]);
-    await moveBook(a, { rowId: DEFAULT_ROW_ID, vidrieraId: '' });
-    expect(await onRow(DEFAULT_ROW_ID)).toEqual([a]);
-    expect(await onRow(row)).toEqual([vidriera, last]);
+    expect((await getBook(first)).vidrieraId).toBe(vidriera);
+    await moveBook(a, onRow(DEFAULT_ROW_ID));
+    expect(await getBook(a)).toMatchObject({ rowId: DEFAULT_ROW_ID, vidrieraId: '', x: 0 });
+    expectTidy(await readLibrary());
+  });
+
+  it('grows when it receives more books than it holds', async () => {
+    const { row, vidriera, last } = await fantasy();
+    const before = (await getCase(vidriera)).width;
+    for (let i = 0; i < 4; i++) await add(`more${i}`, row, vidriera);
+    expect((await getCase(vidriera)).width).toBeGreaterThan(before);
+    expect((await getBook(last)).rowId).toBe(row);
+    expectTidy(await readLibrary());
+  });
+
+  it('changes width, never smaller than its books', async () => {
+    const { vidriera, b } = await fantasy();
+    await moveItem('book', b, { rowId: (await getBook(b)).rowId, vidrieraId: vidriera }, 90);
+    expect(await setVidrieraWidth(vidriera, 90)).toBe(true);
+    expect((await getBook(b)).x + 30).toBeLessThanOrEqual(insideWidth(90));
+    expect(await setVidrieraWidth(vidriera, 80)).toBe(true);
+    expect(await setVidrieraWidth(vidriera, 700)).toBe(false);
+    expectTidy(await readLibrary());
+  });
+
+  it('carries its books to another row', async () => {
+    const { vidriera, a } = await fantasy();
+    await containers.moveVidriera(vidriera, DEFAULT_ROW_ID);
+    expect((await getCase(vidriera)).rowId).toBe(DEFAULT_ROW_ID);
+    expect((await getBook(a)).rowId).toBe(DEFAULT_ROW_ID);
   });
 
   it('refuses a vidriera that is on another row', async () => {
     const { vidriera, first } = await fantasy();
-    await expect(
-      moveBook(first, { rowId: DEFAULT_ROW_ID, vidrieraId: vidriera }),
-    ).rejects.toThrow();
+    await expect(moveBook(first, { rowId: DEFAULT_ROW_ID, vidrieraId: vidriera })).rejects.toThrow();
   });
 });
 
-describe('ordering', () => {
-  it('saves a new order on a row', async () => {
-    const { row, vidriera, first, last } = await fantasy();
-    await containers.arrangeRow(row, [
-      { kind: 'book', id: last },
-      { kind: 'vidriera', id: vidriera },
-      { kind: 'book', id: first },
-    ]);
-    expect(await onRow(row)).toEqual([last, vidriera, first]);
-  });
-
-  it('saves a new order inside a vidriera, including a newcomer', async () => {
-    const { vidriera, first, a, b } = await fantasy();
-    await arrangeVidriera(vidriera, [b, first, a]);
-    expect(await inside(vidriera)).toEqual([b, first, a]);
-  });
-
-  it('carries books along when a vidriera changes row', async () => {
+describe('deleting never deletes books', () => {
+  it('vidriera: books stay where they were', async () => {
     const { vidriera, a } = await fantasy();
-    await containers.moveVidriera(vidriera, DEFAULT_ROW_ID);
-    expect(await onRow(DEFAULT_ROW_ID)).toEqual([vidriera]);
-    expect((await db.books.get(a))!.rowId).toBe(DEFAULT_ROW_ID);
+    const expected = (await getCase(vidriera)).x + CASE_FRAME;
+    await containers.deleteVidriera(vidriera);
+    expect(await getBook(a)).toMatchObject({ vidrieraId: '', x: expected });
+    expectTidy(await readLibrary());
+  });
+
+  it('bookcase: contents move to the default row', async () => {
+    const { bookcase } = await fantasy();
+    expect(await containers.deleteBookcase(bookcase)).toBe(false);
+    const data = await readLibrary();
+    expect(data.books).toHaveLength(4);
+    expect(data.books.every((book) => book.rowId === DEFAULT_ROW_ID)).toBe(true);
+    expect(data.rows).toHaveLength(1);
+    expect(data.bookcases).toHaveLength(1);
+    expectTidy(data);
+  });
+
+  it('adds rows when the default row cannot hold everything', async () => {
+    for (let i = 0; i < 18; i++) await add(`old${i}`);
+    const { row } = await fantasy();
+    expect(await containers.deleteRow(row)).toBe(true);
+    const data = await readLibrary();
+    expect(data.books).toHaveLength(22);
+    // The default row and one new row below it.
+    expect(data.rows).toHaveLength(2);
+    expect(data.rows.some((r) => r.id === row)).toBe(false);
+    expectTidy(data);
+  });
+
+  it('protects the default bookcase and row', async () => {
+    await expect(containers.deleteRow(DEFAULT_ROW_ID)).rejects.toThrow();
+    await expect(containers.deleteBookcase(DEFAULT_BOOKCASE_ID)).rejects.toThrow();
   });
 
   it('reorders bookcases and rows', async () => {
@@ -108,41 +208,66 @@ describe('ordering', () => {
     await containers.reorderBookcases([bookcase, DEFAULT_BOOKCASE_ID]);
     const data = await readLibrary();
     expect(data.bookcases.map((c) => c.id)).toEqual([bookcase, DEFAULT_BOOKCASE_ID]);
-    expect(data.rows.filter((r) => r.bookcaseId === bookcase).map((r) => r.id)).toEqual([
-      second,
-      row,
-    ]);
+    expect(data.rows.filter((r) => r.bookcaseId === bookcase).map((r) => r.id)).toEqual([second, row]);
   });
 });
 
-describe('deleting never deletes books', () => {
-  it('vidriera: books stay in the same place', async () => {
-    const { row, vidriera, first, a, b, last } = await fantasy();
-    await containers.deleteVidriera(vidriera);
-    expect(await onRow(row)).toEqual([first, a, b, last]);
+/** A library as version 1 saved it: 30 loose books and a vidriera with 25. */
+function oldLibrary() {
+  const book = (id: string, position: number, vidrieraId = '') => ({
+    ...details(id),
+    id,
+    rowId: DEFAULT_ROW_ID,
+    vidrieraId,
+    position,
+  });
+  return {
+    bookcases: [{ id: DEFAULT_BOOKCASE_ID, name: '', position: 0 }],
+    rows: [{ id: DEFAULT_ROW_ID, bookcaseId: DEFAULT_BOOKCASE_ID, name: '', position: 0 }],
+    vidrieras: [{ id: 'case', rowId: DEFAULT_ROW_ID, name: 'Big', position: 1 }],
+    books: [
+      ...Array.from({ length: 30 }, (_, i) => book(`loose${i}`, i === 0 ? 0 : i + 1)),
+      ...Array.from({ length: 25 }, (_, i) => book(`inside${i}`, i, 'case')),
+    ],
+  };
+}
+
+function expectUpgraded(data: LibraryData) {
+  expect(data.books).toHaveLength(55);
+  expect(data.rows.length).toBeGreaterThan(1);
+  expectTidy(data);
+  expect(data.books.find((b) => b.id === 'loose0')).toMatchObject({ x: 0, rowId: DEFAULT_ROW_ID });
+  // Reading order (row by row, left to right) is kept.
+  const order = data.rows.flatMap((row) =>
+    rowSpans(data, row.id).sort((a, b) => a.x - b.x).map((span) => span.id),
+  );
+  expect(order.slice(0, 3)).toEqual(['loose0', 'case', 'inside19']);
+  expect(order.at(-1)).toBe('loose29');
+  expect(data.books.every((book) => !('position' in book))).toBe(true);
+}
+
+describe('coming from version 1', () => {
+  it('upgrades the saved database without losing books', async () => {
+    await db.delete();
+    const old = new Dexie(db.name);
+    old.version(1).stores({
+      bookcases: 'id',
+      rows: 'id, bookcaseId',
+      vidrieras: 'id, rowId',
+      books: 'id, rowId, vidrieraId',
+    });
+    for (const [name, items] of Object.entries(oldLibrary())) await old.table(name).bulkAdd(items);
+    old.close();
+
+    await db.open();
+    expectUpgraded(await readLibrary());
   });
 
-  it('row: contents move to the default row', async () => {
-    const existing = await createBook(details('existing'));
-    const { row, vidriera, first, a, last } = await fantasy();
-    await containers.deleteRow(row);
-    expect(await onRow(DEFAULT_ROW_ID)).toEqual([existing, first, vidriera, last]);
-    expect((await db.books.get(a))!.rowId).toBe(DEFAULT_ROW_ID);
-  });
-
-  it('bookcase: contents move to the default row', async () => {
-    const { bookcase } = await fantasy();
-    await containers.deleteBookcase(bookcase);
-    const data = await readLibrary();
-    expect(data.books).toHaveLength(4);
-    expect(data.books.every((book) => book.rowId === DEFAULT_ROW_ID)).toBe(true);
-    expect(data.rows).toHaveLength(1);
-    expect(data.bookcases).toHaveLength(1);
-  });
-
-  it('protects the default bookcase and row', async () => {
-    await expect(containers.deleteRow(DEFAULT_ROW_ID)).rejects.toThrow();
-    await expect(containers.deleteBookcase(DEFAULT_BOOKCASE_ID)).rejects.toThrow();
+  it('imports a version 1 backup', async () => {
+    await importLibrary(
+      JSON.stringify({ app: 'libreria-recuerdos', version: 1, ...oldLibrary() }),
+    );
+    expectUpgraded(await readLibrary());
   });
 });
 
@@ -176,6 +301,10 @@ describe('backup', () => {
     }],
     ['a bad color', (file: any) => {
       file.books[0].spineColor = 'url(https://example.com)';
+      return JSON.stringify(file);
+    }],
+    ['overlapping books', (file: any) => {
+      for (const book of file.books) book.x = 0;
       return JSON.stringify(file);
     }],
     ['a missing default row', (file: any) => JSON.stringify({ ...file, rows: [] })],

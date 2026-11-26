@@ -26,8 +26,10 @@ export interface Vidriera {
   id: string;
   rowId: string;
   name: string;
-  /** Shares one numbering with the loose books of the same row. */
-  position: number;
+  /** Distance from the left end of the row, in shelf units. */
+  x: number;
+  /** Outer width, frame included. */
+  width: number;
 }
 
 export interface BookDetails {
@@ -52,13 +54,17 @@ export interface Book extends BookDetails {
   rowId: string;
   /** Empty string when the book stands loose on the row. */
   vidrieraId: string;
-  position: number;
+  /** Distance from the left end of the row, or from the inside of the vidriera. */
+  x: number;
 }
 
-/** One thing standing on a row. */
-export interface RowEntry {
-  kind: 'book' | 'vidriera';
-  id: string;
+export type ItemKind = 'book' | 'vidriera';
+
+/** Where a book can be: loose on a row, or inside one of its vidrieras. */
+export interface Place {
+  rowId: string;
+  /** Empty string for "loose on the row". */
+  vidrieraId: string;
 }
 
 export interface LibraryData {

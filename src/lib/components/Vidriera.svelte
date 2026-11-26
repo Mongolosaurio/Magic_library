@@ -1,63 +1,50 @@
 <!-- A glass-door section standing on a row. -->
 <script lang="ts">
-  import { flip } from 'svelte/animate';
-  import { dndzone, type DndEvent } from 'svelte-dnd-action';
-  import { arrangeVidriera } from '../data/books';
   import type { LibraryData, Vidriera } from '../data/types';
-  import { bookItems, FLIP_MS, TOUCH_DELAY_MS, type BookItem } from '../dnd';
+  import { dragging, heldHeight, preview } from '../drag/drag.svelte';
   import { t } from '../i18n';
-  import { open, ui } from '../ui.svelte';
-  import BookSpine from './BookSpine.svelte';
+  import { CASE_FRAME, CASE_HEIGHT, insideWidth } from '../layout/sizes';
+  import ShelfBook from './ShelfBook.svelte';
 
   let { data, vidriera }: { data: LibraryData; vidriera: Vidriera } = $props();
 
-  let items = $derived(bookItems(data, vidriera.id));
+  const shown = $derived(preview(data));
+  const held = $derived(dragging()?.id);
+  const landing = $derived.by(() => {
+    const current = dragging();
+    const target = current?.target;
+    if (!current || target?.place.vidrieraId !== vidriera.id || !target.changes) return;
+    return { x: target.changes.books.get(current.id)!.x!, width: current.width };
+  });
+  /** A book is held over it: the doors open. */
+  const receiving = $derived(dragging()?.target?.place.vidrieraId === vidriera.id);
+  const noRoom = $derived(receiving && !dragging()?.target?.changes);
 
-  function consider(event: CustomEvent<DndEvent<BookItem>>) {
-    items = event.detail.items;
-  }
-
-  async function finalize(event: CustomEvent<DndEvent<BookItem>>) {
-    items = event.detail.items;
-    await arrangeVidriera(vidriera.id, items.map((item) => item.id));
-  }
+  const books = $derived([
+    ...shown.books.filter((book) => book.vidrieraId === vidriera.id && book.id !== held),
+    // The dragged book stays (invisible) where it was.
+    ...data.books.filter((book) => book.vidrieraId === vidriera.id && book.id === held),
+  ]);
 </script>
 
-<div class="vidriera">
+<div
+  class="vidriera"
+  class:receiving
+  class:no-room={noRoom}
+  style:width="{vidriera.width}px"
+  style:height="{CASE_HEIGHT}px"
+>
   <div class="plate">{vidriera.name}</div>
   <div class="case">
-    <div
-      class="books"
-      aria-label={vidriera.name}
-      use:dndzone={{
-        items,
-        type: 'items',
-        flipDurationMs: FLIP_MS,
-        delayTouchStart: TOUCH_DELAY_MS,
-        useCursorForDetection: true,
-        dropFromOthersDisabled: ui.draggingVidriera,
-        dropTargetStyle: { outline: '3px dashed var(--accent)', outlineOffset: '-3px' },
-      }}
-      onconsider={consider}
-      onfinalize={finalize}
-    >
-      {#each items as item (item.id)}
-        <!-- svelte-ignore a11y_no_static_element_interactions -->
-        <div
-          aria-label={item.book.title}
-          animate:flip={{ duration: FLIP_MS }}
-          onkeydown={(event) => {
-            if (event.key !== 'Enter') return;
-            event.preventDefault();
-            event.stopPropagation();
-            open({ type: 'bookDetail', bookId: item.id });
-          }}
-        >
-          <BookSpine book={item.book} />
-        </div>
+    <div class="books" style:left="{CASE_FRAME - 5}px" style:width="{insideWidth(vidriera.width)}px">
+      {#each books as book (book.id)}
+        <ShelfBook {data} {book} held={book.id === held} />
       {/each}
+      {#if landing}
+        <div class="landing" style:left="{landing.x}px" style:width="{landing.width}px" style:height="{heldHeight()}px"></div>
+      {/if}
     </div>
-    {#if items.length === 0}
+    {#if books.length === 0 && !landing}
       <span class="empty">{$t('emptyVidriera')}</span>
     {/if}
     <div class="glass" aria-hidden="true"></div>
@@ -66,23 +53,26 @@
 
 <style>
   .vidriera {
+    display: flex;
+    flex-direction: column;
     border: 5px solid var(--wood-light);
     border-bottom-width: 0;
     background: var(--wood-dark);
     cursor: pointer;
     user-select: none;
     -webkit-user-select: none;
+    transition: width 0.15s;
   }
 
+  .receiving { outline: 3px solid var(--accent); }
+  .no-room { outline-color: #ff6b6b; }
+
   .plate {
-    max-width: 100%;
-    width: 0;
-    min-width: 100%;
-    padding: 2px 6px;
+    height: 18px;
     overflow: hidden;
     background: var(--wood-light);
     color: #fff;
-    font-size: 0.8rem;
+    font-size: 12px;
     text-align: center;
     text-shadow: 1px 1px 0 #000;
     white-space: nowrap;
@@ -91,16 +81,22 @@
 
   .case {
     position: relative;
+    flex: 1;
     background: color-mix(in srgb, var(--glass) 14%, var(--back));
   }
 
   .books {
-    display: flex;
-    align-items: flex-end;
-    gap: 5px;
-    min-width: 92px;
-    min-height: 150px;
-    padding: 6px 12px 0;
+    position: absolute;
+    top: 0;
+    bottom: 0;
+  }
+
+  .landing {
+    position: absolute;
+    bottom: 0;
+    border: 3px dashed var(--accent);
+    background: color-mix(in srgb, var(--accent) 25%, transparent);
+    pointer-events: none;
   }
 
   .empty {
@@ -109,7 +105,7 @@
     inset: 0;
     display: grid;
     place-items: center;
-    font-size: 0.8rem;
+    font-size: 12px;
     color: #fff9;
     pointer-events: none;
   }
@@ -124,5 +120,8 @@
       linear-gradient(115deg, transparent 20%, rgb(255 255 255 / 20%) 20% 28%, transparent 28% 60%, rgb(255 255 255 / 12%) 60% 64%, transparent 64%),
       color-mix(in srgb, var(--glass) 10%, transparent);
     box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--glass) 45%, transparent);
+    transition: opacity 0.2s;
   }
+
+  .receiving .glass { opacity: 0.1; }
 </style>

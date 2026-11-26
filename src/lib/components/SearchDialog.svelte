@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onDestroy } from 'svelte';
-  import type { Place } from '../data/books';
+  import type { Place } from '../data/types';
   import { t } from '../i18n';
   import { fetchCover, searchBooks, type SearchResult } from '../search/openLibrary';
   import { close, open } from '../ui.svelte';

@@ -11,10 +11,17 @@ the chosen cover) to [Open Library](https://openlibrary.org).
 
 Bookcase > shelf row > display case (optional; "vidriera" in Spanish and in the code) > book
 
-- Drag books, display cases, rows (by the ≡ handle) and bookcase tabs to arrange them.
-  On touch screens, press and hold. "Move to…" moves things between bookcases.
-- Keyboard: Space starts and ends a drag, arrows move, Enter opens.
-- Deleting a bookcase, row or display case never deletes books.
+- Drag books and display cases to **any spot** of a row. A dashed outline shows where they
+  will land; neighbours move aside if needed. If the row is full, they go back.
+- Drop a book anywhere on a display case to put it inside. Take it out by dragging it away,
+  or with "Take out" in the case's window, where you can also set its width.
+- Rows (by the ≡ handle) and bookcase tabs can be reordered. "Move to…" moves things
+  between bookcases. On touch screens, press and hold to drag.
+- Keyboard: Space picks up, arrows move (Shift for bigger steps), Space drops, Escape
+  cancels, Enter opens.
+- Every row is 640 units wide and shrinks to fit the screen.
+- Deleting a bookcase, row or display case never deletes books. When something does not
+  fit, it goes to another row (a new one if needed).
 
 ## Running it
 
@@ -40,10 +47,12 @@ different books.
 | `src/main.ts`, `src/App.svelte` | Where the app starts |
 | `src/lib/components/` | The pieces of the screen; each `.svelte` file has its logic, HTML and style |
 | `src/lib/data/` | Saving and loading. Nothing else touches the database |
+| `src/lib/layout/` | Calculating where things stand (no screen, no database) |
+| `src/lib/drag/` | Dragging books and display cases |
 | `src/lib/search/` | Open Library search |
 | `src/lib/i18n/` | Texts in English (`en.ts`) and Spanish (`es.ts`) |
 | `src/lib/theme/` | Themes, colors and pixel art |
-| `src/lib/ui.svelte.ts`, `src/lib/dnd.ts` | What is open on screen; drag and drop helpers |
+| `src/lib/ui.svelte.ts` | What is open on screen |
 | `tests/` | Automatic tests |
 | `public/`, `scripts/` | App icons and the script that draws them |
 

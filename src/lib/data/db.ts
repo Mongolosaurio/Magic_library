@@ -1,4 +1,5 @@
 import Dexie, { type EntityTable } from 'dexie';
+import { upgradeLibrary } from '../layout/migrate';
 import {
   DEFAULT_BOOKCASE_ID,
   DEFAULT_ROW_ID,
@@ -22,6 +23,19 @@ db.version(1).stores({
   rows: 'id, bookcaseId',
   vidrieras: 'id, rowId',
   books: 'id, rowId, vidrieraId',
+});
+
+// Version 2: things have a spot on the row (x) instead of just an order.
+db.version(2).upgrade(async (tx) => {
+  const names = ['bookcases', 'rows', 'vidrieras', 'books'] as const;
+  const [bookcases, rows, vidrieras, books] = await Promise.all(
+    names.map((name) => tx.table(name).toArray()),
+  );
+  const data = upgradeLibrary({ bookcases, rows, vidrieras, books }, newId);
+  for (const name of names) {
+    await tx.table(name).clear();
+    await tx.table(name).bulkAdd(data[name]);
+  }
 });
 
 /** Runs several changes as one: either all are saved or none. */

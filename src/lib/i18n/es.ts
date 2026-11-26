@@ -84,4 +84,12 @@ export const es: Messages = {
   update: 'Actualizar',
   later: 'Más tarde',
   dragInstructions: 'Pulsa espacio para empezar a arrastrar.',
+  noRoom: 'Ahí no hay sitio.',
+  relocated: 'No había sitio, así que se ha colocado en otra balda.',
+  full: 'llena',
+  caseWidth: 'Anchura',
+  takeOut: 'Sacar',
+  itemHelp: 'Intro abre. Espacio lo coge; las flechas lo mueven, Espacio lo suelta, Escape cancela.',
+  movingToRow: '{name}: en la balda {row}.',
+  movingToCase: '{name}: dentro de {place}.',
 };

@@ -25,6 +25,10 @@
 </header>
 
 <main>
+  {#if ui.notice}
+    <p class="notice" role="status">{$t(ui.notice)}</p>
+  {/if}
+
   {#if ui.error}
     <p class="error" role="alert">
       {$t('saveError')}
@@ -87,6 +91,20 @@
     max-width: 1000px;
     margin: 0 auto;
     padding: 0 16px 96px;
+  }
+
+  .notice {
+    position: fixed;
+    top: 12px;
+    left: 50%;
+    z-index: 15;
+    width: max-content;
+    max-width: calc(100vw - 24px);
+    margin: 0;
+    padding: 10px 16px;
+    transform: translateX(-50%);
+    border: 4px solid var(--accent);
+    background: var(--panel);
   }
 
   .error {

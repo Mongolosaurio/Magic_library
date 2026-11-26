@@ -1,7 +1,9 @@
 // Bookcases, rows and vidrieras.
+import { CASE_FRAME, CASE_WIDTH } from '../layout/sizes';
 import { db, newId, transaction } from './db';
-import { byPosition, nextPosition, rowEntries } from './order';
-import { DEFAULT_BOOKCASE_ID, DEFAULT_ROW_ID, type RowEntry } from './types';
+import { moveItem, rehome } from './moves';
+import { byPosition, nextPosition } from './order';
+import { DEFAULT_BOOKCASE_ID, DEFAULT_ROW_ID } from './types';
 
 export type ContainerKind = 'bookcase' | 'row' | 'vidriera';
 
@@ -26,13 +28,17 @@ export function createRow(bookcaseId: string, name: string): Promise<string> {
   });
 }
 
-export function createVidriera(rowId: string, name: string): Promise<string> {
+export function createVidriera(
+  rowId: string,
+  name: string,
+): Promise<{ id: string; relocated: boolean }> {
   return transaction(async () => {
     if (!(await db.rows.get(rowId))) throw new Error('Unknown row');
     const id = newId();
-    const position = nextPosition(await rowEntries(rowId));
-    await db.vidrieras.add({ id, rowId, name, position });
-    return id;
+    await db.vidrieras.add({ id, rowId, name, x: 0, width: CASE_WIDTH.initial });
+    const relocated = !(await moveItem('vidriera', id, { rowId, vidrieraId: '' }));
+    if (relocated) await rehome('vidriera', id, rowId);
+    return { id, relocated };
   });
 }
 
@@ -54,64 +60,67 @@ export function reorderRows(ids: string[]): Promise<void> {
 }
 
 /**
- * Saves what stands on a row, from left to right. Entries coming from other rows or
- * vidrieras are moved here.
+ * Moves a vidriera (and its books) to another row. Returns true if there was no room
+ * there and it went somewhere else.
  */
-export function arrangeRow(rowId: string, entries: RowEntry[]): Promise<void> {
-  return transaction(async () => {
-    if (!(await db.rows.get(rowId))) return;
-    for (const [position, { kind, id }] of entries.entries()) {
-      if (kind === 'book') {
-        await db.books.update(id, { rowId, vidrieraId: '', position });
-      } else {
-        await db.vidrieras.update(id, { rowId, position });
-        // Books inside a vidriera travel with it.
-        await db.books.where({ vidrieraId: id }).modify({ rowId });
-      }
-    }
-  });
-}
-
-/** Moves a vidriera (and its books) to the end of another row. */
-export function moveVidriera(id: string, rowId: string): Promise<void> {
+export function moveVidriera(id: string, rowId: string): Promise<boolean> {
   return transaction(async () => {
     const vidriera = await db.vidrieras.get(id);
-    if (!vidriera || vidriera.rowId === rowId) return;
-    await arrangeRow(rowId, [...(await rowEntries(rowId)), { kind: 'vidriera', id }]);
+    if (!vidriera || vidriera.rowId === rowId) return false;
+    if (await moveItem('vidriera', id, { rowId, vidrieraId: '' })) return false;
+    await rehome('vidriera', id, rowId);
+    return true;
   });
 }
 
-/** The books stay on the row, loose, in the place where the vidriera was. */
+/** The books stay on the row, loose, where they were. */
 export function deleteVidriera(id: string): Promise<void> {
   return transaction(async () => {
     const vidriera = await db.vidrieras.get(id);
     if (!vidriera) return;
-    const inside = (await db.books.where({ vidrieraId: id }).toArray()).sort(byPosition);
-    const entries = (await rowEntries(vidriera.rowId)).flatMap((entry): RowEntry[] =>
-      entry.id === id ? inside.map((book) => ({ kind: 'book', id: book.id })) : [entry],
-    );
+    await db.books.where({ vidrieraId: id }).modify((book) => {
+      book.vidrieraId = '';
+      book.x += vidriera.x + CASE_FRAME;
+    });
     await db.vidrieras.delete(id);
-    await arrangeRow(vidriera.rowId, entries);
   });
 }
 
-/** Everything on the row moves to the end of the default row. */
-export function deleteRow(id: string): Promise<void> {
+/**
+ * Everything on the row moves to the default row, or to rows below it if it is full.
+ * Returns true if something could not go on the default row itself.
+ */
+export function deleteRow(id: string): Promise<boolean> {
   if (id === DEFAULT_ROW_ID) return Promise.reject(new Error('The default row cannot be deleted'));
   return transaction(async () => {
-    const entries = [...(await rowEntries(DEFAULT_ROW_ID)), ...(await rowEntries(id))];
-    await arrangeRow(DEFAULT_ROW_ID, entries);
+    const standing = [
+      ...(await db.vidrieras.where({ rowId: id }).toArray()).map((item) => ({
+        ...item,
+        kind: 'vidriera' as const,
+      })),
+      ...(await db.books.where({ rowId: id }).toArray())
+        .filter((book) => !book.vidrieraId)
+        .map((book) => ({ ...book, kind: 'book' as const })),
+    ].sort((a, b) => a.x - b.x);
+    // Deleted first, so it is not offered as a place with room.
     await db.rows.delete(id);
+    let elsewhere = false;
+    for (const item of standing) {
+      if ((await rehome(item.kind, item.id, DEFAULT_ROW_ID)) !== DEFAULT_ROW_ID) elsewhere = true;
+    }
+    return elsewhere;
   });
 }
 
-export function deleteBookcase(id: string): Promise<void> {
+export function deleteBookcase(id: string): Promise<boolean> {
   if (id === DEFAULT_BOOKCASE_ID) {
     return Promise.reject(new Error('The default bookcase cannot be deleted'));
   }
   return transaction(async () => {
     const rows = (await db.rows.where({ bookcaseId: id }).toArray()).sort(byPosition);
-    for (const row of rows) await deleteRow(row.id);
+    let elsewhere = false;
+    for (const row of rows) elsewhere = (await deleteRow(row.id)) || elsewhere;
     await db.bookcases.delete(id);
+    return elsewhere;
   });
 }

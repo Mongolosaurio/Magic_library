@@ -1,36 +1,58 @@
 <script lang="ts">
-  import { flip } from 'svelte/animate';
-  import { dndzone, dragHandle, type DndEvent } from 'svelte-dnd-action';
-  import { arrangeRow, createVidriera, deleteRow, renameContainer } from '../data/containers';
+  import { dragHandle } from 'svelte-dnd-action';
+  import { createVidriera, deleteRow, renameContainer } from '../data/containers';
   import { DEFAULT_ROW_ID, type LibraryData, type Row } from '../data/types';
-  import { FLIP_MS, rowItems, TOUCH_DELAY_MS, trackDrag, type Item } from '../dnd';
+  import { draggable, dragging, heldHeight, preview } from '../drag/drag.svelte';
   import { t } from '../i18n';
-  import { askName, confirmAction, open, ui } from '../ui.svelte';
-  import BookSpine from './BookSpine.svelte';
+  import { ROW_HEIGHT, ROW_WIDTH } from '../layout/sizes';
+  import { askName, confirmAction, notify, open } from '../ui.svelte';
+  import ShelfBook from './ShelfBook.svelte';
   import Vidriera from './Vidriera.svelte';
 
   let { data, row }: { data: LibraryData; row: Row } = $props();
 
+  /** Largest enlargement on wide screens. */
+  const MAX_SCALE = 1.5;
+
+  let available = $state(ROW_WIDTH);
+  const scale = $derived(Math.min(available / ROW_WIDTH, MAX_SCALE));
+
   const name = $derived(
     row.name || $t(row.id === DEFAULT_ROW_ID ? 'defaultRow' : 'untitledRow'),
   );
-  let items = $derived(rowItems(data, row.id));
   const place = $derived({ rowId: row.id, vidrieraId: '' });
 
-  function consider(event: CustomEvent<DndEvent<Item>>) {
-    items = event.detail.items;
-    trackDrag(event);
-  }
+  // While dragging, everything else is drawn where it would end up.
+  const shown = $derived(preview(data));
+  const held = $derived(dragging()?.id);
+  const landing = $derived.by(() => {
+    const current = dragging();
+    const target = current?.target;
+    if (!current || !target?.changes) return;
+    if (target.place.rowId !== row.id || target.place.vidrieraId) return;
+    const x = target.changes[current.kind === 'book' ? 'books' : 'vidrieras'].get(current.id)!.x!;
+    return { x, width: current.width };
+  });
 
-  async function finalize(event: CustomEvent<DndEvent<Item>>) {
-    items = event.detail.items;
-    ui.draggingVidriera = false;
-    await arrangeRow(row.id, items.map(({ kind, id }) => ({ kind, id })));
+  // The thing being dragged stays (invisible) where it was, so the browser keeps
+  // sending it the finger movements.
+  function here<T extends { id: string; rowId: string }>(now: T[], before: T[]): T[] {
+    return [
+      ...now.filter((item) => item.rowId === row.id && item.id !== held),
+      ...before.filter((item) => item.rowId === row.id && item.id === held),
+    ];
   }
+  const vidrieras = $derived(here(shown.vidrieras, data.vidrieras));
+  const books = $derived(
+    here(
+      shown.books.filter((book) => !book.vidrieraId || book.id === held),
+      data.books.filter((book) => !book.vidrieraId),
+    ),
+  );
 
   async function addVidriera() {
     const vidrieraName = await askName($t('addVidriera'));
-    if (vidrieraName) await createVidriera(row.id, vidrieraName);
+    if (vidrieraName && (await createVidriera(row.id, vidrieraName)).relocated) notify('relocated');
   }
 
   async function rename() {
@@ -39,7 +61,8 @@
   }
 
   async function remove() {
-    if (await confirmAction($t('confirmDeleteRow', { name }))) await deleteRow(row.id);
+    if (!(await confirmAction($t('confirmDeleteRow', { name })))) return;
+    if (await deleteRow(row.id)) notify('relocated');
   }
 </script>
 
@@ -58,50 +81,44 @@
     </div>
   </div>
 
-  <div class="plank">
-    {#if items.length === 0}
-      <span class="empty">{$t('emptyRow')}</span>
-    {/if}
-    <div
-      class="items"
-      aria-label={name}
-      use:dndzone={{
-        items,
-        type: 'items',
-        flipDurationMs: FLIP_MS,
-        delayTouchStart: TOUCH_DELAY_MS,
-        useCursorForDetection: true,
-        dropTargetStyle: { outline: '3px dashed var(--accent)', outlineOffset: '-3px' },
-      }}
-      onconsider={consider}
-      onfinalize={finalize}
-    >
-      {#each items as item (item.id)}
-        <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-        <div
-          class="item"
-          aria-label={item.kind === 'book' ? item.book.title : item.vidriera.name}
-          animate:flip={{ duration: FLIP_MS }}
-          onclick={() =>
-            open(
-              item.kind === 'book'
-                ? { type: 'bookDetail', bookId: item.id }
-                : { type: 'vidriera', id: item.id },
-            )}
-          onkeydown={(event) => {
-            if (event.key !== 'Enter' || event.target !== event.currentTarget) return;
-            // Otherwise the same key press would also press a button in the dialog.
-            event.preventDefault();
-            event.currentTarget.click();
-          }}
-        >
-          {#if item.kind === 'book'}
-            <BookSpine book={item.book} />
-          {:else}
-            <Vidriera {data} vidriera={item.vidriera} />
-          {/if}
-        </div>
-      {/each}
+  <div class="plank" bind:clientWidth={available}>
+    <div class="fit" style:width="{ROW_WIDTH * scale}px" style:height="{ROW_HEIGHT * scale}px">
+      <div
+        class="stage"
+        data-row={row.id}
+        role="group"
+        aria-label={name}
+        style:width="{ROW_WIDTH}px"
+        style:height="{ROW_HEIGHT}px"
+        style:transform="scale({scale})"
+      >
+        {#if books.length === 0 && vidrieras.length === 0 && !landing}
+          <span class="empty">{$t('emptyRow')}</span>
+        {/if}
+        {#each vidrieras as vidriera (vidriera.id)}
+          <div
+            class="item"
+            class:held={vidriera.id === held}
+            style:left="{vidriera.x}px"
+            data-item={vidriera.id}
+            role="button"
+            tabindex="0"
+            aria-label={vidriera.name}
+            aria-describedby="item-help"
+            use:draggable={{ kind: 'vidriera', id: vidriera.id, name: vidriera.name, width: vidriera.width, data }}
+            onclick={() => open({ type: 'vidriera', id: vidriera.id })}
+            onkeydown={() => {}}
+          >
+            <Vidriera {data} {vidriera} />
+          </div>
+        {/each}
+        {#each books as book (book.id)}
+          <ShelfBook {data} {book} held={book.id === held} />
+        {/each}
+        {#if landing}
+          <div class="landing" style:left="{landing.x}px" style:width="{landing.width}px" style:height="{heldHeight()}px"></div>
+        {/if}
+      </div>
     </div>
   </div>
 </div>
@@ -137,22 +154,37 @@
   }
 
   .plank {
-    position: relative;
+    margin: 0 6px 6px;
     border-bottom: 14px solid var(--wood-light);
     box-shadow: 0 6px 0 var(--wood-dark);
-    margin-bottom: 6px;
   }
 
-  .items {
-    display: flex;
-    align-items: flex-end;
-    gap: 6px;
-    min-height: 172px;
-    padding: 8px 12px 0;
-    overflow-x: auto;
+  .fit {
+    max-width: 100%;
+    margin: 0 auto;
   }
 
-  .item { flex: none; }
+  .stage {
+    position: relative;
+    transform-origin: top left;
+  }
+
+  .item {
+    position: absolute;
+    bottom: 0;
+    transition: left 0.15s;
+  }
+
+  .held { opacity: 0; }
+
+  /* Where the thing will land. */
+  .landing {
+    position: absolute;
+    bottom: 0;
+    border: 3px dashed var(--accent);
+    background: color-mix(in srgb, var(--accent) 25%, transparent);
+    pointer-events: none;
+  }
 
   .empty {
     position: absolute;

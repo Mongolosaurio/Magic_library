@@ -82,6 +82,14 @@ export const en = {
   update: 'Update',
   later: 'Later',
   dragInstructions: 'Press space to start dragging.',
+  noRoom: 'There is no room there.',
+  relocated: 'There was no room, so it was placed on another row.',
+  full: 'full',
+  caseWidth: 'Width',
+  takeOut: 'Take out',
+  itemHelp: 'Enter opens. Space picks it up; arrows move it, Space drops, Escape cancels.',
+  movingToRow: '{name}: on row {row}.',
+  movingToCase: '{name}: inside {place}.',
 };
 
 export type Messages = typeof en;

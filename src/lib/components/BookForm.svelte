@@ -1,16 +1,17 @@
 <script lang="ts">
   import { untrack } from 'svelte';
-  import { createBook, updateBook, type Place } from '../data/books';
+  import { createBook, updateBook } from '../data/books';
   import {
     SPINE_HEIGHT,
     SPINE_PATTERNS,
     SPINE_WIDTH,
     type BookDetails,
     type LibraryData,
+    type Place,
   } from '../data/types';
   import { t } from '../i18n';
   import { randomSpine } from '../theme/spines';
-  import { close, open } from '../ui.svelte';
+  import { close, notify, open } from '../ui.svelte';
   import BookSpine from './BookSpine.svelte';
   import Cover from './Cover.svelte';
   import Modal from './Modal.svelte';
@@ -78,8 +79,10 @@
     if (!draft.title || saving) return;
     saving = true;
     try {
-      if (bookId) await updateBook(bookId, draft);
-      else await createBook(draft, place);
+      const relocated = bookId
+        ? await updateBook(bookId, draft)
+        : (await createBook(draft, place)).relocated;
+      if (relocated) notify('relocated');
       cancel();
     } finally {
       saving = false;

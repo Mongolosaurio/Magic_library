@@ -2,12 +2,13 @@
   import { untrack } from 'svelte';
   import { moveBook } from '../data/books';
   import { moveVidriera } from '../data/containers';
-  import { DEFAULT_ROW_ID, type LibraryData, type Row } from '../data/types';
+  import { DEFAULT_ROW_ID, type ItemKind, type LibraryData, type Place, type Row } from '../data/types';
   import { t } from '../i18n';
-  import { close, showBookcase } from '../ui.svelte';
+  import { planMove } from '../layout/move';
+  import { close, notify, showBookcase } from '../ui.svelte';
   import Modal from './Modal.svelte';
 
-  let { data, kind, id }: { data: LibraryData; kind: 'book' | 'vidriera'; id: string } = $props();
+  let { data, kind, id }: { data: LibraryData; kind: ItemKind; id: string } = $props();
 
   const start = untrack(() => {
     const book = kind === 'book' ? data.books.find((item) => item.id === id) : undefined;
@@ -27,6 +28,12 @@
   const rowName = (row: Row) =>
     row.name || $t(row.id === DEFAULT_ROW_ID ? 'defaultRow' : 'untitledRow');
 
+  /** Adds "(full)" to places where it does not fit. Where it already is always fits. */
+  function label(name: string, place: Place): string {
+    const stays = place.rowId === start.rowId && place.vidrieraId === start.vidrieraId;
+    return stays || planMove(data, kind, id, place) ? name : `${name} (${$t('full')})`;
+  }
+
   function chooseBookcase() {
     rowId = rows[0]?.id ?? '';
     vidrieraId = '';
@@ -35,8 +42,9 @@
   async function move(event: SubmitEvent) {
     event.preventDefault();
     if (!rowId) return;
-    if (kind === 'book') await moveBook(id, { rowId, vidrieraId });
-    else await moveVidriera(id, rowId);
+    const relocated =
+      kind === 'book' ? await moveBook(id, { rowId, vidrieraId }) : await moveVidriera(id, rowId);
+    if (relocated) notify('relocated');
     showBookcase(bookcaseId);
     close();
   }
@@ -56,7 +64,7 @@
       {$t('row')}
       <select bind:value={rowId} onchange={() => (vidrieraId = '')} required>
         {#each rows as row}
-          <option value={row.id}>{rowName(row)}</option>
+          <option value={row.id}>{label(rowName(row), { rowId: row.id, vidrieraId: '' })}</option>
         {/each}
       </select>
     </label>
@@ -66,7 +74,7 @@
         <select bind:value={vidrieraId}>
           <option value="">{$t('looseOnRow')}</option>
           {#each vidrieras as item}
-            <option value={item.id}>{item.name}</option>
+            <option value={item.id}>{label(item.name, { rowId, vidrieraId: item.id })}</option>
           {/each}
         </select>
       </label>

@@ -1,4 +1,9 @@
 // Export and import the whole library as one JSON text.
+import { upgradeLibrary, type OldBook, type OldLibraryData } from '../layout/migrate';
+import { insideSpans, rowSpans } from '../layout/move';
+import { CASE_WIDTH, insideWidth, ROW_WIDTH } from '../layout/sizes';
+import { GAP, type Span } from '../layout/placement';
+import { newId } from './db';
 import { readLibrary, replaceLibrary } from './library';
 import {
   DEFAULT_BOOKCASE_ID,
@@ -7,12 +12,15 @@ import {
   SPINE_PATTERNS,
   SPINE_WIDTH,
   type Book,
+  type Bookcase,
   type LibraryData,
+  type Row,
   type SpinePattern,
 } from './types';
 
 const APP = 'libreria-recuerdos';
-const VERSION = 1;
+/** Version 1 files (without positions) can still be imported. */
+const VERSION = 2;
 
 export class InvalidBackupError extends Error {}
 
@@ -100,8 +108,9 @@ function optional<T>(value: unknown, read: (value: unknown) => T): T | undefined
   return value === undefined ? undefined : read(value);
 }
 
-function book(raw: Fields): Book {
-  const result: Book = {
+/** Everything about a book except its spot. */
+function book(raw: Fields): Omit<Book, 'x'> {
+  const result: Omit<Book, 'x'> = {
     id: id(raw.id),
     title: text(raw.title),
     author: text(raw.author),
@@ -112,7 +121,6 @@ function book(raw: Fields): Book {
     spinePattern: pattern(raw.spinePattern),
     rowId: id(raw.rowId),
     vidrieraId: text(raw.vidrieraId),
-    position: number(raw.position),
   };
   const extras = {
     year: optional(raw.year, (value) => number(value, -9999, 9999)),
@@ -131,6 +139,15 @@ function byId<T extends { id: string }>(items: T[]): Map<string, T> {
   return map;
 }
 
+/** Things on one shelf must be inside it and not on top of each other. */
+function checkShelf(spans: Span[], capacity: number): void {
+  let end = -GAP;
+  for (const span of spans.sort((a, b) => a.x - b.x)) {
+    if (span.x < end + GAP || span.x + span.width > capacity) fail('things overlap');
+    end = span.x + span.width;
+  }
+}
+
 export function parseBackup(json: string): LibraryData {
   let parsed: unknown;
   try {
@@ -140,34 +157,59 @@ export function parseBackup(json: string): LibraryData {
   }
   const file = object(parsed);
   if (file.app !== APP) fail('not a backup of this app');
-  if (file.version !== VERSION) fail('unsupported version');
+  if (file.version !== 1 && file.version !== VERSION) fail('unsupported version');
+
+  const bookcases: Bookcase[] = list(file.bookcases).map((raw) => ({
+    id: id(raw.id),
+    name: text(raw.name),
+    position: number(raw.position),
+  }));
+  const rows: Row[] = list(file.rows).map((raw) => ({
+    id: id(raw.id),
+    bookcaseId: id(raw.bookcaseId),
+    name: text(raw.name),
+    position: number(raw.position),
+  }));
+  const vidriera = (raw: Fields) => ({ id: id(raw.id), rowId: id(raw.rowId), name: text(raw.name) });
+  const rawVidrieras = list(file.vidrieras);
+  const rawBooks = list(file.books);
+
+  if (file.version === 1) {
+    const old: OldLibraryData = {
+      bookcases,
+      rows,
+      vidrieras: rawVidrieras.map((raw) => ({ ...vidriera(raw), position: number(raw.position) })),
+      books: rawBooks.map((raw): OldBook => ({ ...book(raw), position: number(raw.position) })),
+    };
+    // Checked before converting, which would silently drop misplaced things.
+    checkPlaces(old);
+    return upgradeLibrary(old, newId);
+  }
 
   const data: LibraryData = {
-    bookcases: list(file.bookcases).map((raw) => ({
-      id: id(raw.id),
-      name: text(raw.name),
-      position: number(raw.position),
+    bookcases,
+    rows,
+    vidrieras: rawVidrieras.map((raw) => ({
+      ...vidriera(raw),
+      x: number(raw.x, 0, ROW_WIDTH),
+      width: number(raw.width, CASE_WIDTH.min, CASE_WIDTH.max),
     })),
-    rows: list(file.rows).map((raw) => ({
-      id: id(raw.id),
-      bookcaseId: id(raw.bookcaseId),
-      name: text(raw.name),
-      position: number(raw.position),
-    })),
-    vidrieras: list(file.vidrieras).map((raw) => ({
-      id: id(raw.id),
-      rowId: id(raw.rowId),
-      name: text(raw.name),
-      position: number(raw.position),
-    })),
-    books: list(file.books).map(book),
+    books: rawBooks.map((raw) => ({ ...book(raw), x: number(raw.x, 0, ROW_WIDTH) })),
   };
+  checkPlaces(data);
+  for (const row of data.rows) checkShelf(rowSpans(data, row.id), ROW_WIDTH);
+  for (const item of data.vidrieras) {
+    checkShelf(insideSpans(data, item.id), insideWidth(item.width));
+  }
+  return data;
+}
 
-  // Everything must be somewhere that exists.
+/** Ids are unique and everything is somewhere that exists. */
+function checkPlaces(data: LibraryData | OldLibraryData): void {
   const bookcases = byId(data.bookcases);
   const rows = byId(data.rows);
-  const vidrieras = byId(data.vidrieras);
-  byId(data.books);
+  const vidrieras = byId<{ id: string; rowId: string }>(data.vidrieras);
+  byId<{ id: string }>(data.books);
   if (rows.get(DEFAULT_ROW_ID)?.bookcaseId !== DEFAULT_BOOKCASE_ID) fail('default row missing');
   if (data.rows.some((row) => !bookcases.has(row.bookcaseId))) fail('row without bookcase');
   if (data.vidrieras.some((item) => !rows.has(item.rowId))) fail('vidriera without row');
@@ -177,7 +219,6 @@ export function parseBackup(json: string): LibraryData {
       fail('book in a wrong vidriera');
     }
   }
-  return data;
 }
 
 /** Replaces the library. If the file is invalid, nothing changes. */

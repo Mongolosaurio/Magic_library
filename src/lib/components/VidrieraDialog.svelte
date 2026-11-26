@@ -1,9 +1,12 @@
 <!-- The doors open and the books are shown larger. -->
 <script lang="ts">
+  import { moveBook } from '../data/books';
   import { deleteVidriera, renameContainer } from '../data/containers';
-  import type { LibraryData } from '../data/types';
+  import { moveItem, setVidrieraWidth } from '../data/moves';
+  import type { Book, LibraryData } from '../data/types';
   import { t } from '../i18n';
-  import { askName, close, confirmAction, open } from '../ui.svelte';
+  import { CASE_WIDTH } from '../layout/sizes';
+  import { askName, close, confirmAction, notify, open } from '../ui.svelte';
   import BookSpine from './BookSpine.svelte';
   import Modal from './Modal.svelte';
 
@@ -11,6 +14,21 @@
 
   const vidriera = $derived(data.vidrieras.find((item) => item.id === id));
   const books = $derived(data.books.filter((book) => book.vidrieraId === id));
+
+  async function takeOut(book: Book) {
+    if (!vidriera) return;
+    const place = { rowId: vidriera.rowId, vidrieraId: '' };
+    // Just to the right of the vidriera if possible, else wherever there is room.
+    if (await moveItem('book', book.id, place, vidriera.x + vidriera.width)) return;
+    if (await moveBook(book.id, place)) notify('relocated');
+  }
+
+  async function resize(event: Event & { currentTarget: HTMLInputElement }) {
+    const input = event.currentTarget;
+    if (await setVidrieraWidth(id, Number(input.value))) return;
+    notify('noRoom');
+    input.value = String(vidriera?.width);
+  }
 
   async function rename() {
     const name = await askName($t('rename'), vidriera?.name);
@@ -30,15 +48,20 @@
       <div class="cabinet">
         <div class="books">
           {#each books as book (book.id)}
-            <button
-              class="book"
-              style:width="{book.spineWidth * 1.4}px"
-              style:height="{book.spineHeight * 1.4}px"
-              aria-label={book.title}
-              onclick={() => open({ type: 'bookDetail', bookId: book.id })}
-            >
-              <span class="larger"><BookSpine {book} /></span>
-            </button>
+            <div class="slot">
+              <button
+                class="book"
+                style:width="{book.spineWidth * 1.4}px"
+                style:height="{book.spineHeight * 1.4}px"
+                aria-label={book.title}
+                onclick={() => open({ type: 'bookDetail', bookId: book.id })}
+              >
+                <span class="larger"><BookSpine {book} /></span>
+              </button>
+              <button class="out" onclick={() => takeOut(book)} aria-label="{$t('takeOut')}: {book.title}">
+                {$t('takeOut')}
+              </button>
+            </div>
           {:else}
             <p class="muted">{$t('emptyVidriera')}</p>
           {/each}
@@ -46,6 +69,10 @@
         <div class="door left" aria-hidden="true"></div>
         <div class="door right" aria-hidden="true"></div>
       </div>
+      <label>
+        {$t('caseWidth')}
+        <input type="range" {...{ min: CASE_WIDTH.min, max: CASE_WIDTH.max }} step="4" value={vidriera.width} onchange={resize} />
+      </label>
       <div class="actions">
         <button
           class="primary"
@@ -81,16 +108,32 @@
     padding: 16px;
   }
 
+  .slot {
+    display: grid;
+    justify-items: center;
+    gap: 6px;
+  }
+
   .book {
+    position: relative;
     padding: 0;
     background: none;
     box-shadow: none;
   }
 
+  /* Placed at the top corner so that, enlarged, it fills the button exactly. */
   .larger {
-    display: block;
+    position: absolute;
+    top: 0;
+    left: 0;
     transform: scale(1.4);
     transform-origin: top left;
+  }
+
+  .out {
+    min-height: 28px;
+    padding: 2px 6px;
+    font-size: 0.75rem;
   }
 
   .door {

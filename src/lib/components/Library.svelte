@@ -7,6 +7,7 @@
   import { t } from '../i18n';
   import { askName, showBookcase, ui } from '../ui.svelte';
   import Bookcase from './Bookcase.svelte';
+  import DragGhost from './DragGhost.svelte';
 
   let { data }: { data: LibraryData } = $props();
 
@@ -71,6 +72,8 @@
     <Bookcase {data} bookcase={current} />
   {/key}
 {/if}
+
+<DragGhost {data} />
 
 <style>
   nav {
