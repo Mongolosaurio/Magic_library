@@ -50,3 +50,14 @@ export const candleArt = [
   '.bbbbb.',
   '..bbb..',
 ];
+
+/** Silhouette of the carved top of a bookcase (repeats sideways). */
+export const crestArt = [
+  '..............xxxx..............',
+  '............xxxxxxxx............',
+  '...xx......xxxxxxxxxx......xx...',
+  '..xxxx...xxxxxxxxxxxxxx...xxxx..',
+  '.xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.',
+  'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx',
+  'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx',
+];

@@ -6,12 +6,15 @@
   import { FLIP_MS } from '../dnd';
   import { t } from '../i18n';
   import { bookcaseStyle } from '../theme/materials';
+  import { crestArt, sprite } from '../theme/pixel';
   import { askName, confirmAction, notify, open, showBookcase } from '../ui.svelte';
   import ShelfRow from './ShelfRow.svelte';
 
   let { data, bookcase }: { data: LibraryData; bookcase: Bookcase } = $props();
 
   type RowTab = { id: string; row: Row };
+
+  const crest = sprite(crestArt, { x: '#000' });
 
   const name = $derived(bookcase.name || $t('defaultBookcase'));
   let rows = $derived<RowTab[]>(
@@ -44,7 +47,7 @@
   }
 </script>
 
-<section aria-label={name} style={bookcaseStyle(bookcase)}>
+<section aria-label={name} style="{bookcaseStyle(bookcase)}; --crest: {crest}">
   <div class="crown">
     <h2 class="plate-{bookcase.plate ?? 'plain'}">{name}</h2>
     <div class="actions">
@@ -74,13 +77,46 @@
 <style>
   /* The frame is the background of the section, around the dark inside. */
   section {
-    padding: 0 10px 10px;
+    position: relative;
+    margin-top: 18px;
+    padding: 0 14px 14px;
     border-radius: 4px;
     background: var(--wood) var(--wood-image, none) repeat;
     background-size: 64px;
     box-shadow:
+      inset 3px 3px 0 rgb(255 255 255 / 18%),
+      inset -3px -3px 0 rgb(0 0 0 / 35%),
       0 0 0 4px var(--wood-dark),
       0 12px 0 4px #0006;
+  }
+
+  /* Carved crest along the top. */
+  section::before {
+    position: absolute;
+    right: -4px;
+    bottom: 100%;
+    left: -4px;
+    height: 14px;
+    background: var(--wood-light) var(--wood-image, none) repeat;
+    background-size: 64px;
+    box-shadow: inset 0 0 0 40px rgb(255 255 255 / 12%);
+    -webkit-mask: var(--crest) bottom center / 64px 14px repeat-x;
+    mask: var(--crest) bottom center / 64px 14px repeat-x;
+    content: '';
+  }
+
+  /* Golden studs in the lower corners. */
+  section::after {
+    position: absolute;
+    right: 3px;
+    bottom: 3px;
+    left: 3px;
+    height: 8px;
+    background:
+      linear-gradient(#f4c95d, #8a641a) left / 8px 8px no-repeat,
+      linear-gradient(#f4c95d, #8a641a) right / 8px 8px no-repeat;
+    content: '';
+    pointer-events: none;
   }
 
   .crown {
@@ -97,6 +133,8 @@
   .rows {
     min-height: 80px;
     background: var(--back);
-    box-shadow: 0 0 0 4px var(--wood-dark);
+    box-shadow:
+      0 0 0 4px var(--wood-dark),
+      0 0 0 7px rgb(255 255 255 / 14%);
   }
 </style>

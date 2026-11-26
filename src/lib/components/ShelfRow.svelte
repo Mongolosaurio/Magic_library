@@ -154,7 +154,23 @@
   }
 
   .plank {
-    margin: 0 6px 6px;
+    position: relative;
+    margin: 0 6px;
+    padding-bottom: 12px;
+    background: linear-gradient(rgb(0 0 0 / 45%), transparent 22px);
+  }
+
+  /* Brackets holding the board. */
+  .plank::before {
+    position: absolute;
+    right: 18px;
+    bottom: 0;
+    left: 18px;
+    height: 12px;
+    background:
+      linear-gradient(to bottom right, var(--wood) 50%, transparent 50%) left / 16px 12px no-repeat,
+      linear-gradient(to bottom left, var(--wood) 50%, transparent 50%) right / 16px 12px no-repeat;
+    content: '';
   }
 
   /* The board the books stand on. */
@@ -164,8 +180,9 @@
     background: var(--wood-light) var(--wood-image, none) repeat;
     background-size: 64px;
     box-shadow:
-      inset 0 3px 0 rgb(255 255 255 / 25%),
-      0 6px 0 var(--wood-dark);
+      inset 0 3px 0 rgb(255 255 255 / 35%),
+      inset 0 0 0 20px rgb(255 255 255 / 10%),
+      0 4px 0 var(--wood-dark);
     content: '';
   }
 

@@ -1,7 +1,9 @@
 // To add a theme: add an entry here and its name (theme_<id>) in the two language files.
 import { writable } from 'svelte/store';
 import { readPref, writePref } from '../prefs';
+import { artUrl, toArt } from '../paint/art';
 import { sprite } from './pixel';
+import { texture } from './textures';
 
 interface Theme {
   colors: {
@@ -87,6 +89,7 @@ theme.subscribe((id) => {
   const { colors, wallpaper } = themes[id];
   const root = document.documentElement.style;
   for (const [name, value] of Object.entries(colors)) root.setProperty(`--${name}`, value);
+  root.setProperty('--wood-image', artUrl(toArt(texture('wood', colors))));
   root.setProperty('--wallpaper', sprite(wallpaper.art, wallpaper.colors));
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', colors.bg);
 });

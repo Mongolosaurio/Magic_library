@@ -4,8 +4,7 @@
   import { FRAMES, MATERIALS, PLATES, type BookcaseLook, type LibraryData } from '../data/types';
   import { t } from '../i18n';
   import { TILE_ART } from '../paint/art';
-  import { woodStarter } from '../paint/starters';
-  import { bookcaseStyle } from '../theme/materials';
+  import { bookcaseStyle, plainTexture } from '../theme/materials';
   import { theme, themes } from '../theme/themes';
   import { close } from '../ui.svelte';
   import Modal from './Modal.svelte';
@@ -68,8 +67,7 @@
       art={bookcase.woodArt}
       {...TILE_ART}
       tile
-      starter={(width, height) =>
-        woodStarter(themes[$theme].colors, width, height)}
+      starter={() => plainTexture(bookcase, themes[$theme].colors)}
       onsave={(art) => setLook(id, { woodArt: art })}
       onclose={() => (painting = false)}
     />

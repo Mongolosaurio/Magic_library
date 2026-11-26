@@ -65,23 +65,6 @@ export function coverStarter(book: BookDetails, width: number, height: number): 
   return stamp(grid, gemArt, Math.floor(height / 2) - 4, trim);
 }
 
-/** Planks with grain, in the wood colors of the theme. */
-export function woodStarter(
-  colors: { wood: string; 'wood-light': string; 'wood-dark': string },
-  width: number,
-  height: number,
-): Grid {
-  let grid = blank(width, height, colors.wood);
-  for (let y = 0; y < height; y += 8) {
-    grid = paint(grid, row(width, y), colors['wood-dark']);
-    const start = (y * 5) % width;
-    grid = paint(grid, line({ x: start, y: y + 3 }, { x: start + 11, y: y + 3 }), colors['wood-light']);
-    const other = (start + 17) % width;
-    grid = paint(grid, line({ x: other, y: y + 5 }, { x: other + 7, y: y + 5 }), colors['wood-dark']);
-  }
-  return grid;
-}
-
 /** The wallpaper of a theme. */
 export function wallStarter(
   wallpaper: { art: string[]; colors: Record<string, string> },
