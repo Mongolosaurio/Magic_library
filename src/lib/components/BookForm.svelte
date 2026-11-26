@@ -1,0 +1,176 @@
+<script lang="ts">
+  import { untrack } from 'svelte';
+  import { createBook, updateBook, type Place } from '../data/books';
+  import {
+    SPINE_HEIGHT,
+    SPINE_PATTERNS,
+    SPINE_WIDTH,
+    type BookDetails,
+    type LibraryData,
+  } from '../data/types';
+  import { t } from '../i18n';
+  import { randomSpine } from '../theme/spines';
+  import { close, open } from '../ui.svelte';
+  import BookSpine from './BookSpine.svelte';
+  import Cover from './Cover.svelte';
+  import Modal from './Modal.svelte';
+
+  let {
+    data,
+    bookId,
+    place,
+    prefill,
+    coverMissing = false,
+  }: {
+    data: LibraryData;
+    bookId?: string;
+    place?: Place;
+    prefill?: Partial<BookDetails>;
+    coverMissing?: boolean;
+  } = $props();
+
+  // The form works on a copy; later changes in the library do not overwrite what you type.
+  const start = untrack((): BookDetails => {
+    const existing = data.books.find((book) => book.id === bookId);
+    return existing ?? { title: '', author: '', ...randomSpine(), ...prefill };
+  });
+
+  let title = $state(start.title);
+  let author = $state(start.author);
+  let year = $state<number | null | undefined>(start.year);
+  let dateRead = $state(start.dateRead ?? '');
+  let rating = $state(start.rating ?? 0);
+  let notes = $state(start.notes ?? '');
+  let cover = $state.raw(start.cover);
+  let spineColor = $state(start.spineColor);
+  let accentColor = $state(start.accentColor);
+  let spineHeight = $state(start.spineHeight);
+  let spineWidth = $state(start.spineWidth);
+  let spinePattern = $state(start.spinePattern);
+  let saving = $state(false);
+
+  const draft = $derived.by((): BookDetails => ({
+    title: title.trim(),
+    author: author.trim(),
+    spineColor,
+    accentColor,
+    spineHeight,
+    spineWidth,
+    spinePattern,
+    ...(typeof year === 'number' && { year: Math.trunc(year) }),
+    ...(dateRead && { dateRead }),
+    ...(rating && { rating }),
+    ...(notes.trim() && { notes: notes.trim() }),
+    ...(cover && { cover }),
+  }));
+
+  function surprise() {
+    ({ spineColor, accentColor, spineHeight, spineWidth, spinePattern } = randomSpine());
+  }
+
+  function cancel() {
+    if (bookId) open({ type: 'bookDetail', bookId });
+    else close();
+  }
+
+  async function save(event: SubmitEvent) {
+    event.preventDefault();
+    if (!draft.title || saving) return;
+    saving = true;
+    try {
+      if (bookId) await updateBook(bookId, draft);
+      else await createBook(draft, place);
+      cancel();
+    } finally {
+      saving = false;
+    }
+  }
+</script>
+
+<Modal title={$t(bookId ? 'editBook' : 'newBook')} onclose={cancel}>
+  <form class="stack" onsubmit={save}>
+    <label>{$t('title')}<input bind:value={title} required pattern=".*\S.*" maxlength="300" /></label>
+    <label>{$t('author')}<input bind:value={author} maxlength="300" /></label>
+    <div class="pair">
+      <label>{$t('year')}<input type="number" bind:value={year} min="-9999" max="9999" step="1" /></label>
+      <label>{$t('dateRead')}<input type="date" bind:value={dateRead} /></label>
+    </div>
+    <label>
+      {$t('rating')}
+      <select bind:value={rating}>
+        <option value={0}>{$t('noRating')}</option>
+        {#each [1, 2, 3, 4, 5] as stars}
+          <option value={stars}>{'★'.repeat(stars)}</option>
+        {/each}
+      </select>
+    </label>
+    <label>{$t('notes')}<textarea bind:value={notes} rows="3" maxlength="10000"></textarea></label>
+
+    {#if cover}
+      <div class="actions">
+        <Cover book={draft} />
+        <button type="button" onclick={() => (cover = undefined)}>{$t('removeCover')}</button>
+      </div>
+    {:else if coverMissing}
+      <p class="muted">{$t('coverUnavailable')}</p>
+    {/if}
+
+    <fieldset>
+      <legend>{$t('spine')}</legend>
+      <div class="preview"><BookSpine book={{ ...draft, title: draft.title || $t('title') }} /></div>
+      <div class="stack options">
+        <div class="pair">
+          <label>{$t('spineColor')}<input type="color" bind:value={spineColor} /></label>
+          <label>{$t('accentColor')}<input type="color" bind:value={accentColor} /></label>
+        </div>
+        <label>
+          {$t('pattern')}
+          <select bind:value={spinePattern}>
+            {#each SPINE_PATTERNS as option}
+              <option value={option}>{$t(`pattern_${option}`)}</option>
+            {/each}
+          </select>
+        </label>
+        <label>{$t('height')}<input type="range" bind:value={spineHeight} {...SPINE_HEIGHT} /></label>
+        <label>{$t('thickness')}<input type="range" bind:value={spineWidth} {...SPINE_WIDTH} /></label>
+        <button type="button" onclick={surprise}>{$t('randomLook')}</button>
+      </div>
+    </fieldset>
+
+    <div class="actions end">
+      <button type="button" onclick={cancel}>{$t('cancel')}</button>
+      <button class="primary" disabled={saving}>{$t('save')}</button>
+    </div>
+  </form>
+</Modal>
+
+<style>
+  .pair {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 12px;
+  }
+
+  fieldset {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    min-width: 0;
+    margin: 0;
+    border: 3px solid var(--wood-dark);
+  }
+
+  .preview {
+    display: flex;
+    flex: none;
+    align-items: flex-end;
+    justify-content: center;
+    width: 80px;
+    min-height: 160px;
+    padding-bottom: 6px;
+    border-bottom: 10px solid var(--wood-light);
+    background: var(--back);
+  }
+
+  .options { flex: 1; min-width: 200px; }
+</style>

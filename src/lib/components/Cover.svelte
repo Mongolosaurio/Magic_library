@@ -1,0 +1,50 @@
+<!-- The saved cover picture, or a drawn cover in the colors of the spine. -->
+<script lang="ts">
+  import type { BookDetails } from '../data/types';
+  import { readableOn } from '../theme/spines';
+
+  let { book }: { book: BookDetails } = $props();
+
+  let url = $state('');
+
+  $effect(() => {
+    if (!book.cover) return;
+    const created = URL.createObjectURL(book.cover);
+    url = created;
+    return () => URL.revokeObjectURL(created);
+  });
+</script>
+
+{#if book.cover && url}
+  <img src={url} alt={book.title} />
+{:else}
+  <div
+    class="drawn"
+    style:background={book.spineColor}
+    style:border-color={book.accentColor}
+    style:color={readableOn(book.spineColor)}
+  >
+    <strong>{book.title}</strong>
+    <span>{book.author}</span>
+  </div>
+{/if}
+
+<style>
+  img, .drawn {
+    width: 140px;
+    height: 200px;
+    object-fit: cover;
+    box-shadow: 4px 4px 0 #0008;
+  }
+
+  .drawn {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 12px;
+    overflow: hidden;
+    border: 6px double;
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+</style>

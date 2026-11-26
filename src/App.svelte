@@ -1,0 +1,97 @@
+<script lang="ts">
+  import BookDetail from './lib/components/BookDetail.svelte';
+  import BookForm from './lib/components/BookForm.svelte';
+  import Decor from './lib/components/Decor.svelte';
+  import Library from './lib/components/Library.svelte';
+  import MoveDialog from './lib/components/MoveDialog.svelte';
+  import QuestionDialog from './lib/components/QuestionDialog.svelte';
+  import SearchDialog from './lib/components/SearchDialog.svelte';
+  import Settings from './lib/components/Settings.svelte';
+  import UpdateNotice from './lib/components/UpdateNotice.svelte';
+  import VidrieraDialog from './lib/components/VidrieraDialog.svelte';
+  import { library } from './lib/data/library';
+  import { t } from './lib/i18n';
+  import './lib/theme/themes';
+  import { open, ui } from './lib/ui.svelte';
+</script>
+
+<svelte:window onunhandledrejection={() => (ui.error = true)} />
+
+<Decor />
+
+<header>
+  <h1>{$t('appName')}</h1>
+  <button onclick={() => open({ type: 'settings' })}>{$t('settings')}</button>
+</header>
+
+<main>
+  {#if ui.error}
+    <p class="error" role="alert">
+      {$t('saveError')}
+      <button onclick={() => (ui.error = false)}>{$t('close')}</button>
+    </p>
+  {/if}
+
+  {#if $library.failed}
+    <p class="error" role="alert">{$t('loadError')}</p>
+  {:else if !$library.data}
+    <p>{$t('loading')}</p>
+  {:else}
+    {@const data = $library.data}
+    <Library {data} />
+
+    {#key ui.dialog}
+      {#if ui.dialog?.type === 'bookForm'}
+        <BookForm {data} {...ui.dialog} />
+      {:else if ui.dialog?.type === 'bookDetail'}
+        <BookDetail {data} bookId={ui.dialog.bookId} />
+      {:else if ui.dialog?.type === 'vidriera'}
+        <VidrieraDialog {data} id={ui.dialog.id} />
+      {:else if ui.dialog?.type === 'move'}
+        <MoveDialog {data} kind={ui.dialog.kind} id={ui.dialog.id} />
+      {:else if ui.dialog?.type === 'search'}
+        <SearchDialog place={ui.dialog.place} />
+      {/if}
+    {/key}
+  {/if}
+
+  {#if ui.dialog?.type === 'settings'}
+    <Settings />
+  {/if}
+</main>
+
+{#if ui.question}
+  <QuestionDialog question={ui.question} />
+{/if}
+
+<UpdateNotice />
+
+<style>
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: max(12px, env(safe-area-inset-top)) 16px 8px;
+  }
+
+  h1 {
+    color: var(--accent);
+    font-size: clamp(1.3rem, 5vw, 2.2rem);
+    text-shadow: 3px 3px 0 #000;
+  }
+
+  main {
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: 0 16px 96px;
+  }
+
+  .error {
+    padding: 12px;
+    background: #6e1f2a;
+    color: #fff;
+  }
+</style>

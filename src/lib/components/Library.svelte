@@ -1,0 +1,114 @@
+<script lang="ts">
+  import { flip } from 'svelte/animate';
+  import { dndzone, type DndEvent } from 'svelte-dnd-action';
+  import { createBookcase, reorderBookcases } from '../data/containers';
+  import { DEFAULT_BOOKCASE_ID, type Bookcase as BookcaseData, type LibraryData } from '../data/types';
+  import { FLIP_MS, TOUCH_DELAY_MS } from '../dnd';
+  import { t } from '../i18n';
+  import { askName, showBookcase, ui } from '../ui.svelte';
+  import Bookcase from './Bookcase.svelte';
+
+  let { data }: { data: LibraryData } = $props();
+
+  type Tab = { id: string; bookcase: BookcaseData };
+
+  let tabs = $derived<Tab[]>(data.bookcases.map((bookcase) => ({ id: bookcase.id, bookcase })));
+
+  const current = $derived(
+    data.bookcases.find((item) => item.id === ui.bookcaseId) ??
+      data.bookcases.find((item) => item.id === DEFAULT_BOOKCASE_ID) ??
+      data.bookcases[0],
+  );
+
+  function consider(event: CustomEvent<DndEvent<Tab>>) {
+    tabs = event.detail.items;
+  }
+
+  async function finalize(event: CustomEvent<DndEvent<Tab>>) {
+    tabs = event.detail.items;
+    await reorderBookcases(tabs.map((tab) => tab.id));
+  }
+
+  async function add() {
+    const name = await askName($t('addBookcase'));
+    if (name) showBookcase(await createBookcase(name));
+  }
+</script>
+
+<nav aria-label={$t('bookcases')}>
+  <div
+    class="tabs"
+    use:dndzone={{
+      items: tabs,
+      type: 'bookcases',
+      flipDurationMs: FLIP_MS,
+      delayTouchStart: TOUCH_DELAY_MS,
+    }}
+    onconsider={consider}
+    onfinalize={finalize}
+  >
+    {#each tabs as tab (tab.id)}
+      <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+      <div
+        class="tab"
+        class:selected={tab.id === current?.id}
+        aria-current={tab.id === current?.id ? 'page' : undefined}
+        animate:flip={{ duration: FLIP_MS }}
+        onclick={() => showBookcase(tab.id)}
+        onkeydown={(event) => event.key === 'Enter' && showBookcase(tab.id)}
+      >
+        {tab.bookcase.name || $t('defaultBookcase')}
+      </div>
+    {/each}
+  </div>
+  <button onclick={add}>+ {$t('addBookcase')}</button>
+</nav>
+
+<p class="muted hint">{$t('dragHint')}</p>
+
+{#if current}
+  {#key current.id}
+    <Bookcase {data} bookcase={current} />
+  {/key}
+{/if}
+
+<style>
+  nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .tabs {
+    display: flex;
+    gap: 6px;
+    max-width: 100%;
+    padding: 3px;
+    overflow-x: auto;
+  }
+
+  .tab {
+    flex: none;
+    max-width: 220px;
+    padding: 6px 14px;
+    overflow: hidden;
+    border: 3px solid var(--wood-dark);
+    background: var(--panel);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .selected {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .hint {
+    margin: 8px 0 12px;
+    font-size: 0.9rem;
+  }
+</style>

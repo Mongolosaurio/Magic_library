@@ -1,0 +1,52 @@
+import Dexie, { type EntityTable } from 'dexie';
+import {
+  DEFAULT_BOOKCASE_ID,
+  DEFAULT_ROW_ID,
+  type Book,
+  type Bookcase,
+  type Row,
+  type Vidriera,
+} from './types';
+
+/** The database lives in the browser, on this device only (IndexedDB). */
+export const db = new Dexie('libreria-recuerdos') as Dexie & {
+  bookcases: EntityTable<Bookcase, 'id'>;
+  rows: EntityTable<Row, 'id'>;
+  vidrieras: EntityTable<Vidriera, 'id'>;
+  books: EntityTable<Book, 'id'>;
+};
+
+// Only the fields we search by are listed here; every other field is stored too.
+db.version(1).stores({
+  bookcases: 'id',
+  rows: 'id, bookcaseId',
+  vidrieras: 'id, rowId',
+  books: 'id, rowId, vidrieraId',
+});
+
+/** Runs several changes as one: either all are saved or none. */
+export function transaction<T>(work: () => Promise<T>): Promise<T> {
+  return db.transaction('rw', [db.bookcases, db.rows, db.vidrieras, db.books], work);
+}
+
+/** A random id. (`crypto.randomUUID` is missing on plain http addresses, so we avoid it.) */
+export function newId(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
+}
+
+export function ensureDefaults(): Promise<void> {
+  return transaction(async () => {
+    if (!(await db.bookcases.get(DEFAULT_BOOKCASE_ID))) {
+      await db.bookcases.add({ id: DEFAULT_BOOKCASE_ID, name: '', position: 0 });
+    }
+    if (!(await db.rows.get(DEFAULT_ROW_ID))) {
+      await db.rows.add({
+        id: DEFAULT_ROW_ID,
+        bookcaseId: DEFAULT_BOOKCASE_ID,
+        name: '',
+        position: 0,
+      });
+    }
+  });
+}
