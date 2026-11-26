@@ -6,6 +6,7 @@
   import type { Book, LibraryData } from '../data/types';
   import { t } from '../i18n';
   import { CASE_WIDTH } from '../layout/sizes';
+  import { bookcaseStyle } from '../theme/materials';
   import { askName, close, confirmAction, notify, open } from '../ui.svelte';
   import BookSpine from './BookSpine.svelte';
   import Modal from './Modal.svelte';
@@ -14,6 +15,10 @@
 
   const vidriera = $derived(data.vidrieras.find((item) => item.id === id));
   const books = $derived(data.books.filter((book) => book.vidrieraId === id));
+  const bookcase = $derived.by(() => {
+    const row = data.rows.find((item) => item.id === vidriera?.rowId);
+    return data.bookcases.find((item) => item.id === row?.bookcaseId);
+  });
 
   async function takeOut(book: Book) {
     if (!vidriera) return;
@@ -45,7 +50,7 @@
 {#if vidriera}
   <Modal title={vidriera.name} onclose={close}>
     <div class="stack">
-      <div class="cabinet">
+      <div class="cabinet" style={bookcaseStyle(bookcase)}>
         <div class="books">
           {#each books as book (book.id)}
             <div class="slot">
@@ -92,7 +97,7 @@
 <style>
   .cabinet {
     position: relative;
-    border: 6px solid var(--wood-light);
+    border: 6px solid var(--frame, var(--wood-light));
     background: var(--back);
     perspective: 700px;
     overflow: hidden;
@@ -141,7 +146,7 @@
     top: 0;
     bottom: 0;
     width: 50%;
-    border: 4px solid var(--wood-light);
+    border: 4px solid var(--frame, var(--wood-light));
     background: color-mix(in srgb, var(--glass) 35%, transparent);
     pointer-events: none;
     animation: swing 0.8s ease-in forwards;

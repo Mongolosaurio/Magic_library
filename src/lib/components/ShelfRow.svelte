@@ -161,7 +161,7 @@
   .plank::after {
     display: block;
     height: 14px;
-    background: var(--wood-light) var(--wood-image) repeat;
+    background: var(--wood-light) var(--wood-image, none) repeat;
     background-size: 64px;
     box-shadow:
       inset 0 3px 0 rgb(255 255 255 / 25%),

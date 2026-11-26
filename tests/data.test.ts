@@ -1,7 +1,7 @@
 import Dexie from 'dexie';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { exportLibrary, importLibrary, InvalidBackupError } from '../src/lib/data/backup';
-import { setWallArt, setWoodArt } from '../src/lib/data/appearance';
+import { setLook, setWallArt } from '../src/lib/data/appearance';
 import { createBook, deleteBook, moveBook, updateBook } from '../src/lib/data/books';
 import * as containers from '../src/lib/data/containers';
 import { db, ensureDefaults } from '../src/lib/data/db';
@@ -272,15 +272,16 @@ describe('coming from version 1', () => {
   });
 });
 
-describe('painted patterns', () => {
+describe('looks', () => {
   it('can be removed again', async () => {
     const art = { width: 1, height: 1, palette: ['#112233'], pixels: [1] };
-    await setWoodArt(DEFAULT_BOOKCASE_ID, art);
-    await setWoodArt(DEFAULT_BOOKCASE_ID, undefined);
+    await setLook(DEFAULT_BOOKCASE_ID, { woodArt: art, material: 'oak' });
+    await setLook(DEFAULT_BOOKCASE_ID, { woodArt: undefined });
     await setWallArt(art);
     await setWallArt(undefined);
     const data = await readLibrary();
     expect(data.bookcases[0]).not.toHaveProperty('woodArt');
+    expect(data.bookcases[0].material).toBe('oak');
     expect(data).not.toHaveProperty('wall');
   });
 });
@@ -293,7 +294,7 @@ describe('backup', () => {
     await updateBook(first, {
       ...details('first'), effect: 'glow', effectColor: '#00ff88', cover, spineArt, coverArt: spineArt, hideSpineTitle: true, notes: 'ñandú', rating: 5, year: 1954,
     });
-    await setWoodArt(DEFAULT_BOOKCASE_ID, spineArt);
+    await setLook(DEFAULT_BOOKCASE_ID, { woodArt: spineArt, material: 'stone', plate: 'gold', frame: 'iron' });
     await setWallArt(spineArt);
     const before = await readLibrary();
     const file = await exportLibrary();

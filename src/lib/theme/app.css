@@ -56,6 +56,29 @@ label { display: grid; gap: 4px; color: var(--muted); }
 .stack { display: grid; gap: 12px; }
 .muted { margin: 0; color: var(--muted); }
 
+/* Name plates of bookcases. */
+.plate-gold, .plate-parchment {
+  padding: 2px 14px;
+  text-shadow: none;
+}
+
+.plate-gold {
+  background: linear-gradient(#f7d774, #c9962c);
+  color: #3a2804;
+  box-shadow: 0 0 0 3px #7a5815, inset 0 0 0 2px #fbe9a8;
+}
+
+.plate-parchment {
+  background: #f1e4c3;
+  color: #33230f;
+  box-shadow: 0 0 0 3px #8a6b3c;
+}
+
+.plate-plain {
+  color: #fff;
+  text-shadow: 2px 2px 0 #000;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }

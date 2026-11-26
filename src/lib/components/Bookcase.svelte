@@ -5,7 +5,7 @@
   import { DEFAULT_BOOKCASE_ID, type Bookcase, type LibraryData, type Row } from '../data/types';
   import { FLIP_MS } from '../dnd';
   import { t } from '../i18n';
-  import { artUrl } from '../paint/art';
+  import { bookcaseStyle } from '../theme/materials';
   import { askName, confirmAction, notify, open, showBookcase } from '../ui.svelte';
   import ShelfRow from './ShelfRow.svelte';
 
@@ -44,12 +44,9 @@
   }
 </script>
 
-<section
-  aria-label={name}
-  style:--wood-image={bookcase.woodArt ? artUrl(bookcase.woodArt) : 'none'}
->
+<section aria-label={name} style={bookcaseStyle(bookcase)}>
   <div class="crown">
-    <h2>{name}</h2>
+    <h2 class="plate-{bookcase.plate ?? 'plain'}">{name}</h2>
     <div class="actions">
       <button onclick={addRow}>+ {$t('addRow')}</button>
       <button onclick={rename}>{$t('rename')}</button>
@@ -79,7 +76,7 @@
   section {
     padding: 0 10px 10px;
     border-radius: 4px;
-    background: var(--wood) var(--wood-image) repeat;
+    background: var(--wood) var(--wood-image, none) repeat;
     background-size: 64px;
     box-shadow:
       0 0 0 4px var(--wood-dark),
@@ -95,11 +92,7 @@
     padding: 14px 2px 10px;
   }
 
-  h2 {
-    overflow-wrap: anywhere;
-    color: #fff;
-    text-shadow: 2px 2px 0 #000;
-  }
+  h2 { overflow-wrap: anywhere; }
 
   .rows {
     min-height: 80px;

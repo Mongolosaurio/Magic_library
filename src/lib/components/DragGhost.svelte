@@ -3,6 +3,7 @@
   import type { LibraryData } from '../data/types';
   import { announcement, dragging } from '../drag/drag.svelte';
   import { t } from '../i18n';
+  import { bookcaseStyle } from '../theme/materials';
   import BookSpine from './BookSpine.svelte';
   import Vidriera from './Vidriera.svelte';
 
@@ -17,12 +18,17 @@
       ? data.vidrieras.find((item) => item.id === current.id)
       : undefined,
   );
+  const bookcase = $derived.by(() => {
+    const row = data.rows.find((item) => item.id === vidriera?.rowId);
+    return data.bookcases.find((item) => item.id === row?.bookcaseId);
+  });
 </script>
 
 {#if current?.pointer}
   {@const pointer = current.pointer}
   <div
     class="ghost"
+    style={bookcaseStyle(bookcase)}
     aria-hidden="true"
     inert
     style:left="{pointer.x - current.offsetX * pointer.scale}px"

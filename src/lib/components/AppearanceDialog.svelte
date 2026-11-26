@@ -1,10 +1,11 @@
-<!-- How one bookcase looks. -->
+<!-- How one bookcase looks. Changes are saved at once. -->
 <script lang="ts">
-  import { setWoodArt } from '../data/appearance';
-  import type { LibraryData } from '../data/types';
+  import { setLook } from '../data/appearance';
+  import { FRAMES, MATERIALS, PLATES, type BookcaseLook, type LibraryData } from '../data/types';
   import { t } from '../i18n';
   import { TILE_ART } from '../paint/art';
   import { woodStarter } from '../paint/starters';
+  import { bookcaseStyle } from '../theme/materials';
   import { theme, themes } from '../theme/themes';
   import { close } from '../ui.svelte';
   import Modal from './Modal.svelte';
@@ -14,15 +15,50 @@
 
   const bookcase = $derived(data.bookcases.find((item) => item.id === id));
   let painting = $state(false);
+
+  function choose(key: 'material' | 'plate' | 'frame', event: Event) {
+    const { value } = event.currentTarget as HTMLSelectElement;
+    void setLook(id, { [key]: value } as BookcaseLook);
+  }
 </script>
 
 {#if bookcase}
   <Modal title="{$t('appearance')}: {bookcase.name || $t('defaultBookcase')}" onclose={close}>
-    <div class="actions">
-      <button onclick={() => (painting = true)}>{$t('paintWood')}</button>
-      {#if bookcase.woodArt}
-        <button onclick={() => setWoodArt(id, undefined)}>{$t('removeArt')}</button>
-      {/if}
+    <div class="stack">
+      <div class="sample" style={bookcaseStyle(bookcase)} aria-hidden="true">
+        <span class="plate-{bookcase.plate ?? 'plain'}">{bookcase.name || $t('defaultBookcase')}</span>
+        <div class="case"></div>
+      </div>
+      <label>
+        {$t('material')}
+        <select value={bookcase.material ?? 'theme'} onchange={(event) => choose('material', event)}>
+          {#each MATERIALS as option}
+            <option value={option}>{$t(`material_${option}`)}</option>
+          {/each}
+        </select>
+      </label>
+      <label>
+        {$t('plate')}
+        <select value={bookcase.plate ?? 'plain'} onchange={(event) => choose('plate', event)}>
+          {#each PLATES as option}
+            <option value={option}>{$t(`plate_${option}`)}</option>
+          {/each}
+        </select>
+      </label>
+      <label>
+        {$t('frame')}
+        <select value={bookcase.frame ?? 'wood'} onchange={(event) => choose('frame', event)}>
+          {#each FRAMES as option}
+            <option value={option}>{$t(`frame_${option}`)}</option>
+          {/each}
+        </select>
+      </label>
+      <div class="actions">
+        <button onclick={() => (painting = true)}>{$t('paintWood')}</button>
+        {#if bookcase.woodArt}
+          <button onclick={() => setLook(id, { woodArt: undefined })}>{$t('removeArt')}</button>
+        {/if}
+      </div>
     </div>
   </Modal>
 
@@ -32,9 +68,30 @@
       art={bookcase.woodArt}
       {...TILE_ART}
       tile
-      starter={(width, height) => woodStarter(themes[$theme].colors, width, height)}
-      onsave={(art) => setWoodArt(id, art)}
+      starter={(width, height) =>
+        woodStarter(themes[$theme].colors, width, height)}
+      onsave={(art) => setLook(id, { woodArt: art })}
       onclose={() => (painting = false)}
     />
   {/if}
 {/if}
+
+<style>
+  .sample {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 16px;
+    background: var(--wood) var(--wood-image, none) repeat;
+    background-size: 64px;
+    box-shadow: 0 0 0 4px var(--wood-dark);
+  }
+
+  .case {
+    width: 56px;
+    height: 64px;
+    border: 5px solid var(--frame, var(--wood-light));
+    background: color-mix(in srgb, var(--glass) 25%, var(--back));
+  }
+</style>

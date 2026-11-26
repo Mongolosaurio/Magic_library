@@ -55,9 +55,9 @@
   .vidriera {
     display: flex;
     flex-direction: column;
-    border: 5px solid var(--wood-light);
+    border: 5px solid var(--frame, var(--wood-light));
     border-bottom-width: 0;
-    background: var(--wood-dark);
+    background: var(--frame-dark, var(--wood-dark));
     cursor: pointer;
     user-select: none;
     -webkit-user-select: none;
@@ -70,7 +70,7 @@
   .plate {
     height: 18px;
     overflow: hidden;
-    background: var(--wood-light);
+    background: var(--frame, var(--wood-light));
     color: #fff;
     font-size: 12px;
     text-align: center;
@@ -116,7 +116,7 @@
     inset: 0;
     pointer-events: none;
     background:
-      linear-gradient(var(--wood-light), var(--wood-light)) center / 4px 100% no-repeat,
+      linear-gradient(var(--frame, var(--wood-light)), var(--frame, var(--wood-light))) center / 4px 100% no-repeat,
       linear-gradient(115deg, transparent 20%, rgb(255 255 255 / 20%) 20% 28%, transparent 28% 60%, rgb(255 255 255 / 12%) 60% 64%, transparent 64%),
       color-mix(in srgb, var(--glass) 10%, transparent);
     box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--glass) 45%, transparent);

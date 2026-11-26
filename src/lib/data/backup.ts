@@ -10,6 +10,9 @@ import {
   DEFAULT_BOOKCASE_ID,
   DEFAULT_ROW_ID,
   EFFECTS,
+  FRAMES,
+  MATERIALS,
+  PLATES,
   SPINE_HEIGHT,
   SPINE_PATTERNS,
   SPINE_WIDTH,
@@ -158,8 +161,13 @@ function book(raw: Fields): Omit<Book, 'x'> {
     effect: optional(raw.effect, (value) => oneOf(EFFECTS, value)),
     effectColor: optional(raw.effectColor, color),
   };
-  const present = Object.entries(extras).filter(([, value]) => value !== undefined);
-  return Object.assign(result, Object.fromEntries(present));
+  return Object.assign(result, present(extras));
+}
+
+/** Leaves out the fields that have no value. */
+function present<T extends object>(fields: T): Partial<T> {
+  const entries = Object.entries(fields).filter(([, value]) => value !== undefined);
+  return Object.fromEntries(entries) as Partial<T>;
 }
 
 function byId<T extends { id: string }>(items: T[]): Map<string, T> {
@@ -189,12 +197,16 @@ export function parseBackup(json: string): LibraryData {
   if (file.version !== 1 && file.version !== VERSION) fail('unsupported version');
 
   const bookcases: Bookcase[] = list(file.bookcases).map((raw) => {
-    const woodArt = optional(raw.woodArt, art);
     return {
       id: id(raw.id),
       name: text(raw.name),
       position: number(raw.position),
-      ...(woodArt && { woodArt }),
+      ...present({
+        material: optional(raw.material, (value) => oneOf(MATERIALS, value)),
+        plate: optional(raw.plate, (value) => oneOf(PLATES, value)),
+        frame: optional(raw.frame, (value) => oneOf(FRAMES, value)),
+        woodArt: optional(raw.woodArt, art),
+      }),
     };
   });
   const rows: Row[] = list(file.rows).map((raw) => ({

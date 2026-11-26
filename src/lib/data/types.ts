@@ -10,16 +10,28 @@ export type SpinePattern = (typeof SPINE_PATTERNS)[number];
 export const EFFECTS = ['glow', 'sparkles'] as const;
 export type Effect = (typeof EFFECTS)[number];
 
+/** Choices for how a bookcase looks. The first of each is the normal one. */
+export const MATERIALS = ['theme', 'oak', 'walnut', 'stone', 'crystal'] as const;
+export const PLATES = ['plain', 'gold', 'parchment'] as const;
+export const FRAMES = ['wood', 'gold', 'iron'] as const;
+
+export interface BookcaseLook {
+  material?: (typeof MATERIALS)[number];
+  plate?: (typeof PLATES)[number];
+  /** Frame of its vidrieras. */
+  frame?: (typeof FRAMES)[number];
+  /** Painted pattern repeated over the bookcase. */
+  woodArt?: PixelArt;
+}
+
 export const SPINE_HEIGHT = { min: 90, max: 140 } as const;
 export const SPINE_WIDTH = { min: 24, max: 48 } as const;
 
-export interface Bookcase {
+export interface Bookcase extends BookcaseLook {
   id: string;
   /** Empty for the default bookcase until you rename it (the screen shows a translated name). */
   name: string;
   position: number;
-  /** Painted pattern repeated over the bookcase. */
-  woodArt?: PixelArt;
 }
 
 export interface Row {

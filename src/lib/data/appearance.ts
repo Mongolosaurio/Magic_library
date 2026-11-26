@@ -1,16 +1,19 @@
-// Painted patterns of bookcases and of the wall.
+// How bookcases and the wall look.
 import type { PixelArt } from '../paint/art';
 import { db, transaction } from './db';
+import type { BookcaseLook } from './types';
 
-/** Pass nothing to go back to the normal wood. */
-export function setWoodArt(bookcaseId: string, art: PixelArt | undefined): Promise<void> {
+/** Changes some choices. Pass `undefined` for one to go back to the normal look. */
+export function setLook(bookcaseId: string, look: BookcaseLook): Promise<void> {
   return transaction(async () => {
     await db.bookcases
       .where(':id')
       .equals(bookcaseId)
       .modify((bookcase) => {
-        if (art) bookcase.woodArt = art;
-        else delete bookcase.woodArt;
+        for (const [key, value] of Object.entries(look)) {
+          if (value === undefined) delete bookcase[key as keyof BookcaseLook];
+          else Object.assign(bookcase, { [key]: value });
+        }
       });
   });
 }
