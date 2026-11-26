@@ -1,4 +1,5 @@
 // Export and import the whole library as one JSON text.
+import type { PixelArt } from '../paint/art';
 import { upgradeLibrary, type OldBook, type OldLibraryData } from '../layout/migrate';
 import { insideSpans, rowSpans } from '../layout/move';
 import { CASE_WIDTH, insideWidth, ROW_WIDTH } from '../layout/sizes';
@@ -104,6 +105,29 @@ function image(value: unknown): Blob {
   }
 }
 
+/** Largest drawing accepted, per side. */
+const ART_SIDE = 128;
+
+function art(value: unknown): PixelArt {
+  const raw = object(value);
+  const side = (n: unknown) => whole(n, 1, ART_SIDE);
+  const width = side(raw.width);
+  const height = side(raw.height);
+  if (!Array.isArray(raw.palette) || raw.palette.length > width * height) fail('bad palette');
+  const palette = raw.palette.map(color);
+  if (!Array.isArray(raw.pixels) || raw.pixels.length !== width * height) fail('bad drawing');
+  return { width, height, palette, pixels: raw.pixels.map((n) => whole(n, 0, palette.length)) };
+}
+
+function whole(value: unknown, min: number, max: number): number {
+  const result = number(value, min, max);
+  return Number.isInteger(result) ? result : fail('not a whole number');
+}
+
+function flag(value: unknown): boolean {
+  return typeof value === 'boolean' ? value : fail('not yes or no');
+}
+
 function optional<T>(value: unknown, read: (value: unknown) => T): T | undefined {
   return value === undefined ? undefined : read(value);
 }
@@ -128,6 +152,8 @@ function book(raw: Fields): Omit<Book, 'x'> {
     rating: optional(raw.rating, (value) => number(value, 1, 5)),
     notes: optional(raw.notes, text),
     cover: optional(raw.cover, image),
+    spineArt: optional(raw.spineArt, art),
+    hideSpineTitle: optional(raw.hideSpineTitle, flag),
   };
   const present = Object.entries(extras).filter(([, value]) => value !== undefined);
   return Object.assign(result, Object.fromEntries(present));

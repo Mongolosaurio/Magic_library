@@ -275,7 +275,10 @@ describe('backup', () => {
   it('restores everything, covers included', async () => {
     const { first } = await fantasy();
     const cover = new Blob([new Uint8Array([1, 2, 3, 255])], { type: 'image/png' });
-    await updateBook(first, { ...details('first'), cover, notes: 'ñandú', rating: 5, year: 1954 });
+    const spineArt = { width: 2, height: 1, palette: ['#112233'], pixels: [1, 0] };
+    await updateBook(first, {
+      ...details('first'), cover, spineArt, hideSpineTitle: true, notes: 'ñandú', rating: 5, year: 1954,
+    });
     const before = await readLibrary();
     const file = await exportLibrary();
 
@@ -305,6 +308,14 @@ describe('backup', () => {
     }],
     ['overlapping books', (file: any) => {
       for (const book of file.books) book.x = 0;
+      return JSON.stringify(file);
+    }],
+    ['a drawing with a color that does not exist', (file: any) => {
+      file.books[0].spineArt = { width: 1, height: 1, palette: [], pixels: [1] };
+      return JSON.stringify(file);
+    }],
+    ['a drawing of the wrong size', (file: any) => {
+      file.books[0].spineArt = { width: 2, height: 2, palette: [], pixels: [0] };
       return JSON.stringify(file);
     }],
     ['a missing default row', (file: any) => JSON.stringify({ ...file, rows: [] })],

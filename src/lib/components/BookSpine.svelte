@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { BookDetails } from '../data/types';
+  import { artUrl } from '../paint/art';
   import { gemArt, runeArt, sprite } from '../theme/pixel';
   import { readableOn } from '../theme/spines';
 
@@ -14,15 +15,18 @@
 </script>
 
 <div
-  class="spine {book.spinePattern}"
+  class="spine {book.spineArt ? 'painted' : book.spinePattern}"
   style:width="{book.spineWidth}px"
   style:height="{book.spineHeight}px"
   style:--spine={book.spineColor}
   style:--trim={book.accentColor}
   style:--decoration={decoration}
+  style:--art={book.spineArt ? artUrl(book.spineArt) : 'none'}
   title={book.author ? `${book.title} — ${book.author}` : book.title}
 >
-  <span style:color={readableOn(book.spineColor)}>{book.title}</span>
+  {#if !(book.spineArt && book.hideSpineTitle)}
+    <span style:color={book.spineArt ? undefined : readableOn(book.spineColor)}>{book.title}</span>
+  {/if}
 </div>
 
 <style>
@@ -72,6 +76,17 @@
     padding: 19px 0;
     background-image: var(--decoration), var(--decoration);
     background-position: center 6px, center calc(100% - 2px);
+  }
+
+  .painted {
+    background: var(--art) center / 100% 100% no-repeat;
+    box-shadow: 0 0 0 2px #120b08;
+    image-rendering: pixelated;
+  }
+
+  .painted span {
+    color: #fff;
+    text-shadow: 1px 1px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000;
   }
 
   span {

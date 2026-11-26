@@ -2,6 +2,8 @@
 export const DEFAULT_BOOKCASE_ID = 'default-bookcase';
 export const DEFAULT_ROW_ID = 'default-row';
 
+import type { PixelArt } from '../paint/art';
+
 export const SPINE_PATTERNS = ['plain', 'bands', 'runes', 'gems'] as const;
 export type SpinePattern = (typeof SPINE_PATTERNS)[number];
 
@@ -47,6 +49,10 @@ export interface BookDetails {
   spineHeight: number;
   spineWidth: number;
   spinePattern: SpinePattern;
+  /** Painted by hand; replaces the colors and pattern on the shelf. */
+  spineArt?: PixelArt;
+  /** Only used with painted spines. */
+  hideSpineTitle?: boolean;
 }
 
 export interface Book extends BookDetails {

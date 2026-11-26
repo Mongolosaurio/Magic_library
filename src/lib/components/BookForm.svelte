@@ -10,11 +10,13 @@
     type Place,
   } from '../data/types';
   import { t } from '../i18n';
+  import { spineStarter } from '../paint/starters';
   import { randomSpine } from '../theme/spines';
   import { close, notify, open } from '../ui.svelte';
   import BookSpine from './BookSpine.svelte';
   import Cover from './Cover.svelte';
   import Modal from './Modal.svelte';
+  import PixelEditor from './PixelEditor.svelte';
 
   let {
     data,
@@ -48,6 +50,9 @@
   let spineHeight = $state(start.spineHeight);
   let spineWidth = $state(start.spineWidth);
   let spinePattern = $state(start.spinePattern);
+  let spineArt = $state.raw(start.spineArt);
+  let hideSpineTitle = $state(start.hideSpineTitle ?? false);
+  let painting = $state<'spine'>();
   let saving = $state(false);
 
   const draft = $derived.by((): BookDetails => ({
@@ -63,6 +68,8 @@
     ...(rating && { rating }),
     ...(notes.trim() && { notes: notes.trim() }),
     ...(cover && { cover }),
+    ...(spineArt && { spineArt }),
+    ...(spineArt && hideSpineTitle && { hideSpineTitle }),
   }));
 
   function surprise() {
@@ -136,7 +143,17 @@
         </label>
         <label>{$t('height')}<input type="range" bind:value={spineHeight} {...SPINE_HEIGHT} /></label>
         <label>{$t('thickness')}<input type="range" bind:value={spineWidth} {...SPINE_WIDTH} /></label>
-        <button type="button" onclick={surprise}>{$t('randomLook')}</button>
+        <div class="actions">
+          <button type="button" onclick={surprise}>{$t('randomLook')}</button>
+          <button type="button" onclick={() => (painting = 'spine')}>{$t('paintSpine')}</button>
+        </div>
+        {#if spineArt}
+          <p class="muted">{$t('paintedHint')}</p>
+          <label class="check"><input type="checkbox" bind:checked={hideSpineTitle} />{$t('hideTitle')}</label>
+          <div class="actions">
+            <button type="button" onclick={() => (spineArt = undefined)}>{$t('removeArt')}</button>
+          </div>
+        {/if}
       </div>
     </fieldset>
 
@@ -147,7 +164,22 @@
   </form>
 </Modal>
 
+{#if painting === 'spine'}
+  <PixelEditor
+    title={$t('paintSpine')}
+    art={spineArt}
+    width={Math.round(spineWidth / 2)}
+    height={Math.round(spineHeight / 2)}
+    starter={(width, height) => spineStarter(draft, width, height)}
+    onsave={(art) => (spineArt = art)}
+    onclose={() => (painting = undefined)}
+  />
+{/if}
+
 <style>
+  .check { display: flex; gap: 8px; align-items: center; }
+  .check input { width: auto; min-height: 0; }
+
   .pair {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
