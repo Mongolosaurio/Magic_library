@@ -5,6 +5,7 @@
   import { language, languages, t } from '../i18n';
   import { TILE_ART, type PixelArt } from '../paint/art';
   import { wallStarter } from '../paint/starters';
+  import { ambience, LIGHTS, PARTICLES } from '../theme/ambience';
   import { theme, themeIds, themes } from '../theme/themes';
   import { close, confirmAction } from '../ui.svelte';
   import Modal from './Modal.svelte';
@@ -66,6 +67,27 @@
       </select>
     </label>
 
+    <h3>{$t('ambience')}</h3>
+    <label>
+      {$t('light')}
+      <select bind:value={$ambience.light}>
+        {#each LIGHTS as option}
+          <option value={option}>{$t(`light_${option}`)}</option>
+        {/each}
+      </select>
+    </label>
+    <label>
+      {$t('particles')}
+      <select bind:value={$ambience.particles}>
+        {#each Object.keys(PARTICLES) as (keyof typeof PARTICLES)[] as option}
+          <option value={option}>{$t(`particles_${option}`)}</option>
+        {/each}
+      </select>
+    </label>
+    <label class="check">
+      <input type="checkbox" bind:checked={$ambience.candles} />{$t('candles')}
+    </label>
+
     <div class="actions">
       <button onclick={() => (painting = true)}>{$t('paintWall')}</button>
       {#if wall}
@@ -110,4 +132,6 @@
 
 <style>
   p { margin: 0; }
+  .check { display: flex; gap: 8px; align-items: center; }
+  .check input { width: auto; min-height: 0; }
 </style>
