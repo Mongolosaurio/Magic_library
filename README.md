@@ -9,12 +9,12 @@ the chosen cover) to [Open Library](https://openlibrary.org).
 
 ## How the library is organised
 
-Bookcase > shelf row > vidriera (optional) > book
+Bookcase > shelf row > display case (optional; "vidriera" in Spanish and in the code) > book
 
-- Drag books, vidrieras, rows (by the ≡ handle) and bookcase tabs to arrange them.
+- Drag books, display cases, rows (by the ≡ handle) and bookcase tabs to arrange them.
   On touch screens, press and hold. "Move to…" moves things between bookcases.
 - Keyboard: Space starts and ends a drag, arrows move, Enter opens.
-- Deleting a bookcase, row or vidriera never deletes books.
+- Deleting a bookcase, row or display case never deletes books.
 
 ## Running it
 
