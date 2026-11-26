@@ -3,9 +3,12 @@
   import { ambience, PARTICLES } from '../theme/ambience';
   import { candleArt, sprite } from '../theme/pixel';
 
-  const candle = sprite(candleArt, {
-    y: '#ffd75e', o: '#ff8a2a', k: '#3a2a22', w: '#f3ead2', s: '#cbbd9c', b: '#a8803a',
-  });
+  const [candle, flicker] = candleArt.map((art) =>
+    sprite(art, {
+      y: '#ffd75e', o: '#ff8a2a', r: '#fff3c4', k: '#3a2a22',
+      w: '#f3ead2', s: '#d6c8a6', d: '#a8987a', g: '#e3b23c', b: '#a8803a',
+    }),
+  );
   // Fixed positions spread over the screen.
   const sparks = Array.from({ length: PARTICLES.many }, (_, i) => ({
     left: (i * 37 + 5) % 100,
@@ -24,8 +27,9 @@
     ></span>
   {/each}
   {#if $ambience.candles}
-    <span class="candle left" style:background-image={candle}></span>
-    <span class="candle right" style:background-image={candle}></span>
+    {#each ['left', 'right'] as side}
+      <span class="candle {side}" style:--first={candle} style:--second={flicker}></span>
+    {/each}
   {/if}
 </div>
 
@@ -66,16 +70,36 @@
   .candle {
     position: absolute;
     bottom: 8px;
-    width: 42px;
-    height: 60px;
-    background-size: contain;
-    background-repeat: no-repeat;
+    width: 44px;
+    height: 76px;
     filter: drop-shadow(0 0 14px #ffb84d);
-    animation: flicker 1.3s steps(4) infinite;
+    animation: glow 1.3s steps(4) infinite;
+  }
+
+  /* The two flame drawings lie on top of each other; one hides at a time. */
+  .candle::before, .candle::after {
+    position: absolute;
+    inset: 0;
+    background: var(--first) bottom / contain no-repeat;
+    content: '';
+    animation: flame 0.5s steps(1) infinite;
+  }
+
+  .candle::after {
+    background-image: var(--second);
+    opacity: 0;
+    animation-delay: -0.25s;
+  }
+
+  @keyframes flame {
+    0% { opacity: 1; }
+    50% { opacity: 0; }
   }
 
   .left { left: 8px; }
   .right { right: 8px; animation-delay: -0.6s; }
+  .right::before { animation-delay: -0.13s; }
+  .right::after { animation-delay: -0.38s; }
 
   /* On narrow screens the candles would cover the books. */
   @media (max-width: 1100px) {
@@ -88,7 +112,7 @@
     100% { transform: translate(24px, -80px); opacity: 0; }
   }
 
-  @keyframes flicker {
+  @keyframes glow {
     50% { filter: drop-shadow(0 0 24px #ff9a2e) brightness(1.15); }
   }
 </style>

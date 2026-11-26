@@ -38,17 +38,42 @@ export const gemArt = [
   '.......',
 ];
 
+const candleBody = [
+  '....kk.....',
+  '..wwkkww...',
+  '..wwwwwsd..',
+  '.wwwwwwsd..',
+  '.wwwwwwssd.',
+  '..wwwwwsd..',
+  '..wwwwssd..',
+  '..wwwwssd..',
+  'ggwwwwssdgg',
+  'gbbbbbbbbbg',
+  '.gbbbbbbbg.',
+  '...gbbbg...',
+  '..bbbbbbb..',
+];
+
+/** Two moments of the flame, shown one after the other. */
 export const candleArt = [
-  '...y...',
-  '..yoy..',
-  '..yoy..',
-  '...k...',
-  '..www..',
-  '..wws..',
-  '..wws..',
-  '..wws..',
-  '.bbbbb.',
-  '..bbb..',
+  [
+    '.....y.....',
+    '....yy.....',
+    '....yoy....',
+    '...yooy....',
+    '...yoroy...',
+    '....yry....',
+    ...candleBody,
+  ],
+  [
+    '......y....',
+    '.....yy....',
+    '....yoy....',
+    '....yooy...',
+    '...yoroy...',
+    '....yry....',
+    ...candleBody,
+  ],
 ];
 
 /** Silhouette of the carved top of a bookcase (repeats sideways). */

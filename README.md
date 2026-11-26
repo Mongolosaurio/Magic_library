@@ -28,6 +28,11 @@ A built-in pixel editor paints **book spines** and **covers** (from the book's f
 **wood** of each bookcase ("Appearance") and the **background wall** (Settings). Drawings are
 saved with your library and included in backups.
 
+## Looks
+- **Settings:** language, theme, lighting, floating sparks, candles, background wall.
+- **Appearance** (each bookcase): material, name plate, display case frame, painted wood.
+- **Each book:** colors, size and pattern of the spine, magic glow or sparkles, paintings.
+
 ## Running it
 
 You need [Node.js](https://nodejs.org). In a terminal, inside this folder:
@@ -41,6 +46,8 @@ You need [Node.js](https://nodejs.org). In a terminal, inside this folder:
 | `npm run build` | Creates the final app in `dist/` |
 | `npm run preview` | Serves the final app, with offline mode (run `build` first) |
 | `npm run icons` | Redraws the app icons |
+
+Backups made with the first version can still be imported.
 
 Each address keeps its own library, so `dev` (port 5173) and `preview` (port 4173) show
 different books.
@@ -68,8 +75,10 @@ different books.
 - **A color:** edit a theme in `src/lib/theme/themes.ts`.
 - **A new theme:** add an entry there, plus its name `theme_<id>` in both language files.
 - **Spine color combinations:** the list in `src/lib/theme/spines.ts`.
+- **A bookcase material:** add it to `MATERIALS` (`src/lib/data/types.ts`), describe it in
+  `src/lib/theme/materials.ts` and name it `material_<id>` in both language files.
 
 ## Ideas for later
 
-Magic effects per book, bookcase appearance, ambience controls, publishing on GitHub Pages,
-and a Play Store version with Capacitor.
+Sounds, books lying flat, painted shelf decorations, publishing it for the phone (for
+example on GitHub Pages) and a Play Store version with Capacitor.
