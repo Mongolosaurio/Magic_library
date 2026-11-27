@@ -4,10 +4,11 @@
   import { createRow, deleteBookcase, renameContainer, reorderRows } from '../data/containers';
   import { DEFAULT_BOOKCASE_ID, type Bookcase, type LibraryData, type Row } from '../data/types';
   import { FLIP_MS } from '../dnd';
+  import { rowWithRoom } from '../layout/move';
   import { t } from '../i18n';
   import { bookcaseStyle } from '../theme/materials';
   import { crestArt, sprite } from '../theme/pixel';
-  import { askName, confirmAction, notify, open, showBookcase } from '../ui.svelte';
+  import { askName, confirmAction, notify, open, showBookcase, ui } from '../ui.svelte';
   import ShelfRow from './ShelfRow.svelte';
 
   let { data, bookcase }: { data: LibraryData; bookcase: Bookcase } = $props();
@@ -35,6 +36,13 @@
     if (rowName) await createRow(bookcase.id, rowName);
   }
 
+  /** Opens the form or the search, aimed at the first row with room. */
+  async function addBook(type: 'bookForm' | 'search') {
+    const own = data.rows.filter((row) => row.bookcaseId === bookcase.id);
+    const rowId = rowWithRoom(data, own) ?? own.at(-1)?.id ?? (await createRow(bookcase.id, ''));
+    open({ type, place: { rowId, vidrieraId: '' } });
+  }
+
   async function rename() {
     const newName = await askName($t('rename'), name);
     if (newName) await renameContainer('bookcase', bookcase.id, newName);
@@ -51,18 +59,27 @@
   <div class="crown">
     <h2 class="plate-{bookcase.plate ?? 'plain'}">{name}</h2>
     <div class="actions">
-      <button onclick={addRow}>+ {$t('addRow')}</button>
-      <button onclick={rename}>{$t('rename')}</button>
-      <button onclick={() => open({ type: 'appearance', bookcaseId: bookcase.id })}>{$t('appearance')}</button>
-      {#if bookcase.id !== DEFAULT_BOOKCASE_ID}
-        <button onclick={remove}>{$t('delete')}</button>
+      <button class="primary" onclick={() => addBook('bookForm')}>+ {$t('addBook')}</button>
+      <button onclick={() => addBook('search')}>{$t('searchOnline')}</button>
+      {#if ui.editing}
+        <button onclick={addRow}>+ {$t('addRow')}</button>
+        <button onclick={rename}>{$t('rename')}</button>
+        <button onclick={() => open({ type: 'appearance', bookcaseId: bookcase.id })}>{$t('appearance')}</button>
+        {#if bookcase.id !== DEFAULT_BOOKCASE_ID}
+          <button onclick={remove}>{$t('delete')}</button>
+        {/if}
       {/if}
     </div>
   </div>
 
   <div
     class="rows"
-    use:dragHandleZone={{ items: rows, type: 'rows', flipDurationMs: FLIP_MS }}
+    use:dragHandleZone={{
+      items: rows,
+      type: 'rows',
+      flipDurationMs: FLIP_MS,
+      dragDisabled: !ui.editing,
+    }}
     onconsider={consider}
     onfinalize={finalize}
   >

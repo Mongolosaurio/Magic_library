@@ -22,6 +22,8 @@ export const ui = $state({
   dialog: null as Dialog | null,
   question: null as Question | null,
   bookcaseId: readPref('bookcase') ?? '',
+  /** Off when the app opens: nothing can be moved, renamed or deleted by accident. */
+  editing: false,
   /** A short message shown for a few seconds. */
   notice: null as 'noRoom' | 'relocated' | null,
   error: false,

@@ -261,6 +261,8 @@ interface Params {
   name: string;
   width: number;
   data: LibraryData;
+  /** The thing can be opened but not moved. */
+  disabled?: boolean;
 }
 
 /** `use:draggable={{ kind, id, name, width, data }}` on a book or vidriera. */
@@ -271,13 +273,18 @@ export function draggable(node: HTMLElement, initial: Params) {
     if (event.button !== 0 || !event.isPrimary || state.current) return;
     // A book inside a vidriera is dragged on its own, not together with the vidriera.
     event.stopPropagation();
+    if (params.disabled) return;
     press(event, node, params);
   }
 
   function keydown(event: KeyboardEvent) {
     if (event.target !== node) return;
     const moving = state.current?.cursor && state.current.id === params.id;
-    if (event.key === ' ') {
+    if (params.disabled) {
+      // Like any button: both keys open it.
+      if (event.key !== ' ' && event.key !== 'Enter') return;
+      node.click();
+    } else if (event.key === ' ') {
       if (moving) {
         const { id } = params;
         // The thing is redrawn where it lands: give it the focus back.
@@ -305,7 +312,7 @@ export function draggable(node: HTMLElement, initial: Params) {
   }
 
   function contextmenu(event: Event) {
-    event.preventDefault();
+    if (!params.disabled) event.preventDefault();
   }
 
   node.addEventListener('pointerdown', pointerdown);

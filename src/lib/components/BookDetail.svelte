@@ -2,7 +2,7 @@
   import { deleteBook } from '../data/books';
   import type { LibraryData } from '../data/types';
   import { language, t } from '../i18n';
-  import { close, confirmAction, open } from '../ui.svelte';
+  import { close, confirmAction, open, ui } from '../ui.svelte';
   import Cover from './Cover.svelte';
   import Modal from './Modal.svelte';
 
@@ -44,9 +44,13 @@
         <div class="flap" style:background={book.spineColor} style:border-color={book.accentColor} aria-hidden="true"></div>
       </div>
       <div class="actions">
-        <button class="primary" onclick={() => open({ type: 'bookForm', bookId })}>{$t('edit')}</button>
-        <button onclick={() => open({ type: 'move', kind: 'book', id: bookId })}>{$t('move')}</button>
-        <button onclick={remove}>{$t('delete')}</button>
+        {#if ui.editing}
+          <button class="primary" onclick={() => open({ type: 'bookForm', bookId })}>{$t('edit')}</button>
+          <button onclick={() => open({ type: 'move', kind: 'book', id: bookId })}>{$t('move')}</button>
+          <button onclick={remove}>{$t('delete')}</button>
+        {:else}
+          <button onclick={() => (ui.editing = true)}>{$t('turnOnEditing')}</button>
+        {/if}
       </div>
     </div>
   </Modal>

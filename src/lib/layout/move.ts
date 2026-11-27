@@ -1,6 +1,13 @@
 // What happens to the library when a book or vidriera is put somewhere. The same
 // calculation draws the preview while dragging and saves the result.
-import type { Book, ItemKind, LibraryData, Place, Vidriera } from '../data/types';
+import {
+  SPINE_WIDTH,
+  type Book,
+  type ItemKind,
+  type LibraryData,
+  type Place,
+  type Vidriera,
+} from '../data/types';
 import { firstFree, GAP, planDrop, type Positions, type Span } from './placement';
 import { CASE_FRAME, CASE_WIDTH, insideWidth, ROW_WIDTH } from './sizes';
 
@@ -31,6 +38,12 @@ export function insideSpans(data: LibraryData, vidrieraId: string, except = ''):
   return data.books
     .filter((book) => book.vidrieraId === vidrieraId && book.id !== except)
     .map((book) => ({ id: book.id, x: book.x, width: book.spineWidth }));
+}
+
+/** The first of those rows where a book of any thickness fits. */
+export function rowWithRoom(data: LibraryData, rows: { id: string }[]): string | undefined {
+  return rows.find((row) => firstFree(rowSpans(data, row.id), SPINE_WIDTH.max, ROW_WIDTH) !== null)
+    ?.id;
 }
 
 /** Applies new positions to the things standing on a row. */

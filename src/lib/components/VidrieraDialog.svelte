@@ -7,7 +7,7 @@
   import { t } from '../i18n';
   import { CASE_WIDTH } from '../layout/sizes';
   import { bookcaseStyle } from '../theme/materials';
-  import { askName, close, confirmAction, notify, open } from '../ui.svelte';
+  import { askName, close, confirmAction, notify, open, ui } from '../ui.svelte';
   import BookSpine from './BookSpine.svelte';
   import Modal from './Modal.svelte';
 
@@ -63,9 +63,11 @@
               >
                 <span class="larger"><BookSpine {book} /></span>
               </button>
-              <button class="out" onclick={() => takeOut(book)} aria-label="{$t('takeOut')}: {book.title}">
-                {$t('takeOut')}
-              </button>
+              {#if ui.editing}
+                <button class="out" onclick={() => takeOut(book)} aria-label="{$t('takeOut')}: {book.title}">
+                  {$t('takeOut')}
+                </button>
+              {/if}
             </div>
           {:else}
             <p class="muted">{$t('emptyVidriera')}</p>
@@ -74,10 +76,12 @@
         <div class="door left" aria-hidden="true"></div>
         <div class="door right" aria-hidden="true"></div>
       </div>
-      <label>
-        {$t('caseWidth')}
-        <input type="range" {...{ min: CASE_WIDTH.min, max: CASE_WIDTH.max }} step="4" value={vidriera.width} onchange={resize} />
-      </label>
+      {#if ui.editing}
+        <label>
+          {$t('caseWidth')}
+          <input type="range" {...{ min: CASE_WIDTH.min, max: CASE_WIDTH.max }} step="4" value={vidriera.width} onchange={resize} />
+        </label>
+      {/if}
       <div class="actions">
         <button
           class="primary"
@@ -86,9 +90,11 @@
         <button
           onclick={() => vidriera && open({ type: 'search', place: { rowId: vidriera.rowId, vidrieraId: id } })}
         >{$t('searchOnline')}</button>
-        <button onclick={() => open({ type: 'move', kind: 'vidriera', id })}>{$t('move')}</button>
-        <button onclick={rename}>{$t('rename')}</button>
-        <button onclick={remove}>{$t('delete')}</button>
+        {#if ui.editing}
+          <button onclick={() => open({ type: 'move', kind: 'vidriera', id })}>{$t('move')}</button>
+          <button onclick={rename}>{$t('rename')}</button>
+          <button onclick={remove}>{$t('delete')}</button>
+        {/if}
       </div>
     </div>
   </Modal>

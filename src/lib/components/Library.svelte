@@ -44,14 +44,16 @@
       type: 'bookcases',
       flipDurationMs: FLIP_MS,
       delayTouchStart: TOUCH_DELAY_MS,
+      dragDisabled: !ui.editing,
     }}
     onconsider={consider}
     onfinalize={finalize}
   >
     {#each tabs as tab (tab.id)}
-      <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
       <div
         class="tab"
+        role="button"
+        tabindex="0"
         class:selected={tab.id === current?.id}
         aria-current={tab.id === current?.id ? 'page' : undefined}
         animate:flip={{ duration: FLIP_MS }}
@@ -62,10 +64,12 @@
       </div>
     {/each}
   </div>
-  <button onclick={add}>+ {$t('addBookcase')}</button>
+  {#if ui.editing}
+    <button onclick={add}>+ {$t('addBookcase')}</button>
+  {/if}
 </nav>
 
-<p class="muted hint">{$t('dragHint')}</p>
+<p class="muted hint">{$t(ui.editing ? 'dragHint' : 'viewHint')}</p>
 
 {#if current}
   {#key current.id}

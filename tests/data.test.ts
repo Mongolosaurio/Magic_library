@@ -13,7 +13,7 @@ import {
   type BookDetails,
   type LibraryData,
 } from '../src/lib/data/types';
-import { insideSpans, rowSpans } from '../src/lib/layout/move';
+import { insideSpans, rowSpans, rowWithRoom } from '../src/lib/layout/move';
 import { GAP, type Span } from '../src/lib/layout/placement';
 import { CASE_FRAME, insideWidth, ROW_WIDTH } from '../src/lib/layout/sizes';
 
@@ -113,6 +113,14 @@ describe('books', () => {
     expect(extra.relocated).toBe(true);
     expect((await getBook(extra.id)).rowId).not.toBe(DEFAULT_ROW_ID);
     expectTidy(await readLibrary());
+  });
+
+  it('finds the first row with room for a new book', async () => {
+    for (let i = 0; i < 20; i++) await add(`b${i}`);
+    const second = await containers.createRow(DEFAULT_BOOKCASE_ID, 'second');
+    const data = await readLibrary();
+    expect(rowWithRoom(data, data.rows)).toBe(second);
+    expect(rowWithRoom(data, data.rows.slice(0, 1))).toBeUndefined();
   });
 
   it('moves a thicker book away if its full row cannot hold it', async () => {

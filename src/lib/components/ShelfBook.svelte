@@ -3,7 +3,7 @@
   import type { Book, LibraryData } from '../data/types';
   import { draggable } from '../drag/drag.svelte';
   import { t } from '../i18n';
-  import { open } from '../ui.svelte';
+  import { open, ui } from '../ui.svelte';
   import BookSpine from './BookSpine.svelte';
 
   let { data, book, held }: { data: LibraryData; book: Book; held: boolean } = $props();
@@ -17,8 +17,8 @@
   role="button"
   tabindex="0"
   aria-label={book.title}
-  aria-describedby="item-help"
-  use:draggable={{ kind: 'book', id: book.id, name: book.title, width: book.spineWidth, data }}
+  aria-describedby={ui.editing ? 'item-help' : undefined}
+  use:draggable={{ kind: 'book', id: book.id, name: book.title, width: book.spineWidth, data, disabled: !ui.editing }}
   onclick={(event) => {
     event.stopPropagation();
     // A book inside a vidriera opens the vidriera, except when chosen with the keyboard.

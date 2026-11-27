@@ -7,6 +7,10 @@ Your books are saved only on the device you use. Use **Settings > Export library
 them up or move them to another device. Online search sends the search text (and downloads
 the chosen cover) to [Open Library](https://openlibrary.org).
 
+## Editing
+The library opens with **editing off**: you can browse, open books and add new ones.
+Switch **Editing** on (top of the screen) to drag, rename, delete or change how things look.
+
 ## How the library is organised
 
 Bookcase > shelf row > display case (optional; "vidriera" in Spanish and in the code) > book

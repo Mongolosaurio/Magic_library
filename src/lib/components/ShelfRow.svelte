@@ -5,7 +5,7 @@
   import { draggable, dragging, heldHeight, preview } from '../drag/drag.svelte';
   import { t } from '../i18n';
   import { ROW_HEIGHT, ROW_WIDTH } from '../layout/sizes';
-  import { askName, confirmAction, notify, open } from '../ui.svelte';
+  import { askName, confirmAction, notify, open, ui } from '../ui.svelte';
   import ShelfBook from './ShelfBook.svelte';
   import Vidriera from './Vidriera.svelte';
 
@@ -20,7 +20,6 @@
   const name = $derived(
     row.name || $t(row.id === DEFAULT_ROW_ID ? 'defaultRow' : 'untitledRow'),
   );
-  const place = $derived({ rowId: row.id, vidrieraId: '' });
 
   // While dragging, everything else is drawn where it would end up.
   const shown = $derived(preview(data));
@@ -68,17 +67,19 @@
 
 <div class="row">
   <div class="heading">
-    <span class="grip" use:dragHandle aria-label="{$t('dragRow')}: {name}" title={$t('dragRow')}>≡</span>
+    {#if ui.editing}
+      <span class="grip" use:dragHandle aria-label="{$t('dragRow')}: {name}" title={$t('dragRow')}>≡</span>
+    {/if}
     <h3>{name}</h3>
-    <div class="actions">
-      <button onclick={() => open({ type: 'bookForm', place })}>+ {$t('addBook')}</button>
-      <button onclick={() => open({ type: 'search', place })}>{$t('searchOnline')}</button>
-      <button onclick={addVidriera}>+ {$t('addVidriera')}</button>
-      <button onclick={rename}>{$t('rename')}</button>
-      {#if row.id !== DEFAULT_ROW_ID}
-        <button onclick={remove}>{$t('delete')}</button>
-      {/if}
-    </div>
+    {#if ui.editing}
+      <div class="actions">
+        <button onclick={addVidriera}>+ {$t('addVidriera')}</button>
+        <button onclick={rename}>{$t('rename')}</button>
+        {#if row.id !== DEFAULT_ROW_ID}
+          <button onclick={remove}>{$t('delete')}</button>
+        {/if}
+      </div>
+    {/if}
   </div>
 
   <div class="plank" bind:clientWidth={available}>
@@ -93,7 +94,7 @@
         style:transform="scale({scale})"
       >
         {#if books.length === 0 && vidrieras.length === 0 && !landing}
-          <span class="empty">{$t('emptyRow')}</span>
+          <span class="empty">{$t(ui.editing ? 'emptyRow' : 'emptyVidriera')}</span>
         {/if}
         {#each vidrieras as vidriera (vidriera.id)}
           <div
@@ -104,8 +105,8 @@
             role="button"
             tabindex="0"
             aria-label={vidriera.name}
-            aria-describedby="item-help"
-            use:draggable={{ kind: 'vidriera', id: vidriera.id, name: vidriera.name, width: vidriera.width, data }}
+            aria-describedby={ui.editing ? 'item-help' : undefined}
+            use:draggable={{ kind: 'vidriera', id: vidriera.id, name: vidriera.name, width: vidriera.width, data, disabled: !ui.editing }}
             onclick={() => open({ type: 'vidriera', id: vidriera.id })}
             onkeydown={() => {}}
           >

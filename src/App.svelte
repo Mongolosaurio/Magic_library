@@ -29,7 +29,14 @@
 
 <header>
   <h1>{$t('appName')}</h1>
-  <button onclick={() => open({ type: 'settings' })}>{$t('settings')}</button>
+  <div class="actions">
+    <button
+      class:primary={ui.editing}
+      aria-pressed={ui.editing}
+      onclick={() => (ui.editing = !ui.editing)}
+    >{$t(ui.editing ? 'editingOn' : 'editingOff')}</button>
+    <button onclick={() => open({ type: 'settings' })}>{$t('settings')}</button>
+  </div>
 </header>
 
 <main>
