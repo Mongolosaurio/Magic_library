@@ -2,6 +2,11 @@
 
 html { color-scheme: dark; }
 
+:root {
+  /* Widest the library gets on large screens. */
+  --content-width: 1360px;
+}
+
 body {
   margin: 0;
   min-height: 100vh;

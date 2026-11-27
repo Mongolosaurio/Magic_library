@@ -12,10 +12,13 @@
   let { data, row }: { data: LibraryData; row: Row } = $props();
 
   /** Largest enlargement on wide screens. */
-  const MAX_SCALE = 1.5;
+  const MAX_SCALE = 2;
 
   let available = $state(ROW_WIDTH);
-  const scale = $derived(Math.min(available / ROW_WIDTH, MAX_SCALE));
+  let screenHeight = $state(900);
+  // On low screens rows grow less, so that about two of them stay in view.
+  const tallest = $derived(Math.max(1.25, (screenHeight * 0.33) / ROW_HEIGHT));
+  const scale = $derived(Math.min(available / ROW_WIDTH, MAX_SCALE, tallest));
 
   const name = $derived(
     row.name || $t(row.id === DEFAULT_ROW_ID ? 'defaultRow' : 'untitledRow'),
@@ -64,6 +67,8 @@
     if (await deleteRow(row.id)) notify('relocated');
   }
 </script>
+
+<svelte:window bind:innerHeight={screenHeight} />
 
 <div class="row">
   <div class="heading">
@@ -154,42 +159,62 @@
     user-select: none;
   }
 
+  /* The back of the shelf: boards, darker in the corners and under the shelf above. */
   .plank {
     position: relative;
-    margin: 0 6px;
-    padding-bottom: 12px;
-    background: linear-gradient(rgb(0 0 0 / 45%), transparent 22px);
+    padding-bottom: 14px;
+    background:
+      linear-gradient(rgb(0 0 0 / 65%), transparent 38px),
+      radial-gradient(ellipse at 50% 70%, rgb(255 214 140 / 9%), transparent 65%),
+      linear-gradient(90deg, rgb(0 0 0 / 45%), transparent 12%, transparent 88%, rgb(0 0 0 / 45%)),
+      repeating-linear-gradient(90deg, transparent 0 61px, rgb(0 0 0 / 28%) 61px 64px, rgb(255 255 255 / 4%) 64px 66px);
   }
 
   /* Brackets holding the board. */
   .plank::before {
     position: absolute;
-    right: 18px;
+    right: 28px;
     bottom: 0;
-    left: 18px;
-    height: 12px;
+    left: 28px;
+    height: 14px;
     background:
-      linear-gradient(to bottom right, var(--wood) 50%, transparent 50%) left / 16px 12px no-repeat,
-      linear-gradient(to bottom left, var(--wood) 50%, transparent 50%) right / 16px 12px no-repeat;
+      linear-gradient(to bottom right, var(--wood) 50%, transparent 50%) left / 20px 14px no-repeat,
+      linear-gradient(to bottom left, var(--wood) 50%, transparent 50%) right / 20px 14px no-repeat;
     content: '';
   }
 
-  /* The board the books stand on. */
+  /* The front edge of the board. */
   .plank::after {
+    position: relative;
     display: block;
-    height: 14px;
-    background: var(--wood-light) var(--wood-image, none) repeat;
+    height: 18px;
+    background: var(--wood) var(--wood-image, none) repeat;
     background-size: 64px;
     box-shadow:
-      inset 0 3px 0 rgb(255 255 255 / 35%),
-      inset 0 0 0 20px rgb(255 255 255 / 10%),
-      0 4px 0 var(--wood-dark);
+      inset 0 3px 0 rgb(255 255 255 / 30%),
+      inset 0 -5px 0 rgb(0 0 0 / 35%),
+      0 6px 8px rgb(0 0 0 / 55%);
     content: '';
   }
 
   .fit {
+    position: relative;
     max-width: 100%;
     margin: 0 auto;
+  }
+
+  /* The top of the board, seen in perspective behind the books. */
+  .fit::before {
+    position: absolute;
+    right: -10px;
+    bottom: 0;
+    left: -10px;
+    height: 16px;
+    background: var(--wood-light) var(--wood-image, none) repeat;
+    background-size: 64px;
+    box-shadow: inset 0 0 0 40px rgb(255 255 255 / 8%), inset 0 5px 6px rgb(0 0 0 / 50%);
+    clip-path: polygon(14px 0, calc(100% - 14px) 0, 100% 100%, 0 100%);
+    content: '';
   }
 
   .stage {
@@ -200,6 +225,7 @@
   .item {
     position: absolute;
     bottom: 0;
+    filter: drop-shadow(5px -1px 3px rgb(0 0 0 / 50%));
     transition: left 0.15s;
   }
 

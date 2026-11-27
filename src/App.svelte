@@ -93,7 +93,7 @@
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    max-width: 1000px;
+    max-width: var(--content-width);
     margin: 0 auto;
     padding: max(12px, env(safe-area-inset-top)) 16px 8px;
   }
@@ -105,7 +105,7 @@
   }
 
   main {
-    max-width: 1000px;
+    max-width: var(--content-width);
     margin: 0 auto;
     padding: 0 16px 96px;
   }

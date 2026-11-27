@@ -37,6 +37,7 @@
   .item {
     position: absolute;
     bottom: 0;
+    filter: drop-shadow(5px -1px 3px rgb(0 0 0 / 50%));
     transition: left 0.15s;
     -webkit-touch-callout: none;
   }

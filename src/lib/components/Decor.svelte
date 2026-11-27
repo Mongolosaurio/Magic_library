@@ -102,7 +102,7 @@
   .right::after { animation-delay: -0.38s; }
 
   /* On narrow screens the candles would cover the books. */
-  @media (max-width: 1100px) {
+  @media (max-width: 1500px) {
     .candle { display: none; }
   }
 
