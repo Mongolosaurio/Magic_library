@@ -1,20 +1,19 @@
 <!-- A candle with a moving flame. -->
 <script lang="ts">
-  import { candleArt, sprite } from '../theme/pixel';
+  import { artUrl, toArt } from '../paint/art';
+  import { candleDrawing } from '../theme/room/candle';
 
   let { small = false }: { small?: boolean } = $props();
 
-  const [first, second] = candleArt.map((art) =>
-    sprite(art, {
-      y: '#ffd75e', o: '#ff8a2a', r: '#fff3c4', k: '#3a2a22',
-      w: '#f3ead2', s: '#d6c8a6', d: '#a8987a', g: '#e3b23c', b: '#a8803a',
-    }),
-  );
+  const size = $derived(small ? 'small' : 'large');
+  const first = $derived(artUrl(toArt(candleDrawing(size, 0))));
+  const second = $derived(artUrl(toArt(candleDrawing(size, 1))));
 </script>
 
 <span class="candle" class:small style:--first={first} style:--second={second}></span>
 
 <style>
+  /* Two screen pixels per drawn pixel, like the rest of the room. */
   .candle {
     position: relative;
     display: block;
@@ -34,8 +33,9 @@
   .candle::before, .candle::after {
     position: absolute;
     inset: 0;
-    background: var(--first) bottom / contain no-repeat;
+    background: var(--first) 0 0 / 100% 100% no-repeat;
     content: '';
+    image-rendering: pixelated;
     animation: flame 0.5s steps(1) infinite;
   }
 

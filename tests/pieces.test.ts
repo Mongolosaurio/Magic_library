@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { blank, toArt, type Grid } from '../src/lib/paint/art';
 import { ellipse, outline, polygon, rect } from '../src/lib/paint/shapes';
 import { themeIds } from '../src/lib/theme/definitions';
+import { candleDrawing } from '../src/lib/theme/room/candle';
 import { ladder, LADDER_WIDTH } from '../src/lib/theme/room/ladder';
 import { PIECE_LIMIT } from '../src/lib/theme/room/piece';
 import { pieces } from '../src/lib/theme/room/pieces';
@@ -38,6 +39,18 @@ describe('shapes', () => {
 /** Rows of the grid that have something drawn. */
 const used = (grid: Grid) => show(grid).flatMap((row, y) => (row.includes('x') ? [y] : []));
 
+describe('candles', () => {
+  it.each([['large', 22, 38], ['small', 11, 19]] as const)('%s: two moments of the flame', (size, width, height) => {
+    const [first, second] = [candleDrawing(size, 0), candleDrawing(size, 1)];
+    expect([first.width, first.height, second.width, second.height]).toEqual([width, height, width, height]);
+    expect(first.cells).not.toEqual(second.cells);
+    // Only the flame moves: the lower half stays still.
+    const lower = (grid: Grid) => grid.cells.slice(Math.ceil(height / 2) * width);
+    expect(lower(first)).toEqual(lower(second));
+    expect(used(first).at(-1), 'it stands on the bottom').toBe(height - 1);
+  });
+});
+
 it('gives every theme its furniture', () => {
   expect(Object.keys(pieces)).toEqual(themeIds);
 });
@@ -50,6 +63,14 @@ describe.each(Object.entries(pieces))('%s pieces', (_id, set) => {
     expect(used(grid).at(-1), 'feet touch the bottom').toBe(grid.height - 1);
     expect(toArt(grid).palette.every((color) => /^#[0-9a-f]{6}$/i.test(color))).toBe(true);
     if (candle) expect(grid.cells[candle.y * grid.width + candle.x], 'candle rests on something').not.toBe('');
+  });
+
+  it('has a lamp that fits, hanging from the top', () => {
+    const grid = set.lamp();
+    expect(grid.width).toBeLessThanOrEqual(PIECE_LIMIT.width);
+    expect(grid.height).toBeLessThanOrEqual(PIECE_LIMIT.height);
+    expect(used(grid)[0], 'the chain reaches the top').toBe(0);
+    expect(toArt(grid).palette.every((color) => /^#[0-9a-f]{6}$/i.test(color))).toBe(true);
   });
 
   it.each([40, 151, 700])('ladder of %i rows reaches from the top to the floor', (rows) => {
