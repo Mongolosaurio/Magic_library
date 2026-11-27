@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { blank, toArt, type Grid } from '../src/lib/paint/art';
 import { ellipse, outline, polygon, rect } from '../src/lib/paint/shapes';
 import { themeIds } from '../src/lib/theme/definitions';
-import { candleDrawing } from '../src/lib/theme/room/candle';
 import { ladder, LADDER_WIDTH } from '../src/lib/theme/room/ladder';
 import { PIECE_LIMIT } from '../src/lib/theme/room/piece';
 import { pieces } from '../src/lib/theme/room/pieces';
@@ -39,16 +38,27 @@ describe('shapes', () => {
 /** Rows of the grid that have something drawn. */
 const used = (grid: Grid) => show(grid).flatMap((row, y) => (row.includes('x') ? [y] : []));
 
-describe('candles', () => {
-  it.each([['large', 22, 38], ['small', 11, 19]] as const)('%s: two moments of the flame', (size, width, height) => {
-    const [first, second] = [candleDrawing(size, 0), candleDrawing(size, 1)];
-    expect([first.width, first.height, second.width, second.height]).toEqual([width, height, width, height]);
+describe.each(Object.entries(pieces))('%s candles', (_id, { candle }) => {
+  // The wall one fits beside the ladder; the other one on its spot of the table.
+  it.each([['wall', 31, 46], ['table', 11, 22]] as const)('%s: two moments of the flame', (place, width, height) => {
+    const [first, second] = [candle[place](0), candle[place](1)];
+    expect(first.width).toBeLessThanOrEqual(width);
+    expect(first.height).toBeLessThanOrEqual(height);
+    expect([second.width, second.height]).toEqual([first.width, first.height]);
     expect(first.cells).not.toEqual(second.cells);
     // Only the flame moves: the lower half stays still.
-    const lower = (grid: Grid) => grid.cells.slice(Math.ceil(height / 2) * width);
+    const lower = (grid: Grid) => grid.cells.slice(Math.ceil(grid.height / 2) * grid.width);
     expect(lower(first)).toEqual(lower(second));
-    expect(used(first).at(-1), 'it stands on the bottom').toBe(height - 1);
+    expect(used(first).at(-1), 'nothing empty underneath').toBe(first.height - 1);
+    expect(toArt(first).palette.every((color) => /^#[0-9a-f]{6}$/i.test(color))).toBe(true);
   });
+});
+
+it('gives each theme candles of its own', () => {
+  for (const place of ['wall', 'table'] as const) {
+    const drawings = Object.values(pieces).map((set) => set.candle[place](0).cells.join());
+    expect(new Set(drawings).size).toBe(themeIds.length);
+  }
 });
 
 it('gives every theme its furniture', () => {

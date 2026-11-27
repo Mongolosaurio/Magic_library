@@ -1,32 +1,31 @@
 <!-- A candle with a moving flame. -->
 <script lang="ts">
-  import { artUrl, toArt } from '../paint/art';
-  import { candleDrawing } from '../theme/room/candle';
+  import { artUrl, toArt, type Grid } from '../paint/art';
+  import type { Frame } from '../theme/room/candles';
 
-  let { small = false }: { small?: boolean } = $props();
+  let { draw, glow }: { draw: (frame: Frame) => Grid; glow: string } = $props();
 
-  const size = $derived(small ? 'small' : 'large');
-  const first = $derived(artUrl(toArt(candleDrawing(size, 0))));
-  const second = $derived(artUrl(toArt(candleDrawing(size, 1))));
+  const first = $derived(draw(0));
+  const second = $derived(draw(1));
 </script>
 
-<span class="candle" class:small style:--first={first} style:--second={second}></span>
+<!-- Two screen pixels per drawn pixel, like the rest of the room. -->
+<span
+  class="candle"
+  style:width="{first.width * 2}px"
+  style:height="{first.height * 2}px"
+  style:--first={artUrl(toArt(first))}
+  style:--second={artUrl(toArt(second))}
+  style:--glow={glow}
+></span>
 
 <style>
-  /* Two screen pixels per drawn pixel, like the rest of the room. */
   .candle {
     position: relative;
     display: block;
     flex: none;
-    width: 44px;
-    height: 76px;
-    filter: drop-shadow(0 0 14px #ffb84d);
+    filter: drop-shadow(0 0 14px var(--glow));
     animation: glow 1.3s steps(4) infinite;
-  }
-
-  .small {
-    width: 22px;
-    height: 38px;
   }
 
   /* The two flame drawings lie on top of each other; one hides at a time. */
@@ -51,6 +50,6 @@
   }
 
   @keyframes glow {
-    50% { filter: drop-shadow(0 0 24px #ff9a2e) brightness(1.15); }
+    50% { filter: drop-shadow(0 0 24px var(--glow)) brightness(1.15); }
   }
 </style>

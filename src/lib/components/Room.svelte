@@ -35,9 +35,11 @@
   const picture = (grid: Grid) =>
     `background-image: ${artUrl(toArt(grid))}; width: ${grid.width * 2}px; height: ${grid.height * 2}px`;
 
-  /** Where a candle stands on a piece. */
-  const candleOn = ({ grid, candle }: Piece) =>
-    candle ? `left: ${candle.x * 2 - 11}px; bottom: ${(grid.height - candle.y) * 2 - 2}px` : '';
+  const tableCandle = $derived(own.candle.table(0).width);
+
+  /** Where a candle `wide` drawn pixels across stands on a piece: its middle on the spot. */
+  const candleOn = ({ grid, candle }: Piece, wide: number) =>
+    candle ? `left: ${candle.x * 2 - wide}px; bottom: ${(grid.height - candle.y) * 2 - 2}px` : '';
 
   const sides = $derived(
     shown.chair || shown.ladder || shown.table || shown.lamps || shown.stats || $ambience.candles,
@@ -55,6 +57,12 @@
       {/if}
       {#if shown.ladder}
         <Ladder colors={own.ladder} />
+      {/if}
+      {#if $ambience.candles}
+        <!-- On the empty wall under the lamp, beside the ladder. -->
+        <span class="wall-candle" class:high={!shown.lamps} class:alone={!shown.ladder}>
+          <Candle draw={own.candle.wall} glow={own.candle.glow} />
+        </span>
       {/if}
     </div>
   {/if}
@@ -97,20 +105,17 @@
           <div class="piece" style={picture(seat.grid)}></div>
         </div>
       {/if}
-      {#if $ambience.candles}
-        <span class="floor-candle"><Candle small={shown.chair} /></span>
-      {/if}
     </div>
     <div class="front right" aria-hidden="true">
       {#if shown.table}
         <div class="standing table">
           <div class="piece" style={picture(table.grid)}></div>
           {#if $ambience.candles}
-            <span class="placed" style={candleOn(table)}><Candle small /></span>
+            <span class="placed" style={candleOn(table, tableCandle)}>
+              <Candle draw={own.candle.table} glow={own.candle.glow} />
+            </span>
           {/if}
         </div>
-      {:else if $ambience.candles}
-        <span class="floor-candle"><Candle /></span>
       {/if}
     </div>
   {/if}
@@ -246,13 +251,15 @@
     content: '';
   }
 
-  .floor-candle {
+  /* Fixed to the wall: below the longest lamp, left of the ladder. */
+  .wall-candle {
     position: absolute;
-    bottom: 14px;
-    left: 2px;
+    top: 150px;
+    left: max(0px, calc(50% - 66px));
   }
 
-  .right .floor-candle { position: static; }
+  .wall-candle.high { top: 24px; }
+  .wall-candle.alone { left: calc(50% - 31px); }
 
   @keyframes sway {
     50% { transform: rotate(2.5deg); }
