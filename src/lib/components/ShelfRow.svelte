@@ -12,14 +12,9 @@
 
   let { data, row }: { data: LibraryData; row: Row } = $props();
 
-  /** Largest enlargement on wide screens. */
-  const MAX_SCALE = 2;
-
+  // Rows always fill the bookcase. The room decides how wide the bookcase is.
   let available = $state(ROW_WIDTH);
-  let screenHeight = $state(900);
-  // On low screens rows grow less, so that about two of them stay in view.
-  const tallest = $derived(Math.max(1.25, (screenHeight * 0.29) / ROW_HEIGHT));
-  const scale = $derived(Math.min(available / ROW_WIDTH, MAX_SCALE, tallest));
+  const scale = $derived(available / ROW_WIDTH);
 
   const name = $derived(
     row.name || $t(row.id === DEFAULT_ROW_ID ? 'defaultRow' : 'untitledRow'),
@@ -63,8 +58,6 @@
     if (await deleteRow(row.id)) notify('relocated');
   }
 </script>
-
-<svelte:window bind:innerHeight={screenHeight} />
 
 <div class="row">
   <div class="heading">
@@ -202,9 +195,9 @@
   /* The top of the board, seen in perspective behind the books. */
   .fit::before {
     position: absolute;
-    right: -10px;
+    right: 0;
     bottom: 0;
-    left: -10px;
+    left: 0;
     height: 16px;
     background: var(--wood-light) var(--wood-image, none) repeat;
     background-size: 64px;

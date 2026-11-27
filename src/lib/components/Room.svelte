@@ -5,6 +5,7 @@
 -->
 <script lang="ts">
   import type { Snippet } from 'svelte';
+  import { BOOKCASE_FRAME, widestRow } from '../layout/sizes';
   import { artUrl, toArt } from '../paint/art';
   import { ambience } from '../theme/ambience';
   import { furniture } from '../theme/furniture';
@@ -17,6 +18,8 @@
   import Ladder from './Ladder.svelte';
 
   let { children }: { children: Snippet } = $props();
+
+  let screenHeight = $state(900);
 
   const set = $derived(furniture[$theme]);
   // A copy, because the settings change the same object: screens would not notice.
@@ -44,7 +47,9 @@
   }
 </script>
 
-<div class="room" class:sides>
+<svelte:window bind:innerHeight={screenHeight} />
+
+<div class="room" class:sides style:--case="{widestRow(screenHeight) + BOOKCASE_FRAME}px">
   {#if sides}
     <!-- Beside the bookcase: lamps, and the ladder reaching down to the floor. -->
     <div class="side left" aria-hidden="true">
@@ -121,7 +126,9 @@
     --depth: 144px;
     --stand: 104px;
     display: grid;
-    grid-template-columns: minmax(0, 1fr);
+    /* The middle column is as wide as the bookcase: --case, or less on small screens. */
+    grid-template-columns: minmax(0, var(--case));
+    justify-content: center;
   }
 
   .middle { grid-area: 1 / 1; min-width: 0; }
@@ -130,8 +137,7 @@
 
   @media (min-width: 1200px) {
     .room.sides {
-      grid-template-columns: var(--side) minmax(0, 1360px) var(--side);
-      justify-content: center;
+      grid-template-columns: var(--side) minmax(0, var(--case)) var(--side);
       --side: clamp(132px, 10vw, 168px);
     }
 
