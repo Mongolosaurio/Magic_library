@@ -23,7 +23,7 @@
   );
   const floor = $derived(artUrl(toArt(texture(set.floorTexture, set.floor))));
 
-  /** A drawing 24 pixels wide fills a whole side; narrower ones keep that scale. */
+  /** A drawing 24 pixels wide fills its place; narrower ones keep that scale. */
   function drawing({ art, colors }: { art: string[]; colors: Record<string, string> }): string {
     const width = art[0].length;
     return `background-image: ${sprite(art, colors)}; width: ${(width / 24) * 100}%; aspect-ratio: ${width} / ${art.length}`;
@@ -32,18 +32,14 @@
 
 <div class="room" class:sides>
   {#if sides}
+    <!-- Beside the bookcase: lamps, and the ladder reaching down to the floor. -->
     <div class="side left" aria-hidden="true">
       {#if shown.lamps}
         <div class="hanging"><div class="piece lamp" style={drawing(set.lamp)}></div></div>
       {/if}
       {#if shown.ladder}
-        <!-- One step of the ladder, repeated down to the floor. -->
+        <!-- One step of the ladder, repeated. -->
         <div class="ladder" style:background-image={sprite(set.ladder.art, set.ladder.colors)}></div>
-      {:else}
-        <div class="space"></div>
-      {/if}
-      {#if $ambience.candles}
-        <div class="ground"><Candle /></div>
       {/if}
     </div>
   {/if}
@@ -55,32 +51,38 @@
       {#if shown.lamps}
         <div class="hanging"><div class="piece lamp" style={drawing(set.lamp)}></div></div>
       {/if}
-      <div class="space"></div>
-      <div class="ground">
-        {#if shown.table}
-          <div class="table">
-            {#if $ambience.candles}<span class="on-table"><Candle small /></span>{/if}
-            <div class="piece" style={drawing(set.table)}></div>
-          </div>
-        {:else if $ambience.candles}
-          <Candle />
-        {/if}
-        {#if shown.chair}
-          <div class="piece" style={drawing(set.chair)}></div>
-        {/if}
-      </div>
     </div>
   {/if}
 
-  {#if shown.floor || shown.rug}
-    <div class="floor" class:bare={!shown.floor} style:--floor={floor} aria-hidden="true">
-      {#if shown.rug}
-        <div
-          class="rug"
-          style:--cloth={set.rug[0]}
-          style:--border={set.rug[1]}
-          style:--thread={set.rug[2]}
-        ></div>
+  <div class="floor" class:bare={!shown.floor} style:--floor={floor} aria-hidden="true">
+    {#if shown.rug}
+      <div
+        class="rug"
+        style:--cloth={set.rug[0]}
+        style:--border={set.rug[1]}
+        style:--thread={set.rug[2]}
+      ></div>
+    {/if}
+  </div>
+
+  {#if sides}
+    <!-- Things standing on the floor. They scroll with the room, like the floor. -->
+    <div class="front left" aria-hidden="true">
+      {#if shown.chair}
+        <div class="standing seat"><div class="piece" style={drawing(set.chair)}></div></div>
+      {/if}
+      {#if $ambience.candles}
+        <span class="floor-candle"><Candle small={shown.chair} /></span>
+      {/if}
+    </div>
+    <div class="front right" aria-hidden="true">
+      {#if shown.table}
+        <div class="standing table">
+          {#if $ambience.candles}<span class="on-table"><Candle small /></span>{/if}
+          <div class="piece" style={drawing(set.table)}></div>
+        </div>
+      {:else if $ambience.candles}
+        <span class="floor-candle"><Candle /></span>
       {/if}
     </div>
   {/if}
@@ -88,20 +90,26 @@
 
 <style>
   .room {
-    --side: 0px;
+    /* How deep the floor looks, and how far in front of its back edge things stand. */
+    --depth: 144px;
+    --stand: 104px;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    justify-content: center;
   }
 
-  .middle { min-width: 0; }
-  .side { display: none; }
+  .middle { grid-area: 1 / 1; min-width: 0; }
+  .floor { grid-area: 2 / 1; height: var(--depth); }
+  .side, .front { display: none; }
 
   @media (min-width: 1200px) {
     .room.sides {
-      --side: clamp(104px, 9vw, 168px);
       grid-template-columns: var(--side) minmax(0, 1360px) var(--side);
+      justify-content: center;
+      --side: clamp(128px, 10vw, 168px);
     }
+
+    .sides .middle { grid-area: 1 / 2; }
+    .sides .floor { grid-area: 2 / 1 / auto / -1; }
 
     .side {
       display: flex;
@@ -109,19 +117,30 @@
       z-index: 1;
       flex-direction: column;
       align-items: center;
-      margin-bottom: -26px;
-      padding: 0 8px;
+      padding: 0 4px;
     }
 
-    .sides .floor { margin-top: 0; }
+    .side.left { grid-area: 1 / 1; }
+    .side.right { grid-area: 1 / 3; }
+
+    /* Same cells as the floor, so everything keeps its place on it. */
+    .front {
+      display: flex;
+      position: relative;
+      z-index: 2;
+      align-items: flex-end;
+      justify-content: center;
+      height: var(--depth);
+      padding-bottom: calc(var(--depth) - var(--stand));
+    }
+
+    .front.left { grid-area: 2 / 1; }
+    .front.right { grid-area: 2 / 3; }
   }
-
-  .floor { grid-column: 1 / -1; }
-
-  .space { flex: 1; }
 
   .piece {
     flex: none;
+    width: 100%;
     margin: 0 auto;
     background-size: 100% 100%;
     image-rendering: pixelated;
@@ -140,47 +159,62 @@
 
   .right .hanging { animation-delay: -3s; }
 
+  /* From under the lamp down to the floor, a little behind the seat. */
   .ladder {
     flex: 1;
     width: 54%;
-    min-height: 200px;
-    background-position: top center;
+    min-height: 120px;
+    margin-bottom: -40px;
+    background-position: bottom center;
     background-repeat: repeat-y;
     background-size: 100% auto;
     image-rendering: pixelated;
   }
 
-  /* Things on the floor stay in view while you scroll a tall bookcase. */
-  .ground {
-    position: sticky;
-    bottom: 0;
+  .standing {
+    position: relative;
     display: flex;
     flex-direction: column;
-    align-items: center;
-    width: 100%;
-    gap: 6px;
+    width: 120px;
   }
 
-  .table { width: 100%; }
+  /* A soft shadow where the thing touches the floor. */
+  .standing::before {
+    position: absolute;
+    right: -6px;
+    bottom: -7px;
+    left: -6px;
+    z-index: -1;
+    height: 18px;
+    background: radial-gradient(closest-side, rgb(0 0 0 / 65%), transparent);
+    content: '';
+  }
 
   .on-table {
     display: flex;
     justify-content: flex-end;
     margin-bottom: -4px;
-    padding-right: 4px;
+    padding-right: 10px;
   }
 
-  /* Floor boards seen in perspective, a little wider than the room. */
+  .floor-candle {
+    position: absolute;
+    bottom: 14px;
+    left: 2px;
+  }
+
+  .right .floor-candle { position: static; }
+
+  /* Floor boards seen in perspective. */
   .floor {
     position: relative;
-    height: 92px;
-    margin-top: 12px;
     background: var(--floor) repeat;
     background-size: 64px 40px;
     box-shadow: inset 0 22px 24px rgb(0 0 0 / 60%), 0 0 0 3px rgb(0 0 0 / 45%);
     clip-path: polygon(2% 0, 98% 0, 100% 100%, 0 100%);
   }
 
+  /* Without a floor the room keeps its depth, so nothing else moves. */
   .floor.bare {
     background: none;
     box-shadow: none;
@@ -188,28 +222,13 @@
 
   .rug {
     position: absolute;
-    inset: 16px 22% 14px;
+    inset: 24px 22% 24px;
     background:
       repeating-linear-gradient(90deg, var(--thread) 0 8px, transparent 8px 24px) 0 8px / 100% 4px no-repeat,
       repeating-linear-gradient(90deg, var(--thread) 0 8px, transparent 8px 24px) 12px calc(100% - 8px) / 100% 4px no-repeat,
       repeating-linear-gradient(45deg, transparent 0 14px, color-mix(in srgb, var(--thread) 45%, transparent) 14px 18px),
       var(--cloth);
-    box-shadow: inset 0 0 0 4px var(--border), inset 0 0 0 16px color-mix(in srgb, var(--cloth) 70%, #000);
-    clip-path: polygon(4% 0, 96% 0, 100% 100%, 0 100%);
   }
-
-  /* Fringes at both ends. */
-  .rug::before, .rug::after {
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    width: 18px;
-    background: repeating-linear-gradient(var(--border) 0 3px, transparent 3px 7px);
-    content: '';
-  }
-
-  .rug::before { left: 0; }
-  .rug::after { right: 0; }
 
   @keyframes sway {
     50% { transform: rotate(2.5deg); }
