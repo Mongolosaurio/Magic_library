@@ -2,6 +2,7 @@ import Dexie from 'dexie';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { exportLibrary, importLibrary, InvalidBackupError } from '../src/lib/data/backup';
 import { setLook, setWallArt } from '../src/lib/data/appearance';
+import { addFont, deleteFont } from '../src/lib/data/fonts';
 import { createBook, deleteBook, moveBook, updateBook } from '../src/lib/data/books';
 import * as containers from '../src/lib/data/containers';
 import { db, ensureDefaults } from '../src/lib/data/db';
@@ -280,6 +281,17 @@ describe('coming from version 1', () => {
   });
 });
 
+describe('names', () => {
+  it('can be styled and set back to normal', async () => {
+    await containers.renameContainer('row', DEFAULT_ROW_ID, 'A', { nameFont: 'vt323', nameColor: '#000000' });
+    await containers.renameContainer('row', DEFAULT_ROW_ID, 'B', { nameFont: '', nameColor: '' });
+    const row = (await readLibrary()).rows[0];
+    expect(row.name).toBe('B');
+    expect(row).not.toHaveProperty('nameFont');
+    expect(row).not.toHaveProperty('nameColor');
+  });
+});
+
 describe('looks', () => {
   it('can be removed again', async () => {
     const art = { width: 1, height: 1, palette: ['#112233'], pixels: [1] };
@@ -300,15 +312,22 @@ describe('backup', () => {
     const cover = new Blob([new Uint8Array([1, 2, 3, 255])], { type: 'image/png' });
     const spineArt = { width: 2, height: 1, palette: ['#112233'], pixels: [1, 0] };
     await updateBook(first, {
-      ...details('first'), kind: 'worn', shape: 'ornate', emblem: 'dragon', effect: 'glow', effectColor: '#00ff88', cover, spineArt, coverArt: spineArt, hideSpineTitle: true, notes: 'ñandú', rating: 5, year: 1954,
+      ...details('first'), titleFont: 'cinzel', titleSize: 15, titleColor: '#abcdef', kind: 'worn', shape: 'ornate', emblem: 'dragon', effect: 'glow', effectColor: '#00ff88', cover, spineArt, coverArt: spineArt, hideSpineTitle: true, notes: 'ñandú', rating: 5, year: 1954,
     });
     await setLook(DEFAULT_BOOKCASE_ID, { woodArt: spineArt, material: 'stone', plate: 'gold', frame: 'iron' });
     await setWallArt(spineArt);
+    const fontBytes = new Uint8Array([0, 1, 0, 0, 5, 6, 7]);
+    const fontId = await addFont('Mine', new Blob([fontBytes]));
+    await containers.renameContainer('bookcase', DEFAULT_BOOKCASE_ID, 'Named', {
+      nameFont: `custom:${fontId}`,
+      nameColor: '#123456',
+    });
     const before = await readLibrary();
     const file = await exportLibrary();
 
     await db.books.clear();
     await setWallArt(undefined);
+    await deleteFont(fontId);
     await importLibrary(file);
 
     const after = await readLibrary();
@@ -316,6 +335,8 @@ describe('backup', () => {
     expect(after.vidrieras).toEqual(before.vidrieras);
     expect(after.bookcases).toEqual(before.bookcases);
     expect(after.wall).toEqual(spineArt);
+    expect(after.fonts?.map(({ id, name }) => [id, name])).toEqual([[fontId, 'Mine']]);
+    expect(new Uint8Array(await after.fonts![0].data.arrayBuffer())).toEqual(fontBytes);
     const restored = after.books.find((book) => book.id === first)!;
     expect(new Uint8Array(await restored.cover!.arrayBuffer())).toEqual(
       new Uint8Array([1, 2, 3, 255]),
@@ -348,6 +369,14 @@ describe('backup', () => {
     }],
     ['an unknown kind of book', (file: any) => {
       file.books[0].kind = 'tablet';
+      return JSON.stringify(file);
+    }],
+    ['a font that is not a font', (file: any) => {
+      file.fonts = [{ id: 'ab', name: 'x', data: 'data:font/ttf;base64,aGVsbG8=' }];
+      return JSON.stringify(file);
+    }],
+    ['a font id with strange characters', (file: any) => {
+      file.books[0].titleFont = "custom:a'; color: red";
       return JSON.stringify(file);
     }],
     ['a missing default row', (file: any) => JSON.stringify({ ...file, rows: [] })],

@@ -1,9 +1,10 @@
 <script lang="ts">
   import { flip } from 'svelte/animate';
   import { dragHandleZone, type DndEvent } from 'svelte-dnd-action';
-  import { createRow, deleteBookcase, renameContainer, reorderRows } from '../data/containers';
+  import { createRow, deleteBookcase, reorderRows } from '../data/containers';
   import { DEFAULT_BOOKCASE_ID, type Bookcase, type LibraryData, type Row } from '../data/types';
   import { FLIP_MS } from '../dnd';
+  import { fontFamily } from '../fonts/fonts';
   import { rowWithRoom } from '../layout/move';
   import { t } from '../i18n';
   import { bookcaseStyle } from '../theme/materials';
@@ -43,11 +44,6 @@
     open({ type, place: { rowId, vidrieraId: '' } });
   }
 
-  async function rename() {
-    const newName = await askName($t('rename'), name);
-    if (newName) await renameContainer('bookcase', bookcase.id, newName);
-  }
-
   async function remove() {
     if (!(await confirmAction($t('confirmDeleteBookcase', { name })))) return;
     if (await deleteBookcase(bookcase.id)) notify('relocated');
@@ -57,13 +53,17 @@
 
 <section aria-label={name} style="{bookcaseStyle(bookcase)}; --crest: {crest}">
   <div class="crown">
-    <h2 class="plate-{bookcase.plate ?? 'plain'}">{name}</h2>
+    <h2
+      class="plate-{bookcase.plate ?? 'plain'}"
+      style:font-family={fontFamily(bookcase.nameFont)}
+      style:color={bookcase.nameColor}
+    >{name}</h2>
     <div class="actions">
       <button class="primary" onclick={() => addBook('bookForm')}>+ {$t('addBook')}</button>
       <button onclick={() => addBook('search')}>{$t('searchOnline')}</button>
       {#if ui.editing}
         <button onclick={addRow}>+ {$t('addRow')}</button>
-        <button onclick={rename}>{$t('rename')}</button>
+        <button onclick={() => open({ type: 'nameStyle', kind: 'bookcase', id: bookcase.id })}>{$t('nameAndStyle')}</button>
         <button onclick={() => open({ type: 'appearance', bookcaseId: bookcase.id })}>{$t('appearance')}</button>
         {#if bookcase.id !== DEFAULT_BOOKCASE_ID}
           <button onclick={remove}>{$t('delete')}</button>

@@ -1,8 +1,9 @@
 <script lang="ts">
   import { dragHandle } from 'svelte-dnd-action';
-  import { createVidriera, deleteRow, renameContainer } from '../data/containers';
+  import { createVidriera, deleteRow } from '../data/containers';
   import { DEFAULT_ROW_ID, type LibraryData, type Row } from '../data/types';
   import { draggable, dragging, heldHeight, preview } from '../drag/drag.svelte';
+  import { fontFamily } from '../fonts/fonts';
   import { t } from '../i18n';
   import { ROW_HEIGHT, ROW_WIDTH } from '../layout/sizes';
   import { askName, confirmAction, notify, open, ui } from '../ui.svelte';
@@ -57,11 +58,6 @@
     if (vidrieraName && (await createVidriera(row.id, vidrieraName)).relocated) notify('relocated');
   }
 
-  async function rename() {
-    const newName = await askName($t('rename'), name);
-    if (newName) await renameContainer('row', row.id, newName);
-  }
-
   async function remove() {
     if (!(await confirmAction($t('confirmDeleteRow', { name })))) return;
     if (await deleteRow(row.id)) notify('relocated');
@@ -75,11 +71,11 @@
     {#if ui.editing}
       <span class="grip" use:dragHandle aria-label="{$t('dragRow')}: {name}" title={$t('dragRow')}>≡</span>
     {/if}
-    <h3>{name}</h3>
+    <h3 style:font-family={fontFamily(row.nameFont)} style:color={row.nameColor}>{name}</h3>
     {#if ui.editing}
       <div class="actions">
         <button onclick={addVidriera}>+ {$t('addVidriera')}</button>
-        <button onclick={rename}>{$t('rename')}</button>
+        <button onclick={() => open({ type: 'nameStyle', kind: 'row', id: row.id })}>{$t('nameAndStyle')}</button>
         {#if row.id !== DEFAULT_ROW_ID}
           <button onclick={remove}>{$t('delete')}</button>
         {/if}

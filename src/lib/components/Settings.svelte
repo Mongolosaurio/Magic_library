@@ -1,17 +1,28 @@
 <script lang="ts">
   import { exportLibrary, importLibrary, InvalidBackupError, parseBackup } from '../data/backup';
   import { setWallArt } from '../data/appearance';
+  import { deleteFont } from '../data/fonts';
   import { isStoragePersistent, requestPersistentStorage } from '../data/persist';
+  import { customId, type CustomFont } from '../fonts/fonts';
   import { language, languages, t } from '../i18n';
   import { TILE_ART, type PixelArt } from '../paint/art';
   import { wallStarter } from '../paint/starters';
   import { ambience, LIGHTS, PARTICLES } from '../theme/ambience';
   import { theme, themeIds, themes } from '../theme/themes';
   import { close, confirmAction } from '../ui.svelte';
+  import FontPicker from './FontPicker.svelte';
   import Modal from './Modal.svelte';
   import PixelEditor from './PixelEditor.svelte';
 
-  let { wall }: { wall: PixelArt | undefined } = $props();
+  let { wall, fonts }: { wall: PixelArt | undefined; fonts: CustomFont[] } = $props();
+
+  let newFont = $state('');
+
+  async function removeFont(font: CustomFont) {
+    if (!(await confirmAction($t('confirmDeleteFont', { name: font.name })))) return;
+    if (newFont === customId(font.id)) newFont = '';
+    await deleteFont(font.id);
+  }
 
   let painting = $state(false);
 
@@ -37,7 +48,7 @@
     message = undefined;
     try {
       const json = await file.text();
-      const count = parseBackup(json).books.length;
+      const count = (await parseBackup(json)).books.length;
       if (!(await confirmAction($t('confirmImport', { count })))) return;
       await importLibrary(json);
       message = 'importDone';
@@ -95,6 +106,20 @@
       {/if}
     </div>
 
+    <h3>{$t('myFonts')}</h3>
+    <p class="muted">{$t('fontRights')}</p>
+    <FontPicker bind:value={newFont} {fonts} label={$t('tryFont')} sample={$t('appName')} />
+    {#if fonts.length}
+      <ul>
+        {#each fonts as font (font.id)}
+          <li>
+            <span>{font.name}</span>
+            <button onclick={() => removeFont(font)} aria-label="{$t('delete')}: {font.name}">{$t('delete')}</button>
+          </li>
+        {/each}
+      </ul>
+    {/if}
+
     <h3>{$t('backup')}</h3>
     <p class="muted">{$t('backupHelp')}</p>
     <div class="actions">
@@ -132,6 +157,8 @@
 
 <style>
   p { margin: 0; }
+  ul { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+  li { display: flex; justify-content: space-between; align-items: center; gap: 8px; overflow-wrap: anywhere; }
   .check { display: flex; gap: 8px; align-items: center; }
   .check input { width: auto; min-height: 0; }
 </style>

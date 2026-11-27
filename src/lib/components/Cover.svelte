@@ -1,6 +1,7 @@
 <!-- The saved cover picture, or a drawn cover in the colors of the spine. -->
 <script lang="ts">
   import type { BookDetails } from '../data/types';
+  import { fontFamily } from '../fonts/fonts';
   import { artUrl } from '../paint/art';
   import { readableOn } from '../theme/spines';
 
@@ -27,7 +28,7 @@
     style:border-color={book.accentColor}
     style:color={readableOn(book.spineColor)}
   >
-    <strong>{book.title}</strong>
+    <strong style:font-family={fontFamily(book.titleFont)} style:color={book.titleColor}>{book.title}</strong>
     <span>{book.author}</span>
   </div>
 {/if}

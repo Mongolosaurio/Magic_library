@@ -17,13 +17,16 @@
     type LibraryData,
     type Place,
   } from '../data/types';
+  import { TITLE_SIZE } from '../fonts/fonts';
   import { t } from '../i18n';
   import { COVER_ART } from '../paint/art';
   import { coverStarter, spineStarter } from '../paint/starters';
   import { randomSpine } from '../theme/spines';
   import { close, notify, open } from '../ui.svelte';
   import BookSpine from './BookSpine.svelte';
+  import ColorChoice from './ColorChoice.svelte';
   import Cover from './Cover.svelte';
+  import FontPicker from './FontPicker.svelte';
   import Modal from './Modal.svelte';
   import PixelEditor from './PixelEditor.svelte';
 
@@ -62,6 +65,9 @@
   let spineArt = $state.raw(start.spineArt);
   let hideSpineTitle = $state(start.hideSpineTitle ?? false);
   let coverArt = $state.raw(start.coverArt);
+  let titleFont = $state(start.titleFont ?? '');
+  let titleSize = $state<number>(start.titleSize ?? TITLE_SIZE.normal);
+  let titleColor = $state(start.titleColor ?? '');
   let kind = $state<BookKind>(start.kind ?? 'book');
   let shape = $state<Shape>(start.shape ?? 'straight');
   let emblem = $state<Emblem | ''>(start.emblem ?? '');
@@ -88,6 +94,9 @@
     ...(kind !== 'book' && { kind }),
     ...(kind === 'book' && shape !== 'straight' && { shape }),
     ...(emblem && { emblem }),
+    ...(titleFont && { titleFont }),
+    ...(titleSize !== TITLE_SIZE.normal && { titleSize }),
+    ...(titleColor && { titleColor }),
     ...(spineArt && { spineArt }),
     ...(spineArt && hideSpineTitle && { hideSpineTitle }),
   }));
@@ -224,6 +233,18 @@
             <button type="button" onclick={() => (spineArt = undefined)}>{$t('removeArt')}</button>
           </div>
         {/if}
+      </div>
+    </fieldset>
+
+    <fieldset class="stack">
+      <legend>{$t('titleStyle')}</legend>
+      <div class="options stack">
+        <FontPicker bind:value={titleFont} fonts={data.fonts ?? []} label={$t('font')} sample={title || $t('title')} />
+        <label>
+          {$t('size')}
+          <input type="range" bind:value={titleSize} min={TITLE_SIZE.min} max={TITLE_SIZE.max} />
+        </label>
+        <ColorChoice bind:value={titleColor} label={$t('ownColor')} />
       </div>
     </fieldset>
 

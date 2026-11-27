@@ -9,6 +9,7 @@ export type Dialog =
   | { type: 'move'; kind: ItemKind; id: string }
   | { type: 'search'; place: Place }
   | { type: 'appearance'; bookcaseId: string }
+  | { type: 'nameStyle'; kind: 'bookcase' | 'row' | 'vidriera'; id: string }
   | { type: 'settings' };
 
 interface Question {

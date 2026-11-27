@@ -3,7 +3,7 @@ import { CASE_FRAME, CASE_WIDTH } from '../layout/sizes';
 import { db, newId, transaction } from './db';
 import { moveItem, rehome } from './moves';
 import { byPosition, nextPosition } from './order';
-import { DEFAULT_BOOKCASE_ID, DEFAULT_ROW_ID } from './types';
+import { DEFAULT_BOOKCASE_ID, DEFAULT_ROW_ID, type NameStyle } from './types';
 
 export type ContainerKind = 'bookcase' | 'row' | 'vidriera';
 
@@ -42,9 +42,29 @@ export function createVidriera(
   });
 }
 
-export async function renameContainer(kind: ContainerKind, id: string, name: string): Promise<void> {
-  const table = { bookcase: db.bookcases, row: db.rows, vidriera: db.vidrieras }[kind];
-  await table.update(id, { name });
+type Named = { id: string; name: string } & NameStyle;
+
+/** Changes the name and how it is written. Leave a style out for the normal one. */
+export function renameContainer(
+  kind: ContainerKind,
+  id: string,
+  name: string,
+  { nameFont, nameColor }: NameStyle = {},
+): Promise<void> {
+  const table = db.table<Named, string>(
+    { bookcase: 'bookcases', row: 'rows', vidriera: 'vidrieras' }[kind],
+  );
+  return transaction(async () => {
+    const item = await table.get(id);
+    if (!item) return;
+    const { nameFont: _font, nameColor: _color, ...rest } = item;
+    await table.put({
+      ...rest,
+      name,
+      ...(nameFont && { nameFont }),
+      ...(nameColor && { nameColor }),
+    });
+  });
 }
 
 export function reorderBookcases(ids: string[]): Promise<void> {

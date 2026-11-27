@@ -2,6 +2,7 @@
 <script lang="ts">
   import type { LibraryData, Vidriera } from '../data/types';
   import { dragging, heldHeight, preview } from '../drag/drag.svelte';
+  import { fontFamily } from '../fonts/fonts';
   import { t } from '../i18n';
   import { CASE_FRAME, CASE_HEIGHT, insideWidth } from '../layout/sizes';
   import ShelfBook from './ShelfBook.svelte';
@@ -34,7 +35,9 @@
   style:width="{vidriera.width}px"
   style:height="{CASE_HEIGHT}px"
 >
-  <div class="plate">{vidriera.name}</div>
+  <div class="plate" style:font-family={fontFamily(vidriera.nameFont)} style:color={vidriera.nameColor}>
+    {vidriera.name}
+  </div>
   <div class="case">
     <div class="books" style:left="{CASE_FRAME - 5}px" style:width="{insideWidth(vidriera.width)}px">
       {#each books as book (book.id)}

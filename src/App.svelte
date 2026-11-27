@@ -5,16 +5,22 @@
   import Decor from './lib/components/Decor.svelte';
   import Library from './lib/components/Library.svelte';
   import MoveDialog from './lib/components/MoveDialog.svelte';
+  import NameStyleDialog from './lib/components/NameStyleDialog.svelte';
   import QuestionDialog from './lib/components/QuestionDialog.svelte';
   import SearchDialog from './lib/components/SearchDialog.svelte';
   import Settings from './lib/components/Settings.svelte';
   import UpdateNotice from './lib/components/UpdateNotice.svelte';
   import VidrieraDialog from './lib/components/VidrieraDialog.svelte';
   import { library } from './lib/data/library';
+  import { syncFonts } from './lib/fonts/load';
   import { t } from './lib/i18n';
   import { artUrl } from './lib/paint/art';
   import './lib/theme/themes';
   import { open, ui } from './lib/ui.svelte';
+
+  $effect(() => {
+    if ($library.data) void syncFonts($library.data.fonts ?? []);
+  });
 
   // A painted wall covers the wallpaper of the theme.
   $effect(() => {
@@ -70,6 +76,8 @@
         <MoveDialog {data} kind={ui.dialog.kind} id={ui.dialog.id} />
       {:else if ui.dialog?.type === 'appearance'}
         <AppearanceDialog {data} id={ui.dialog.bookcaseId} />
+      {:else if ui.dialog?.type === 'nameStyle'}
+        <NameStyleDialog {data} kind={ui.dialog.kind} id={ui.dialog.id} />
       {:else if ui.dialog?.type === 'search'}
         <SearchDialog place={ui.dialog.place} />
       {/if}
@@ -77,7 +85,7 @@
   {/if}
 
   {#if ui.dialog?.type === 'settings'}
-    <Settings wall={$library.data?.wall} />
+    <Settings wall={$library.data?.wall} fonts={$library.data?.fonts ?? []} />
   {/if}
 </main>
 

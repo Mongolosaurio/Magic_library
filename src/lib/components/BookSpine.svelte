@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { BookDetails } from '../data/types';
+  import { fontFamily } from '../fonts/fonts';
   import { artUrl } from '../paint/art';
   import { emblemArt } from '../theme/emblems';
   import { gemArt, runeArt, sprite } from '../theme/pixel';
@@ -29,6 +30,7 @@
   );
 
   const titleColor = $derived.by(() => {
+    if (book.titleColor) return book.titleColor;
     if (book.spineArt) return undefined;
     // Scrolls carry a light tag with dark ink.
     return scroll ? '#2c1c0b' : readableOn(book.spineColor);
@@ -59,7 +61,12 @@
   title={book.author ? `${book.title} — ${book.author}` : book.title}
 >
   {#if !(book.spineArt && book.hideSpineTitle)}
-    <span class="title" style:color={titleColor}>{book.title}</span>
+    <span
+      class="title"
+      style:color={titleColor}
+      style:font-family={fontFamily(book.titleFont)}
+      style:font-size={book.titleSize ? `${book.titleSize}px` : undefined}
+    >{book.title}</span>
   {/if}
   {#if emblem}
     <span class="emblem" style:background-image={emblem} aria-hidden="true"></span>

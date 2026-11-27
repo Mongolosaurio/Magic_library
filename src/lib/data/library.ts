@@ -16,6 +16,7 @@ export function replaceLibrary(data: LibraryData): Promise<void> {
     await db.vidrieras.bulkAdd(data.vidrieras);
     await db.books.bulkAdd(data.books);
     if (data.wall) await db.settings.add({ id: 'wall', art: data.wall });
+    await db.fonts.bulkAdd(data.fonts ?? []);
   });
 }
 

@@ -1,13 +1,13 @@
 <!-- The doors open and the books are shown larger. -->
 <script lang="ts">
   import { moveBook } from '../data/books';
-  import { deleteVidriera, renameContainer } from '../data/containers';
+  import { deleteVidriera } from '../data/containers';
   import { moveItem, setVidrieraWidth } from '../data/moves';
   import type { Book, LibraryData } from '../data/types';
   import { t } from '../i18n';
   import { CASE_WIDTH } from '../layout/sizes';
   import { bookcaseStyle } from '../theme/materials';
-  import { askName, close, confirmAction, notify, open, ui } from '../ui.svelte';
+  import { close, confirmAction, notify, open, ui } from '../ui.svelte';
   import BookSpine from './BookSpine.svelte';
   import Modal from './Modal.svelte';
 
@@ -33,11 +33,6 @@
     if (await setVidrieraWidth(id, Number(input.value))) return;
     notify('noRoom');
     input.value = String(vidriera?.width);
-  }
-
-  async function rename() {
-    const name = await askName($t('rename'), vidriera?.name);
-    if (name) await renameContainer('vidriera', id, name);
   }
 
   async function remove() {
@@ -92,7 +87,7 @@
         >{$t('searchOnline')}</button>
         {#if ui.editing}
           <button onclick={() => open({ type: 'move', kind: 'vidriera', id })}>{$t('move')}</button>
-          <button onclick={rename}>{$t('rename')}</button>
+          <button onclick={() => open({ type: 'nameStyle', kind: 'vidriera', id })}>{$t('nameAndStyle')}</button>
           <button onclick={remove}>{$t('delete')}</button>
         {/if}
       </div>

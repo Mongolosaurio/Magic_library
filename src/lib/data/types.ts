@@ -2,6 +2,7 @@
 export const DEFAULT_BOOKCASE_ID = 'default-bookcase';
 export const DEFAULT_ROW_ID = 'default-row';
 
+import type { CustomFont } from '../fonts/fonts';
 import type { PixelArt } from '../paint/art';
 
 export const SPINE_PATTERNS = ['plain', 'bands', 'runes', 'gems'] as const;
@@ -36,21 +37,28 @@ export interface BookcaseLook {
 export const SPINE_HEIGHT = { min: 90, max: 140 } as const;
 export const SPINE_WIDTH = { min: 24, max: 48 } as const;
 
-export interface Bookcase extends BookcaseLook {
+/** How the name of a bookcase, row or vidriera is written. */
+export interface NameStyle {
+  /** See `lib/fonts`. Left out for the normal font. */
+  nameFont?: string;
+  nameColor?: string;
+}
+
+export interface Bookcase extends BookcaseLook, NameStyle {
   id: string;
   /** Empty for the default bookcase until you rename it (the screen shows a translated name). */
   name: string;
   position: number;
 }
 
-export interface Row {
+export interface Row extends NameStyle {
   id: string;
   bookcaseId: string;
   name: string;
   position: number;
 }
 
-export interface Vidriera {
+export interface Vidriera extends NameStyle {
   id: string;
   rowId: string;
   name: string;
@@ -82,6 +90,10 @@ export interface BookDetails {
   /** Left out for a straight one. */
   shape?: Shape;
   emblem?: Emblem;
+  /** The title on the spine and the drawn cover. */
+  titleFont?: string;
+  titleSize?: number;
+  titleColor?: string;
   /** Painted by hand; replaces the colors and pattern on the shelf. */
   spineArt?: PixelArt;
   /** Only used with painted spines. */
@@ -116,4 +128,6 @@ export interface LibraryData {
   books: Book[];
   /** Painted pattern repeated over the background wall. */
   wall?: PixelArt;
+  /** Fonts you uploaded. */
+  fonts?: CustomFont[];
 }

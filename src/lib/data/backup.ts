@@ -1,4 +1,5 @@
 // Export and import the whole library as one JSON text.
+import { isFontFile, isFontId, MAX_FONT_BYTES, TITLE_SIZE, type CustomFont } from '../fonts/fonts';
 import type { PixelArt } from '../paint/art';
 import { upgradeLibrary, type OldBook, type OldLibraryData } from '../layout/migrate';
 import { insideSpans, rowSpans } from '../layout/move';
@@ -42,6 +43,11 @@ async function toDataUrl(blob: Blob): Promise<string> {
 
 export async function exportLibrary(): Promise<string> {
   const data = await readLibrary();
+  const fonts =
+    data.fonts &&
+    (await Promise.all(
+      data.fonts.map(async (font) => ({ ...font, data: await toDataUrl(font.data) })),
+    ));
   const books = await Promise.all(
     data.books.map(async ({ cover, ...book }) =>
       cover ? { ...book, cover: await toDataUrl(cover) } : book,
@@ -53,6 +59,7 @@ export async function exportLibrary(): Promise<string> {
     exportedAt: new Date().toISOString(),
     ...data,
     books,
+    ...(fonts && { fonts }),
   });
 }
 
@@ -134,6 +141,42 @@ function flag(value: unknown): boolean {
   return typeof value === 'boolean' ? value : fail('not yes or no');
 }
 
+function fontId(value: unknown): string {
+  const result = text(value);
+  return isFontId(result) ? result : fail('unknown font');
+}
+
+function fontData(value: unknown): Blob {
+  const match = /^data:[a-z0-9.+\/-]*;base64,([a-z0-9+/]*={0,2})$/i.exec(text(value));
+  if (!match) fail('not a font');
+  try {
+    const bytes = Uint8Array.from(atob(match[1]), (char) => char.charCodeAt(0));
+    if (bytes.length > MAX_FONT_BYTES) fail('font too big');
+    return new Blob([bytes], { type: 'font/ttf' });
+  } catch {
+    fail('damaged font');
+  }
+}
+
+async function fontList(value: unknown): Promise<CustomFont[]> {
+  const fonts = list(value).map((raw) => ({
+    // The id becomes part of a CSS name, so only letters and digits.
+    id: /^[0-9a-f]{1,64}$/.test(text(raw.id)) ? text(raw.id) : fail('bad font id'),
+    name: text(raw.name),
+    data: fontData(raw.data),
+  }));
+  byId(fonts);
+  for (const font of fonts) if (!(await isFontFile(font.data))) fail('not a font');
+  return fonts;
+}
+
+function nameStyle(raw: Fields) {
+  return present({
+    nameFont: optional(raw.nameFont, fontId),
+    nameColor: optional(raw.nameColor, color),
+  });
+}
+
 function optional<T>(value: unknown, read: (value: unknown) => T): T | undefined {
   return value === undefined ? undefined : read(value);
 }
@@ -166,6 +209,9 @@ function book(raw: Fields): Omit<Book, 'x'> {
     kind: optional(raw.kind, (value) => oneOf(BOOK_KINDS, value)),
     shape: optional(raw.shape, (value) => oneOf(SHAPES, value)),
     emblem: optional(raw.emblem, (value) => oneOf(EMBLEMS, value)),
+    titleFont: optional(raw.titleFont, fontId),
+    titleSize: optional(raw.titleSize, (value) => number(value, TITLE_SIZE.min, TITLE_SIZE.max)),
+    titleColor: optional(raw.titleColor, color),
   };
   return Object.assign(result, present(extras));
 }
@@ -191,7 +237,7 @@ function checkShelf(spans: Span[], capacity: number): void {
   }
 }
 
-export function parseBackup(json: string): LibraryData {
+export async function parseBackup(json: string): Promise<LibraryData> {
   let parsed: unknown;
   try {
     parsed = JSON.parse(json);
@@ -207,6 +253,7 @@ export function parseBackup(json: string): LibraryData {
       id: id(raw.id),
       name: text(raw.name),
       position: number(raw.position),
+      ...nameStyle(raw),
       ...present({
         material: optional(raw.material, (value) => oneOf(MATERIALS, value)),
         plate: optional(raw.plate, (value) => oneOf(PLATES, value)),
@@ -220,8 +267,15 @@ export function parseBackup(json: string): LibraryData {
     bookcaseId: id(raw.bookcaseId),
     name: text(raw.name),
     position: number(raw.position),
+    ...nameStyle(raw),
   }));
-  const vidriera = (raw: Fields) => ({ id: id(raw.id), rowId: id(raw.rowId), name: text(raw.name) });
+  const vidriera = (raw: Fields) => ({
+    id: id(raw.id),
+    rowId: id(raw.rowId),
+    name: text(raw.name),
+    ...nameStyle(raw),
+  });
+  const fonts = file.fonts === undefined ? [] : await fontList(file.fonts);
   const rawVidrieras = list(file.vidrieras);
   const rawBooks = list(file.books);
 
@@ -240,6 +294,7 @@ export function parseBackup(json: string): LibraryData {
   const wall = optional(file.wall, art);
   const data: LibraryData = {
     ...(wall && { wall }),
+    ...(fonts.length && { fonts }),
     bookcases,
     rows,
     vidrieras: rawVidrieras.map((raw) => ({
@@ -276,5 +331,5 @@ function checkPlaces(data: LibraryData | OldLibraryData): void {
 
 /** Replaces the library. If the file is invalid, nothing changes. */
 export async function importLibrary(json: string): Promise<void> {
-  await replaceLibrary(parseBackup(json));
+  await replaceLibrary(await parseBackup(json));
 }

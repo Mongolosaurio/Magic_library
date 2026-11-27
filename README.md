@@ -35,6 +35,8 @@ saved with your library and included in backups.
 ## Looks
 - **Settings:** language, theme, lighting, floating sparks, candles, background wall.
 - **Appearance** (each bookcase): material, name plate, display case frame, painted wood.
+- **Lettering:** font, size and color of each title; font and color of bookcase, row and
+  display case names ("Name and style"). Upload your own fonts, up to 2 MB each.
 - **Each book:** type (book, worn-out book, paper or bamboo scroll), shape, emblem, colors,
   size and pattern of the spine, magic glow or sparkles, paintings.
 
@@ -67,6 +69,7 @@ different books.
 | `src/lib/layout/` | Calculating where things stand (no screen, no database) |
 | `src/lib/drag/` | Dragging books and display cases |
 | `src/lib/paint/` | Pixel drawings and the paint tools |
+| `src/lib/fonts/` | The included fonts and uploaded ones |
 | `src/lib/search/` | Open Library search |
 | `src/lib/i18n/` | Texts in English (`en.ts`) and Spanish (`es.ts`) |
 | `src/lib/theme/` | Themes, colors and pixel art |
