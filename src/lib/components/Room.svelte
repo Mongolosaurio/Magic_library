@@ -6,10 +6,9 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import { BOOKCASE_FRAME, widestRow } from '../layout/sizes';
-  import { artUrl, toArt } from '../paint/art';
+  import { artUrl, toArt, type Grid } from '../paint/art';
   import { ambience } from '../theme/ambience';
   import { furniture } from '../theme/furniture';
-  import { sprite } from '../theme/pixel';
   import type { Piece } from '../theme/room/piece';
   import { pieces } from '../theme/room/pieces';
   import { theme } from '../theme/themes';
@@ -24,12 +23,13 @@
   const set = $derived(furniture[$theme]);
   // A copy, because the settings change the same object: screens would not notice.
   const shown = $derived({ ...$ambience.room });
-  const detailed = $derived(pieces[$theme]);
-  const seat = $derived(detailed?.seat());
-  const table = $derived(detailed?.table());
+  const own = $derived(pieces[$theme]);
+  const seat = $derived(own.seat());
+  const table = $derived(own.table());
+  const lamp = $derived(own.lamp());
 
-  /** Size and picture of a detailed drawing, two screen pixels per drawn pixel. */
-  const picture = ({ grid }: Piece) =>
+  /** Size and picture of a drawing, two screen pixels per drawn pixel. */
+  const picture = (grid: Grid) =>
     `background-image: ${artUrl(toArt(grid))}; width: ${grid.width * 2}px; height: ${grid.height * 2}px`;
 
   /** Where a candle stands on a piece. */
@@ -39,12 +39,6 @@
   const sides = $derived(
     shown.chair || shown.ladder || shown.table || shown.lamps || $ambience.candles,
   );
-
-  /** A drawing 24 pixels wide fills its place; narrower ones keep that scale. */
-  function drawing({ art, colors }: { art: string[]; colors: Record<string, string> }): string {
-    const width = art[0].length;
-    return `background-image: ${sprite(art, colors)}; width: ${(width / 24) * 100}%; aspect-ratio: ${width} / ${art.length}`;
-  }
 </script>
 
 <svelte:window bind:innerHeight={screenHeight} />
@@ -54,13 +48,10 @@
     <!-- Beside the bookcase: lamps, and the ladder reaching down to the floor. -->
     <div class="side left" aria-hidden="true">
       {#if shown.lamps}
-        <div class="hanging"><div class="piece lamp" style={drawing(set.lamp)}></div></div>
+        <div class="hanging"><div class="piece" style={picture(lamp)}></div></div>
       {/if}
-      {#if shown.ladder && detailed}
-        <Ladder colors={detailed.ladder} />
-      {:else if shown.ladder}
-        <!-- One step of the ladder, repeated. -->
-        <div class="ladder" style:background-image={sprite(set.ladder.art, set.ladder.colors)}></div>
+      {#if shown.ladder}
+        <Ladder colors={own.ladder} />
       {/if}
     </div>
   {/if}
@@ -70,7 +61,7 @@
   {#if sides}
     <div class="side right" aria-hidden="true">
       {#if shown.lamps}
-        <div class="hanging"><div class="piece lamp" style={drawing(set.lamp)}></div></div>
+        <div class="hanging"><div class="piece" style={picture(lamp)}></div></div>
       {/if}
     </div>
   {/if}
@@ -90,11 +81,7 @@
     <div class="front left" aria-hidden="true">
       {#if shown.chair}
         <div class="standing seat">
-          {#if seat}
-            <div class="piece" style={picture(seat)}></div>
-          {:else}
-            <div class="piece" style={drawing(set.chair)}></div>
-          {/if}
+          <div class="piece" style={picture(seat.grid)}></div>
         </div>
       {/if}
       {#if $ambience.candles}
@@ -104,14 +91,9 @@
     <div class="front right" aria-hidden="true">
       {#if shown.table}
         <div class="standing table">
-          {#if table}
-            <div class="piece" style={picture(table)}></div>
-            {#if $ambience.candles}
-              <span class="placed" style={candleOn(table)}><Candle small /></span>
-            {/if}
-          {:else}
-            {#if $ambience.candles}<span class="on-table"><Candle small /></span>{/if}
-            <div class="piece" style={drawing(set.table)}></div>
+          <div class="piece" style={picture(table.grid)}></div>
+          {#if $ambience.candles}
+            <span class="placed" style={candleOn(table)}><Candle small /></span>
           {/if}
         </div>
       {:else if $ambience.candles}
@@ -194,36 +176,20 @@
 
   .piece {
     flex: none;
-    width: 100%;
     margin: 0 auto;
     background-size: 100% 100%;
     image-rendering: pixelated;
   }
 
-  /* A chain holding each lamp, which sways a little. */
+  /* Lamps sway a little on their chains. */
   .hanging {
-    width: 100%;
     margin-bottom: 12px;
-    padding-top: 36px;
-    background: repeating-linear-gradient(#8a7a5a 0 4px, #2a2218 4px 8px) top center / 4px 36px no-repeat;
     filter: drop-shadow(0 0 18px color-mix(in srgb, var(--spark) 70%, transparent));
     transform-origin: top center;
     animation: sway 6s ease-in-out infinite;
   }
 
   .right .hanging { animation-delay: -3s; }
-
-  /* From under the lamp down to the floor, a little behind the seat. */
-  .ladder {
-    flex: 1;
-    width: 54%;
-    min-height: 120px;
-    margin-bottom: -40px;
-    background-position: bottom center;
-    background-repeat: repeat-y;
-    background-size: 100% auto;
-    image-rendering: pixelated;
-  }
 
   .standing {
     position: relative;
@@ -245,13 +211,6 @@
     height: 18px;
     background: radial-gradient(closest-side, rgb(0 0 0 / 65%), transparent);
     content: '';
-  }
-
-  .on-table {
-    display: flex;
-    justify-content: flex-end;
-    margin-bottom: -4px;
-    padding-right: 10px;
   }
 
   .floor-candle {
