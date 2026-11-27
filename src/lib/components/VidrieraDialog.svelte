@@ -5,10 +5,13 @@
   import { moveItem, setVidrieraWidth } from '../data/moves';
   import type { Book, LibraryData } from '../data/types';
   import { t } from '../i18n';
-  import { CASE_WIDTH } from '../layout/sizes';
+  import { CASE_FRAME, CASE_HEIGHT, CASE_WIDTH } from '../layout/sizes';
+  import { CASE_BASE, casePaint, topSize } from '../theme/case';
   import { bookcaseStyle } from '../theme/materials';
+  import { theme, themes } from '../theme/themes';
   import { close, confirmAction, notify, open, ui } from '../ui.svelte';
   import BookSpine from './BookSpine.svelte';
+  import CaseArt from './CaseArt.svelte';
   import Modal from './Modal.svelte';
 
   let { data, id }: { data: LibraryData; id: string } = $props();
@@ -23,6 +26,9 @@
   /** How long the doors take to move, in milliseconds. */
   const DOORS_MS = 450;
   let closing = $state(false);
+  /** Size of the cabinet on screen, to draw it at 2 screen pixels per pixel. */
+  let wide = $state(0);
+  let tall = $state(0);
 
   /** The doors close before the window does. */
   function shut() {
@@ -61,31 +67,45 @@
 {#if vidriera}
   <Modal title={vidriera.name} onclose={shut}>
     <div class="stack">
-      <div class="cabinet" class:closing style={bookcaseStyle(bookcase)} style:--doors="{DOORS_MS}ms">
-        <div class="books">
-          {#each books as book (book.id)}
-            <div class="slot">
-              <button
-                class="book"
-                style:width="{book.spineWidth * 1.4}px"
-                style:height="{book.spineHeight * 1.4}px"
-                aria-label={book.title}
-                onclick={() => open({ type: 'bookDetail', bookId: book.id })}
-              >
-                <span class="larger"><BookSpine {book} /></span>
-              </button>
-              {#if ui.editing}
-                <button class="out" onclick={() => takeOut(book)} aria-label="{$t('takeOut')}: {book.title}">
-                  {$t('takeOut')}
+      <!-- The cabinet of the shelf, drawn around the enlarged books. -->
+      <div
+        class="cabinet"
+        style={bookcaseStyle(bookcase)}
+        style:--doors="{DOORS_MS}ms"
+        style:padding="{topSize(vidriera.top) * 2}px {CASE_FRAME * 2}px {CASE_BASE * 2}px"
+        bind:clientWidth={wide}
+        bind:clientHeight={tall}
+      >
+        <CaseArt
+          width={Math.max(CASE_WIDTH.min, Math.ceil(wide / 2))}
+          height={Math.max(CASE_HEIGHT, Math.ceil(tall / 2))}
+          top={vidriera.top}
+          paint={casePaint(vidriera, bookcase, themes[$theme])}
+          doors={closing ? 'closing' : 'opening'}
+        >
+          <div class="books">
+            {#each books as book (book.id)}
+              <div class="slot">
+                <button
+                  class="book"
+                  style:width="{book.spineWidth * 1.4}px"
+                  style:height="{book.spineHeight * 1.4}px"
+                  aria-label={book.title}
+                  onclick={() => open({ type: 'bookDetail', bookId: book.id })}
+                >
+                  <span class="larger"><BookSpine {book} /></span>
                 </button>
-              {/if}
-            </div>
-          {:else}
-            <p class="muted">{$t('emptyVidriera')}</p>
-          {/each}
-        </div>
-        <div class="door left" aria-hidden="true"></div>
-        <div class="door right" aria-hidden="true"></div>
+                {#if ui.editing}
+                  <button class="out" onclick={() => takeOut(book)} aria-label="{$t('takeOut')}: {book.title}">
+                    {$t('takeOut')}
+                  </button>
+                {/if}
+              </div>
+            {:else}
+              <p class="muted">{$t('emptyVidriera')}</p>
+            {/each}
+          </div>
+        </CaseArt>
       </div>
       {#if ui.editing}
         <label>
@@ -114,20 +134,20 @@
 <style>
   .cabinet {
     position: relative;
-    border: 6px solid var(--frame, var(--wood-light));
-    background: var(--back);
-    perspective: 700px;
+    flex: none;
     overflow: hidden;
   }
 
+  /* In front of the back of the cabinet, standing on its floor. */
   .books {
+    position: relative;
     display: flex;
     flex-wrap: wrap;
     align-items: flex-end;
     justify-content: center;
     gap: 10px;
-    min-height: 220px;
-    padding: 16px;
+    min-height: 264px;
+    padding: 16px 12px 4px;
   }
 
   .slot {
@@ -156,50 +176,5 @@
     min-height: 28px;
     padding: 2px 6px;
     font-size: 0.75rem;
-  }
-
-  /* Two glass doors. They are hidden once open, so the books can be clicked. */
-  .door {
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    z-index: 1;
-    width: 50%;
-    visibility: hidden;
-    border: 4px solid var(--frame, var(--wood-light));
-    background:
-      linear-gradient(115deg, transparent 30%, rgb(255 255 255 / 30%) 30% 42%, transparent 42%),
-      color-mix(in srgb, var(--glass) 30%, transparent);
-    pointer-events: none;
-    animation: open-door var(--doors) ease-in-out 0.1s backwards;
-  }
-
-  /* A golden knob next to the middle. */
-  .door::after {
-    position: absolute;
-    top: 50%;
-    width: 8px;
-    height: 8px;
-    background: #f4c95d;
-    box-shadow: 0 0 0 2px #7a5815;
-    content: '';
-  }
-
-  .left { left: 0; transform-origin: left; --angle: -105deg; }
-  .right { right: 0; transform-origin: right; --angle: 105deg; }
-  .left::after { right: 6px; }
-  .right::after { left: 6px; }
-
-  .closing .door { animation: close-door var(--doors) ease-in-out forwards; }
-
-  @keyframes open-door {
-    from { visibility: visible; transform: rotateY(0deg); }
-    99% { visibility: visible; }
-    to { visibility: hidden; transform: rotateY(var(--angle)); }
-  }
-
-  @keyframes close-door {
-    from { visibility: visible; transform: rotateY(var(--angle)); }
-    to { visibility: visible; transform: rotateY(0deg); }
   }
 </style>
