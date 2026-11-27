@@ -6,7 +6,7 @@
   import { TILE_ART } from '../paint/art';
   import { casePaint } from '../theme/case';
   import { bookcaseStyle, plainTexture } from '../theme/materials';
-  import { theme, themes } from '../theme/themes';
+  import { activeTheme, themeIds, themes } from '../theme/themes';
   import { close } from '../ui.svelte';
   import CaseArt from './CaseArt.svelte';
   import Modal from './Modal.svelte';
@@ -17,9 +17,10 @@
   const bookcase = $derived(data.bookcases.find((item) => item.id === id));
   let painting = $state(false);
 
-  function choose(key: 'material' | 'plate' | 'frame', event: Event) {
+  function choose(key: 'style' | 'material' | 'plate' | 'frame', event: Event) {
     const { value } = event.currentTarget as HTMLSelectElement;
-    void setLook(id, { [key]: value } as BookcaseLook);
+    // An empty value means "as in Settings": nothing is saved.
+    void setLook(id, { [key]: value || undefined } as BookcaseLook);
   }
 </script>
 
@@ -29,9 +30,18 @@
       <div class="sample" style={bookcaseStyle(bookcase)} aria-hidden="true">
         <span class="plate-{bookcase.plate ?? 'plain'}">{bookcase.name || $t('defaultBookcase')}</span>
         <div class="case">
-          <CaseArt width={40} height={48} paint={casePaint({}, bookcase, themes[$theme])} />
+          <CaseArt width={40} height={48} paint={casePaint({}, bookcase, themes[$activeTheme])} />
         </div>
       </div>
+      <label>
+        {$t('style')}
+        <select value={bookcase.style ?? ''} onchange={(event) => choose('style', event)}>
+          <option value="">{$t('style_settings')}</option>
+          {#each themeIds as option}
+            <option value={option}>{$t(`theme_${option}`)}</option>
+          {/each}
+        </select>
+      </label>
       <label>
         {$t('material')}
         <select value={bookcase.material ?? 'theme'} onchange={(event) => choose('material', event)}>
@@ -71,7 +81,7 @@
       art={bookcase.woodArt}
       {...TILE_ART}
       tile
-      starter={() => plainTexture(bookcase, themes[$theme])}
+      starter={() => plainTexture(bookcase, themes[$activeTheme])}
       onsave={(art) => setLook(id, { woodArt: art })}
       onclose={() => (painting = false)}
     />

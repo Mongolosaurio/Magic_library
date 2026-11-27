@@ -4,6 +4,7 @@ export const DEFAULT_ROW_ID = 'default-row';
 
 import type { CustomFont } from '../fonts/fonts';
 import type { PixelArt } from '../paint/art';
+import type { ThemeId } from '../theme/definitions';
 
 export const SPINE_PATTERNS = ['plain', 'bands', 'runes', 'gems'] as const;
 export type SpinePattern = (typeof SPINE_PATTERNS)[number];
@@ -26,6 +27,8 @@ export const PLATES = ['plain', 'gold', 'parchment'] as const;
 export const FRAMES = ['wood', 'gold', 'iron'] as const;
 
 export interface BookcaseLook {
+  /** Theme of the whole room while this bookcase is open. Left out to follow Settings. */
+  style?: ThemeId;
   material?: (typeof MATERIALS)[number];
   plate?: (typeof PLATES)[number];
   /** Frame of its vidrieras. */

@@ -7,7 +7,7 @@
   import { CASE_FRAME, insideWidth } from '../layout/sizes';
   import { CASE_BASE, caseHeight, casePaint, topSize } from '../theme/case';
   import { bookcaseStyle } from '../theme/materials';
-  import { theme, themes } from '../theme/themes';
+  import { activeTheme, themes } from '../theme/themes';
   import CaseArt from './CaseArt.svelte';
   import ShelfBook from './ShelfBook.svelte';
 
@@ -35,7 +35,7 @@
     const row = data.rows.find((item) => item.id === vidriera.rowId);
     return data.bookcases.find((item) => item.id === row?.bookcaseId);
   });
-  const paint = $derived(casePaint(vidriera, bookcase, themes[$theme]));
+  const paint = $derived(casePaint(vidriera, bookcase, themes[$activeTheme]));
   const height = $derived(caseHeight(vidriera.top));
 </script>
 

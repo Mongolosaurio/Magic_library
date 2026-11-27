@@ -78,6 +78,7 @@
         {/each}
       </select>
     </label>
+    <p class="muted">{$t('themeHint')}</p>
 
     <h3>{$t('ambience')}</h3>
     <label>

@@ -1,7 +1,7 @@
 <!-- Light and floating particles. Purely decorative. -->
 <script lang="ts">
   import { ambience, PARTICLES } from '../theme/ambience';
-  import { theme, themes } from '../theme/themes';
+  import { activeTheme, themes } from '../theme/themes';
 
   // Fixed positions spread over the screen.
   const sparks = Array.from({ length: PARTICLES.many }, (_, i) => ({
@@ -13,14 +13,14 @@
 </script>
 
 <!-- A veil in the new color that fades away when the theme changes. -->
-{#key $theme}
+{#key $activeTheme}
   <div class="veil" aria-hidden="true"></div>
 {/key}
 <div class="light {$ambience.light}" aria-hidden="true"></div>
 <div class="decor" aria-hidden="true">
   {#each sparks.slice(0, PARTICLES[$ambience.particles]) as spark}
     <span
-      class="spark {themes[$theme].particle}"
+      class="spark {themes[$activeTheme].particle}"
       style="left: {spark.left}%; top: {spark.top}%; animation-delay: {spark.delay}s; animation-duration: {spark.duration}s"
     ></span>
   {/each}

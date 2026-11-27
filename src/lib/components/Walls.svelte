@@ -8,7 +8,7 @@
   import { ambience } from '../theme/ambience';
   import { sideWidth } from '../theme/room/projection';
   import { drawSideWall } from '../theme/room/sidewall';
-  import { theme, themes } from '../theme/themes';
+  import { activeTheme, themes } from '../theme/themes';
 
   /** The wall painted by the user, if any. */
   let { wall }: { wall: PixelArt | undefined } = $props();
@@ -24,7 +24,7 @@
 
   $effect(() => {
     if (!shown || !left || !right) return;
-    const { colors, wallpaper } = themes[$theme];
+    const { colors, wallpaper } = themes[$activeTheme];
     const scene = {
       width: wide / 2,
       height: tall / 2,

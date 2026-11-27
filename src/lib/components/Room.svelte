@@ -11,7 +11,7 @@
   import { furniture } from '../theme/furniture';
   import type { Piece } from '../theme/room/piece';
   import { pieces } from '../theme/room/pieces';
-  import { theme } from '../theme/themes';
+  import { activeTheme } from '../theme/themes';
   import Candle from './Candle.svelte';
   import Floor from './Floor.svelte';
   import Ladder from './Ladder.svelte';
@@ -20,10 +20,10 @@
 
   let screenHeight = $state(900);
 
-  const set = $derived(furniture[$theme]);
+  const set = $derived(furniture[$activeTheme]);
   // A copy, because the settings change the same object: screens would not notice.
   const shown = $derived({ ...$ambience.room });
-  const own = $derived(pieces[$theme]);
+  const own = $derived(pieces[$activeTheme]);
   const seat = $derived(own.seat());
   const table = $derived(own.table());
   const lamp = $derived(own.lamp());

@@ -304,6 +304,19 @@ describe('looks', () => {
     expect(data.bookcases[0].material).toBe('oak');
     expect(data).not.toHaveProperty('wall');
   });
+
+  it('keep the style of each bookcase, in backups too', async () => {
+    const other = await containers.createBookcase('Other');
+    await setLook(other, { style: 'divine' });
+    const file = await exportLibrary();
+    await setLook(other, { style: undefined });
+    expect((await readLibrary()).bookcases[1]).not.toHaveProperty('style');
+    await importLibrary(file);
+    const styles = (await readLibrary()).bookcases.map((bookcase) => bookcase.style);
+    expect(styles).toEqual([undefined, 'divine']);
+    const wrong = file.replace('"divine"', '"disco"');
+    await expect(importLibrary(wrong)).rejects.toThrow(InvalidBackupError);
+  });
 });
 
 describe('display case styles', () => {

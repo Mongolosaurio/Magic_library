@@ -10,7 +10,7 @@
   import { CASE_FRAME, CASE_HEIGHT, CASE_WIDTH } from '../layout/sizes';
   import { CASE_BASE, casePaint, topSize } from '../theme/case';
   import { bookcaseStyle } from '../theme/materials';
-  import { theme, themes } from '../theme/themes';
+  import { activeTheme, themes } from '../theme/themes';
   import { close, confirmAction, notify, open, ui } from '../ui.svelte';
   import BookSpine from './BookSpine.svelte';
   import CaseArt from './CaseArt.svelte';
@@ -87,7 +87,7 @@
           width={Math.max(CASE_WIDTH.min, Math.ceil(wide / 2))}
           height={Math.max(CASE_HEIGHT, Math.ceil(tall / 2))}
           top={vidriera.top}
-          paint={casePaint(vidriera, bookcase, themes[$theme])}
+          paint={casePaint(vidriera, bookcase, themes[$activeTheme])}
           doors={closing ? 'closing' : 'opening'}
         >
           <div class="books">

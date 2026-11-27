@@ -5,6 +5,7 @@
   import { DEFAULT_BOOKCASE_ID, type Bookcase as BookcaseData, type LibraryData } from '../data/types';
   import { FLIP_MS, TOUCH_DELAY_MS } from '../dnd';
   import { t } from '../i18n';
+  import { ownStyle } from '../theme/themes';
   import { askName, showBookcase, ui } from '../ui.svelte';
   import Bookcase from './Bookcase.svelte';
   import DragGhost from './DragGhost.svelte';
@@ -21,6 +22,9 @@
       data.bookcases.find((item) => item.id === DEFAULT_BOOKCASE_ID) ??
       data.bookcases[0],
   );
+
+  // The whole room takes the style of the open bookcase.
+  $effect(() => ownStyle.set(current?.style));
 
   function consider(event: CustomEvent<DndEvent<Tab>>) {
     tabs = event.detail.items;

@@ -5,6 +5,7 @@ import { upgradeLibrary, type OldBook, type OldLibraryData } from '../layout/mig
 import { insideSpans, rowSpans } from '../layout/move';
 import { CASE_WIDTH, insideWidth, ROW_WIDTH } from '../layout/sizes';
 import { GAP, type Span } from '../layout/placement';
+import { themeIds } from '../theme/definitions';
 import { newId } from './db';
 import { readLibrary, replaceLibrary } from './library';
 import {
@@ -258,6 +259,7 @@ export async function parseBackup(json: string): Promise<LibraryData> {
       position: number(raw.position),
       ...nameStyle(raw),
       ...present({
+        style: optional(raw.style, (value) => oneOf(themeIds, value)),
         material: optional(raw.material, (value) => oneOf(MATERIALS, value)),
         plate: optional(raw.plate, (value) => oneOf(PLATES, value)),
         frame: optional(raw.frame, (value) => oneOf(FRAMES, value)),

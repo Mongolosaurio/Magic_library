@@ -16,16 +16,16 @@
   import { syncFonts } from './lib/fonts/load';
   import { t } from './lib/i18n';
   import { artUrl } from './lib/paint/art';
-  import './lib/theme/themes';
+  import { ownStyle } from './lib/theme/themes';
   import { open, ui } from './lib/ui.svelte';
 
   $effect(() => {
     if ($library.data) void syncFonts($library.data.fonts ?? []);
   });
 
-  // A painted wall covers the wallpaper of the theme.
+  // A painted wall covers the wallpaper, but not that of a bookcase with its own style.
+  const wall = $derived($ownStyle ? undefined : $library.data?.wall);
   $effect(() => {
-    const wall = $library.data?.wall;
     document.body.style.backgroundImage = wall ? artUrl(wall) : '';
   });
 </script>
@@ -90,7 +90,7 @@
 
 <!-- After the library, so that they cover the corners of its floor. -->
 {#if $library.data}
-  <Walls wall={$library.data.wall} />
+  <Walls {wall} />
 {/if}
 <Decor />
 
