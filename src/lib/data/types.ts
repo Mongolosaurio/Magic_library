@@ -58,7 +58,21 @@ export interface Row extends NameStyle {
   position: number;
 }
 
-export interface Vidriera extends NameStyle {
+/** Choices for one display case. */
+export const CASE_FRAMES = ['wood', 'gold', 'iron', 'jade'] as const;
+export const CASE_TOPS = ['cornice', 'arch', 'pointed'] as const;
+export const CASE_GLASSES = ['clear', 'blue', 'green', 'amber'] as const;
+
+export interface CaseStyle {
+  /** Left out to follow the frame chosen for the bookcase. */
+  frame?: (typeof CASE_FRAMES)[number];
+  /** Left out for the square cornice. */
+  top?: (typeof CASE_TOPS)[number];
+  /** Left out for clear glass. */
+  glass?: (typeof CASE_GLASSES)[number];
+}
+
+export interface Vidriera extends NameStyle, CaseStyle {
   id: string;
   rowId: string;
   name: string;

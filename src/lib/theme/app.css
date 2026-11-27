@@ -71,6 +71,23 @@ label { display: grid; gap: 4px; color: var(--muted); }
 .stack { display: grid; gap: 12px; }
 .muted { margin: 0; color: var(--muted); }
 
+/* Name plates of rows and display cases: a dark plaque with a metal rim and a
+   rivet at each end. */
+.name-plate {
+  --rim: 2px;
+  --rivet: 4px;
+  --rivet-gap: 7px;
+  background:
+    linear-gradient(var(--accent) 0 0) var(--rivet-gap) 50% / var(--rivet) var(--rivet) no-repeat,
+    linear-gradient(var(--accent) 0 0) calc(100% - var(--rivet-gap)) 50% / var(--rivet) var(--rivet) no-repeat,
+    var(--back);
+  box-shadow:
+    0 0 0 var(--rim) color-mix(in srgb, var(--accent) 70%, black),
+    0 0 0 calc(var(--rim) * 2) rgb(0 0 0 / 55%);
+  color: var(--accent);
+  text-align: center;
+}
+
 /* Name plates of bookcases. */
 .plate-gold, .plate-parchment {
   padding: 2px 14px;

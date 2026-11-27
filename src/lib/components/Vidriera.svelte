@@ -4,7 +4,11 @@
   import { dragging, heldHeight, preview } from '../drag/drag.svelte';
   import { fontFamily } from '../fonts/fonts';
   import { t } from '../i18n';
-  import { CASE_FRAME, CASE_HEIGHT, insideWidth } from '../layout/sizes';
+  import { CASE_FRAME, insideWidth } from '../layout/sizes';
+  import { CASE_BASE, caseHeight, casePaint, topSize } from '../theme/case';
+  import { bookcaseStyle } from '../theme/materials';
+  import { theme, themes } from '../theme/themes';
+  import CaseArt from './CaseArt.svelte';
   import ShelfBook from './ShelfBook.svelte';
 
   let { data, vidriera }: { data: LibraryData; vidriera: Vidriera } = $props();
@@ -26,41 +30,52 @@
     // The dragged book stays (invisible) where it was.
     ...data.books.filter((book) => book.vidrieraId === vidriera.id && book.id === held),
   ]);
+
+  const bookcase = $derived.by(() => {
+    const row = data.rows.find((item) => item.id === vidriera.rowId);
+    return data.bookcases.find((item) => item.id === row?.bookcaseId);
+  });
+  const paint = $derived(casePaint(vidriera, bookcase, themes[$theme]));
+  const height = $derived(caseHeight(vidriera.top));
 </script>
 
 <div
   class="vidriera"
   class:receiving
   class:no-room={noRoom}
+  style={bookcaseStyle(bookcase)}
   style:width="{vidriera.width}px"
-  style:height="{CASE_HEIGHT}px"
+  style:height="{height}px"
 >
-  <div class="plate" style:font-family={fontFamily(vidriera.nameFont)} style:color={vidriera.nameColor}>
-    {vidriera.name}
-  </div>
-  <div class="case">
-    <div class="books" style:left="{CASE_FRAME - 5}px" style:width="{insideWidth(vidriera.width)}px">
+  <CaseArt width={vidriera.width} {height} top={vidriera.top} {paint}>
+    <div
+      class="books"
+      style:left="{CASE_FRAME}px"
+      style:width="{insideWidth(vidriera.width)}px"
+      style:top="{topSize(vidriera.top)}px"
+      style:bottom="{CASE_BASE}px"
+    >
       {#each books as book (book.id)}
         <ShelfBook {data} {book} held={book.id === held} />
       {/each}
       {#if landing}
         <div class="landing" style:left="{landing.x}px" style:width="{landing.width}px" style:height="{heldHeight()}px"></div>
       {/if}
+      {#if books.length === 0 && !landing}
+        <span class="empty">{$t('emptyVidriera')}</span>
+      {/if}
     </div>
-    {#if books.length === 0 && !landing}
-      <span class="empty">{$t('emptyVidriera')}</span>
-    {/if}
-    <div class="glass" aria-hidden="true"></div>
+  </CaseArt>
+  <div class="base" style:height="{CASE_BASE - 2}px">
+    <span class="name-plate" style:font-family={fontFamily(vidriera.nameFont)} style:color={vidriera.nameColor}>
+      {vidriera.name}
+    </span>
   </div>
 </div>
 
 <style>
   .vidriera {
-    display: flex;
-    flex-direction: column;
-    border: 5px solid var(--frame, var(--wood-light));
-    border-bottom-width: 0;
-    background: var(--frame-dark, var(--wood-dark));
+    position: relative;
     cursor: pointer;
     user-select: none;
     -webkit-user-select: none;
@@ -70,29 +85,7 @@
   .receiving { outline: 3px solid var(--accent); }
   .no-room { outline-color: #ff6b6b; }
 
-  .plate {
-    height: 18px;
-    overflow: hidden;
-    background: var(--frame, var(--wood-light));
-    color: #fff;
-    font-size: 12px;
-    text-align: center;
-    text-shadow: 1px 1px 0 #000;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-  }
-
-  .case {
-    position: relative;
-    flex: 1;
-    background: color-mix(in srgb, var(--glass) 14%, var(--back));
-  }
-
-  .books {
-    position: absolute;
-    top: 0;
-    bottom: 0;
-  }
+  .books { position: absolute; }
 
   .landing {
     position: absolute;
@@ -103,33 +96,41 @@
   }
 
   .empty {
-    z-index: 1;
     position: absolute;
     inset: 0;
     display: grid;
     place-items: center;
     font-size: 12px;
     color: #fff9;
+    text-align: center;
     pointer-events: none;
   }
 
-  /* Two glass doors with their frames and a shine; clicks pass through. */
-  .glass {
+  /* The name on its plate, in the middle of the base. */
+  .base {
     position: absolute;
-    inset: 0;
-    pointer-events: none;
-    background:
-      linear-gradient(var(--frame, var(--wood-light)), var(--frame, var(--wood-light))) center / 4px 100% no-repeat,
-      linear-gradient(115deg, transparent 20%, rgb(255 255 255 / 20%) 20% 28%, transparent 28% 60%, rgb(255 255 255 / 12%) 60% 64%, transparent 64%),
-      color-mix(in srgb, var(--glass) 10%, transparent);
-    box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--glass) 45%, transparent);
-    transition: opacity 0.2s, background-position 0.5s;
+    right: 9px;
+    bottom: 2px;
+    left: 9px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
   }
 
-  .vidriera:hover .glass {
-    background-position: center, 40px 0, 0 0;
-    opacity: 0.75;
+  .name-plate {
+    --rim: 1px;
+    --rivet: 2px;
+    --rivet-gap: 3px;
+    max-width: 100%;
+    padding: 0 9px;
+    overflow: hidden;
+    font-size: 10px;
+    line-height: 12px;
+    white-space: nowrap;
+    text-overflow: ellipsis;
   }
 
-  .receiving .glass { opacity: 0.1; }
+  .vidriera :global(.doors) { opacity: 0.9; }
+  .vidriera:hover :global(.doors) { opacity: 0.65; }
+  .vidriera.receiving :global(.doors) { opacity: 0.12; }
 </style>

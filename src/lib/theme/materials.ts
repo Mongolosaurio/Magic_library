@@ -33,6 +33,14 @@ const frames = {
   iron: { frame: '#5b606b', 'frame-dark': '#2b2e35' },
 };
 
+/** The colors of a bookcase: those of its material, or else of the theme. */
+export function lookColors<T extends Wood & { back: string }>(
+  look: BookcaseLook | undefined,
+  theme: T,
+): T {
+  return { ...theme, ...materials[look?.material as keyof typeof materials]?.colors };
+}
+
 /** The pattern a bookcase has when nothing is painted on it. */
 export function plainTexture(
   look: BookcaseLook | undefined,

@@ -108,7 +108,7 @@
     {#if ui.editing}
       <span class="grip" use:dragHandle aria-label="{$t('dragRow')}: {name}" title={$t('dragRow')}>≡</span>
     {/if}
-    <h3 style:font-family={fontFamily(row.nameFont)} style:color={row.nameColor}>{name}</h3>
+    <h3 class="name-plate" style:font-family={fontFamily(row.nameFont)} style:color={row.nameColor}>{name}</h3>
     {#if ui.editing}
       <div class="actions">
         <button onclick={addVidriera}>+ {$t('addVidriera')}</button>
@@ -159,22 +159,12 @@
       0 6px 8px rgb(0 0 0 / 55%);
   }
 
-  /* The name plate: a dark plaque with a metal rim and a rivet at each end. */
   h3 {
     grid-column: 2;
     min-width: min(180px, 100%);
     padding: 2px 22px;
     overflow-wrap: anywhere;
-    background:
-      linear-gradient(var(--accent) 0 0) 7px 50% / 4px 4px no-repeat,
-      linear-gradient(var(--accent) 0 0) calc(100% - 7px) 50% / 4px 4px no-repeat,
-      var(--back);
-    box-shadow:
-      0 0 0 2px color-mix(in srgb, var(--accent) 70%, black),
-      0 0 0 4px rgb(0 0 0 / 55%);
-    color: var(--accent);
     font-size: 1.05rem;
-    text-align: center;
   }
 
   .grip {
