@@ -4,7 +4,10 @@ import { readPref, writePref } from './prefs';
 
 export type Dialog =
   | { type: 'bookForm'; bookId?: string; place?: Place; prefill?: Partial<BookDetails>; coverMissing?: boolean }
-  | { type: 'bookDetail'; bookId: string }
+  /** `back` is the window to return to when the book is closed. */
+  | { type: 'bookDetail'; bookId: string; back?: Dialog }
+  /** The rest says where you were, to come back to the same place. */
+  | { type: 'statistics'; bookcaseId?: string; year?: number; focus?: string }
   | { type: 'vidriera'; id: string }
   | { type: 'move'; kind: ItemKind; id: string }
   | { type: 'search'; place: Place }

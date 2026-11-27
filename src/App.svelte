@@ -9,6 +9,7 @@
   import QuestionDialog from './lib/components/QuestionDialog.svelte';
   import SearchDialog from './lib/components/SearchDialog.svelte';
   import Settings from './lib/components/Settings.svelte';
+  import StatsDialog from './lib/components/StatsDialog.svelte';
   import UpdateNotice from './lib/components/UpdateNotice.svelte';
   import VidrieraDialog from './lib/components/VidrieraDialog.svelte';
   import Walls from './lib/components/Walls.svelte';
@@ -40,6 +41,7 @@
       aria-pressed={ui.editing}
       onclick={() => (ui.editing = !ui.editing)}
     >{$t(ui.editing ? 'editingOn' : 'editingOff')}</button>
+    <button onclick={() => open({ type: 'statistics' })}>{$t('statisticsButton')}</button>
     <button onclick={() => open({ type: 'settings' })}>{$t('settings')}</button>
   </div>
 </header>
@@ -68,7 +70,9 @@
       {#if ui.dialog?.type === 'bookForm'}
         <BookForm {data} {...ui.dialog} />
       {:else if ui.dialog?.type === 'bookDetail'}
-        <BookDetail {data} bookId={ui.dialog.bookId} />
+        <BookDetail {data} bookId={ui.dialog.bookId} back={ui.dialog.back} />
+      {:else if ui.dialog?.type === 'statistics'}
+        <StatsDialog {data} view={ui.dialog} />
       {:else if ui.dialog?.type === 'vidriera'}
         <VidrieraDialog {data} id={ui.dialog.id} />
       {:else if ui.dialog?.type === 'move'}

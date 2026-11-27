@@ -1,29 +1,31 @@
 <script lang="ts">
   import { deleteBook } from '../data/books';
   import type { LibraryData } from '../data/types';
+  import { formatDate } from '../dates';
   import { language, t } from '../i18n';
-  import { close, confirmAction, open, ui } from '../ui.svelte';
+  import { close, confirmAction, open, ui, type Dialog } from '../ui.svelte';
   import Cover from './Cover.svelte';
   import Modal from './Modal.svelte';
 
-  let { data, bookId }: { data: LibraryData; bookId: string } = $props();
+  /** `back` is the window to return to when this one closes, if any. */
+  let { data, bookId, back }: { data: LibraryData; bookId: string; back?: Dialog } = $props();
 
   const book = $derived(data.books.find((item) => item.id === bookId));
 
-  function formatDate(value: string, locale: string): string {
-    const date = new Date(`${value}T00:00:00`);
-    return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString(locale, { dateStyle: 'long' });
+  function leave() {
+    if (back) open(back);
+    else close();
   }
 
   async function remove() {
     if (!(await confirmAction($t('confirmDeleteBook', { name: book?.title ?? '' })))) return;
-    close();
+    leave();
     await deleteBook(bookId);
   }
 </script>
 
 {#if book}
-  <Modal title={book.title} onclose={close}>
+  <Modal title={book.title} onclose={leave}>
     <div class="stack">
       <div class="pages">
         <div class="cover"><Cover {book} /></div>

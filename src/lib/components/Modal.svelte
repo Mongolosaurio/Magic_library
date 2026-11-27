@@ -2,8 +2,12 @@
   import type { Snippet } from 'svelte';
   import { t } from '../i18n';
 
-  let { title, onclose, children }: { title: string; onclose: () => void; children: Snippet } =
-    $props();
+  let {
+    title,
+    onclose,
+    wide = false,
+    children,
+  }: { title: string; onclose: () => void; wide?: boolean; children: Snippet } = $props();
 
   function show(dialog: HTMLDialogElement) {
     dialog.showModal();
@@ -13,6 +17,7 @@
 
 <dialog
   use:show
+  class:wide
   aria-label={title}
   oncancel={(event) => {
     event.preventDefault();
@@ -37,6 +42,8 @@
     color: var(--text);
     box-shadow: 0 0 0 4px var(--wood-dark), 0 16px 40px #000;
   }
+
+  dialog.wide { width: min(900px, calc(100vw - 24px)); }
 
   dialog::backdrop {
     background: rgb(0 0 0 / 70%);
