@@ -10,6 +10,9 @@ import { readLibrary, replaceLibrary } from './library';
 import {
   DEFAULT_BOOKCASE_ID,
   BOOK_KINDS,
+  CASE_FRAMES,
+  CASE_GLASSES,
+  CASE_TOPS,
   DEFAULT_ROW_ID,
   EFFECTS,
   EMBLEMS,
@@ -274,6 +277,11 @@ export async function parseBackup(json: string): Promise<LibraryData> {
     rowId: id(raw.rowId),
     name: text(raw.name),
     ...nameStyle(raw),
+    ...present({
+      frame: optional(raw.frame, (value) => oneOf(CASE_FRAMES, value)),
+      top: optional(raw.top, (value) => oneOf(CASE_TOPS, value)),
+      glass: optional(raw.glass, (value) => oneOf(CASE_GLASSES, value)),
+    }),
   });
   const fonts = file.fonts === undefined ? [] : await fontList(file.fonts);
   const rawVidrieras = list(file.vidrieras);

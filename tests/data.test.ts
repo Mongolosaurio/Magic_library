@@ -306,6 +306,34 @@ describe('looks', () => {
   });
 });
 
+describe('display case styles', () => {
+  it('stores only the choices that are not the normal ones', async () => {
+    const { id } = await containers.createVidriera(DEFAULT_ROW_ID, 'Case');
+    await containers.setCaseStyle(id, { frame: 'jade', top: 'arch', glass: 'blue' });
+    await containers.setCaseStyle(id, { frame: undefined, top: 'cornice' });
+    const [vidriera] = (await readLibrary()).vidrieras;
+    expect(vidriera).not.toHaveProperty('frame');
+    expect(vidriera).not.toHaveProperty('top');
+    expect(vidriera.glass).toBe('blue');
+  });
+
+  it('travel in backups, which reject unknown ones', async () => {
+    const { id } = await containers.createVidriera(DEFAULT_ROW_ID, 'Case');
+    await containers.setCaseStyle(id, { frame: 'gold', top: 'pointed', glass: 'amber' });
+    const file = await exportLibrary();
+    await db.vidrieras.clear();
+    await importLibrary(file);
+    expect((await readLibrary()).vidrieras[0]).toMatchObject({
+      frame: 'gold', top: 'pointed', glass: 'amber',
+    });
+    for (const key of ['frame', 'top', 'glass']) {
+      const broken = JSON.parse(file);
+      broken.vidrieras[0][key] = 'plastic';
+      await expect(importLibrary(JSON.stringify(broken))).rejects.toThrow();
+    }
+  });
+});
+
 describe('backup', () => {
   it('restores everything, covers included', async () => {
     const { first } = await fantasy();

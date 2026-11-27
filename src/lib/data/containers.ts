@@ -3,7 +3,7 @@ import { CASE_FRAME, CASE_WIDTH } from '../layout/sizes';
 import { db, newId, transaction } from './db';
 import { moveItem, rehome } from './moves';
 import { byPosition, nextPosition } from './order';
-import { DEFAULT_BOOKCASE_ID, DEFAULT_ROW_ID, type NameStyle } from './types';
+import { DEFAULT_BOOKCASE_ID, DEFAULT_ROW_ID, type CaseStyle, type NameStyle } from './types';
 
 export type ContainerKind = 'bookcase' | 'row' | 'vidriera';
 
@@ -64,6 +64,19 @@ export function renameContainer(
       ...(nameFont && { nameFont }),
       ...(nameColor && { nameColor }),
     });
+  });
+}
+
+/** Changes how one display case looks. Normal choices are not stored. */
+export function setCaseStyle(id: string, style: CaseStyle): Promise<void> {
+  return transaction(async () => {
+    const item = await db.vidrieras.get(id);
+    if (!item) return;
+    const next = { ...item, ...style };
+    if (!next.frame) delete next.frame;
+    if (!next.top || next.top === 'cornice') delete next.top;
+    if (!next.glass || next.glass === 'clear') delete next.glass;
+    await db.vidrieras.put(next);
   });
 }
 

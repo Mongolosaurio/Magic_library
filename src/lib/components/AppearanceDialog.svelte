@@ -4,9 +4,11 @@
   import { FRAMES, MATERIALS, PLATES, type BookcaseLook, type LibraryData } from '../data/types';
   import { t } from '../i18n';
   import { TILE_ART } from '../paint/art';
+  import { casePaint } from '../theme/case';
   import { bookcaseStyle, plainTexture } from '../theme/materials';
   import { theme, themes } from '../theme/themes';
   import { close } from '../ui.svelte';
+  import CaseArt from './CaseArt.svelte';
   import Modal from './Modal.svelte';
   import PixelEditor from './PixelEditor.svelte';
 
@@ -26,7 +28,9 @@
     <div class="stack">
       <div class="sample" style={bookcaseStyle(bookcase)} aria-hidden="true">
         <span class="plate-{bookcase.plate ?? 'plain'}">{bookcase.name || $t('defaultBookcase')}</span>
-        <div class="case"></div>
+        <div class="case">
+          <CaseArt width={40} height={48} paint={casePaint({}, bookcase, themes[$theme])} />
+        </div>
       </div>
       <label>
         {$t('material')}
@@ -86,10 +90,11 @@
     box-shadow: 0 0 0 4px var(--wood-dark);
   }
 
+  /* A small display case, to show its frame. */
   .case {
-    width: 56px;
-    height: 64px;
-    border: 5px solid var(--frame, var(--wood-light));
-    background: color-mix(in srgb, var(--glass) 25%, var(--back));
+    position: relative;
+    flex: none;
+    width: 80px;
+    height: 96px;
   }
 </style>

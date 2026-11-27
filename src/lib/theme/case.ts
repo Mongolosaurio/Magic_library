@@ -3,7 +3,7 @@
 import type { BookcaseLook, CaseStyle } from '../data/types';
 import { CASE_FRAME, CASE_HEIGHT } from '../layout/sizes';
 import { blank, toGrid, type Grid } from '../paint/art';
-import { shade } from '../paint/color';
+import { mix, shade } from '../paint/color';
 import { dot, ellipse, polygon, rect, type Corner } from '../paint/shapes';
 import { lookColors, plainTexture } from './materials';
 import type { Texture, Wood } from './textures';
@@ -38,7 +38,7 @@ const METALS = {
   iron: { color: '#5b606b', trim: '#c3c8d4' },
   jade: { color: '#3f8f72', trim: '#f0cd6a' },
 };
-const TINTS = { blue: '#4aa3ff30', green: '#57d17f30', amber: '#ffb03a30' };
+const TINTS = { blue: '#4aa3ff', green: '#57d17f', amber: '#ffb03a' };
 
 /** The materials of a case: its own choices, then those of the bookcase. */
 export function casePaint(
@@ -48,14 +48,16 @@ export function casePaint(
 ): CasePaint {
   const colors = lookColors(look, theme.colors);
   const frame = style.frame ?? look?.frame ?? 'wood';
-  const glass =
-    style.glass && style.glass !== 'clear' ? TINTS[style.glass] : `${colors.glass}1f`;
+  const tint = style.glass && style.glass !== 'clear' ? TINTS[style.glass] : undefined;
+  const glass = tint ? `${tint}30` : `${colors.glass}1f`;
+  // Colored glass also colors the inside, so it shows with the doors open.
+  const behind = tint ? mix(colors.back, tint, 0.28) : colors.back;
   if (frame !== 'wood') {
     const { color, trim } = METALS[frame];
     // A few faint glints.
     const shine = shade(color, 0.14);
     const material = (x: number, y: number) => ((x + 2 * y) % 29 < 2 ? shine : color);
-    return { material, trim, back: colors.back, glass };
+    return { material, trim, back: behind, glass };
   }
   // Wood follows the bookcase, painted or not, a little lighter to stand out.
   const tile = look?.woodArt ? toGrid(look.woodArt) : plainTexture(look, theme);
@@ -63,7 +65,7 @@ export function casePaint(
     material: (x, y) =>
       shade(tile.cells[(y % tile.height) * tile.width + (x % tile.width)] || colors.wood, 0.16),
     trim: '#e3b23c',
-    back: colors.back,
+    back: behind,
     glass,
   };
 }

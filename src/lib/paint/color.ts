@@ -8,6 +8,15 @@ export function shade(color: string, amount: number): string {
   return `#${channels.map((value) => value.toString(16).padStart(2, '0')).join('')}`;
 }
 
+/** A color part of the way from `color` to `other` (0 stays, 1 arrives). */
+export function mix(color: string, other: string, amount: number): string {
+  const at = (value: string, start: number) => parseInt(value.slice(start, start + 2), 16);
+  const channels = [1, 3, 5].map((start) =>
+    Math.round(at(color, start) + (at(other, start) - at(color, start)) * amount),
+  );
+  return `#${channels.map((value) => value.toString(16).padStart(2, '0')).join('')}`;
+}
+
 /** Five tones of a color, from deep shadow to highlight, for shading drawings. */
 export function tones(color: string) {
   return {

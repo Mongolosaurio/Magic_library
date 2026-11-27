@@ -1,9 +1,11 @@
 <!-- The doors open and the books are shown larger. -->
 <script lang="ts">
   import { moveBook } from '../data/books';
-  import { deleteVidriera } from '../data/containers';
+  import { deleteVidriera, setCaseStyle } from '../data/containers';
   import { moveItem, setVidrieraWidth } from '../data/moves';
-  import type { Book, LibraryData } from '../data/types';
+  import {
+    CASE_FRAMES, CASE_GLASSES, CASE_TOPS, type Book, type CaseStyle, type LibraryData,
+  } from '../data/types';
   import { t } from '../i18n';
   import { CASE_FRAME, CASE_HEIGHT, CASE_WIDTH } from '../layout/sizes';
   import { CASE_BASE, casePaint, topSize } from '../theme/case';
@@ -55,6 +57,11 @@
     if (await setVidrieraWidth(id, Number(input.value))) return;
     notify('noRoom');
     input.value = String(vidriera?.width);
+  }
+
+  function restyle(choice: keyof CaseStyle, event: Event) {
+    const { value } = event.currentTarget as HTMLSelectElement;
+    void setCaseStyle(id, { [choice]: value || undefined } as CaseStyle);
   }
 
   async function remove() {
@@ -112,6 +119,33 @@
           {$t('caseWidth')}
           <input type="range" {...{ min: CASE_WIDTH.min, max: CASE_WIDTH.max }} step="4" value={vidriera.width} onchange={resize} />
         </label>
+        <div class="looks">
+          <label>
+            {$t('caseFrame')}
+            <select value={vidriera.frame ?? ''} onchange={(event) => restyle('frame', event)}>
+              <option value="">{$t('frame_bookcase')}</option>
+              {#each CASE_FRAMES as option}
+                <option value={option}>{$t(`frame_${option}`)}</option>
+              {/each}
+            </select>
+          </label>
+          <label>
+            {$t('caseTop')}
+            <select value={vidriera.top ?? 'cornice'} onchange={(event) => restyle('top', event)}>
+              {#each CASE_TOPS as option}
+                <option value={option}>{$t(`top_${option}`)}</option>
+              {/each}
+            </select>
+          </label>
+          <label>
+            {$t('caseGlass')}
+            <select value={vidriera.glass ?? 'clear'} onchange={(event) => restyle('glass', event)}>
+              {#each CASE_GLASSES as option}
+                <option value={option}>{$t(`glass_${option}`)}</option>
+              {/each}
+            </select>
+          </label>
+        </div>
       {/if}
       <div class="actions">
         <button
@@ -170,6 +204,14 @@
     left: 0;
     transform: scale(1.4);
     transform-origin: top left;
+  }
+
+  .books p { align-self: center; }
+
+  .looks {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 8px;
   }
 
   .out {
