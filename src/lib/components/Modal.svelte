@@ -38,7 +38,20 @@
     box-shadow: 0 0 0 4px var(--wood-dark), 0 16px 40px #000;
   }
 
-  dialog::backdrop { background: rgb(0 0 0 / 70%); }
+  dialog::backdrop {
+    background: rgb(0 0 0 / 70%);
+    animation: fade 0.25s ease-out;
+  }
+
+  dialog[open] { animation: rise 0.22s ease-out; }
+
+  @keyframes rise {
+    from { opacity: 0; translate: 0 18px; scale: 0.96; }
+  }
+
+  @keyframes fade {
+    from { opacity: 0; }
+  }
 
   .heading {
     display: flex;

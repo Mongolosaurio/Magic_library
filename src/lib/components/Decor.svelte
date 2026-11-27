@@ -12,6 +12,10 @@
   }));
 </script>
 
+<!-- A veil in the new color that fades away when the theme changes. -->
+{#key $theme}
+  <div class="veil" aria-hidden="true"></div>
+{/key}
 <div class="light {$ambience.light}" aria-hidden="true"></div>
 <div class="decor" aria-hidden="true">
   {#each sparks.slice(0, PARTICLES[$ambience.particles]) as spark}
@@ -36,6 +40,20 @@
     inset: 0;
     z-index: 5;
     pointer-events: none;
+  }
+
+  .veil {
+    position: fixed;
+    inset: 0;
+    z-index: 6;
+    background: var(--bg);
+    opacity: 0;
+    pointer-events: none;
+    animation: reveal 0.7s ease-out;
+  }
+
+  @keyframes reveal {
+    from { opacity: 1; }
   }
 
   .dim {

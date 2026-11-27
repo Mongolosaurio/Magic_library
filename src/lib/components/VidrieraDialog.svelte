@@ -20,6 +20,22 @@
     return data.bookcases.find((item) => item.id === row?.bookcaseId);
   });
 
+  /** How long the doors take to move, in milliseconds. */
+  const DOORS_MS = 450;
+  let closing = $state(false);
+
+  /** The doors close before the window does. */
+  function shut() {
+    if (closing) return;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return close();
+    closing = true;
+    const opened = ui.dialog;
+    setTimeout(() => {
+      // Unless something else was opened meanwhile.
+      if (ui.dialog === opened) close();
+    }, DOORS_MS);
+  }
+
   async function takeOut(book: Book) {
     if (!vidriera) return;
     const place = { rowId: vidriera.rowId, vidrieraId: '' };
@@ -43,9 +59,9 @@
 </script>
 
 {#if vidriera}
-  <Modal title={vidriera.name} onclose={close}>
+  <Modal title={vidriera.name} onclose={shut}>
     <div class="stack">
-      <div class="cabinet" style={bookcaseStyle(bookcase)}>
+      <div class="cabinet" class:closing style={bookcaseStyle(bookcase)} style:--doors="{DOORS_MS}ms">
         <div class="books">
           {#each books as book (book.id)}
             <div class="slot">
@@ -142,25 +158,48 @@
     font-size: 0.75rem;
   }
 
+  /* Two glass doors. They are hidden once open, so the books can be clicked. */
   .door {
     position: absolute;
     top: 0;
     bottom: 0;
+    z-index: 1;
     width: 50%;
+    visibility: hidden;
     border: 4px solid var(--frame, var(--wood-light));
-    background: color-mix(in srgb, var(--glass) 35%, transparent);
+    background:
+      linear-gradient(115deg, transparent 30%, rgb(255 255 255 / 30%) 30% 42%, transparent 42%),
+      color-mix(in srgb, var(--glass) 30%, transparent);
     pointer-events: none;
-    animation: swing 0.8s ease-in forwards;
+    animation: open-door var(--doors) ease-in-out 0.1s backwards;
   }
 
-  .left { left: 0; transform-origin: left; --angle: -100deg; }
-  .right { right: 0; transform-origin: right; --angle: 100deg; }
-
-  @keyframes swing {
-    to { transform: rotateY(var(--angle)); opacity: 0; visibility: hidden; }
+  /* A golden knob next to the middle. */
+  .door::after {
+    position: absolute;
+    top: 50%;
+    width: 8px;
+    height: 8px;
+    background: #f4c95d;
+    box-shadow: 0 0 0 2px #7a5815;
+    content: '';
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    .door { display: none; }
+  .left { left: 0; transform-origin: left; --angle: -105deg; }
+  .right { right: 0; transform-origin: right; --angle: 105deg; }
+  .left::after { right: 6px; }
+  .right::after { left: 6px; }
+
+  .closing .door { animation: close-door var(--doors) ease-in-out forwards; }
+
+  @keyframes open-door {
+    from { visibility: visible; transform: rotateY(0deg); }
+    99% { visibility: visible; }
+    to { visibility: hidden; transform: rotateY(var(--angle)); }
+  }
+
+  @keyframes close-door {
+    from { visibility: visible; transform: rotateY(var(--angle)); }
+    to { visibility: visible; transform: rotateY(0deg); }
   }
 </style>

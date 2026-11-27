@@ -41,7 +41,11 @@
           </dd>
           {#if book.notes}<dt>{$t('notes')}</dt><dd class="notes">{book.notes}</dd>{/if}
         </dl>
-        <div class="flap" style:background={book.spineColor} style:border-color={book.accentColor} aria-hidden="true"></div>
+        <!-- The front cover opens and a few pages turn after it. -->
+        {#each [3, 2, 1] as page}
+          <div class="turning leaf" style:--order={page} aria-hidden="true"></div>
+        {/each}
+        <div class="turning flap" style:background={book.spineColor} style:border-color={book.accentColor} aria-hidden="true"></div>
       </div>
       <div class="actions">
         {#if ui.editing}
@@ -76,21 +80,41 @@
   .notes { white-space: pre-wrap; }
   .stars { color: #a4590b; font-size: 1.3rem; }
 
-  /* The front cover turning open. */
-  .flap {
+  /*
+   * Sheets hinged on the left, lying over the page until they turn away. They are
+   * only visible while moving, so with reduced motion they never show.
+   */
+  .turning {
     position: absolute;
     inset: 0;
-    border: 10px double;
+    visibility: hidden;
     transform-origin: left;
     pointer-events: none;
-    animation: opening 0.9s ease-in forwards;
   }
 
-  @keyframes opening {
-    to { transform: rotateY(-105deg); visibility: hidden; }
+  .flap {
+    border: 10px double;
+    animation: turn 0.8s cubic-bezier(0.5, 0, 0.6, 1) both;
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    .flap { display: none; }
+  .leaf {
+    background:
+      repeating-linear-gradient(transparent 0 13px, rgb(120 85 40 / 22%) 13px 15px) 24px 24px / calc(100% - 48px) calc(100% - 48px) no-repeat,
+      linear-gradient(90deg, #c9b183, #f5e9c8 12%, #efe0b8);
+    box-shadow: 6px 0 10px rgb(0 0 0 / 25%);
+    animation: turn 0.7s cubic-bezier(0.5, 0, 0.6, 1) both;
+    animation-delay: calc(var(--order) * 0.16s + 0.15s);
+  }
+
+  .cover, dl { animation: appear 0.5s ease-out 0.55s both; }
+
+  @keyframes turn {
+    from { visibility: visible; transform: rotateY(0deg); }
+    99% { visibility: visible; }
+    to { visibility: hidden; transform: rotateY(-115deg); filter: brightness(0.7); }
+  }
+
+  @keyframes appear {
+    from { opacity: 0; transform: translateX(12px); }
   }
 </style>

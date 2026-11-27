@@ -123,7 +123,12 @@
       linear-gradient(115deg, transparent 20%, rgb(255 255 255 / 20%) 20% 28%, transparent 28% 60%, rgb(255 255 255 / 12%) 60% 64%, transparent 64%),
       color-mix(in srgb, var(--glass) 10%, transparent);
     box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--glass) 45%, transparent);
-    transition: opacity 0.2s;
+    transition: opacity 0.2s, background-position 0.5s;
+  }
+
+  .vidriera:hover .glass {
+    background-position: center, 40px 0, 0 0;
+    opacity: 0.75;
   }
 
   .receiving .glass { opacity: 0.1; }

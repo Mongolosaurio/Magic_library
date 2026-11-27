@@ -38,9 +38,16 @@
     position: absolute;
     bottom: 0;
     filter: drop-shadow(5px -1px 3px rgb(0 0 0 / 50%));
-    transition: left 0.15s;
+    transition: left 0.15s, translate 0.15s ease-out;
     -webkit-touch-callout: none;
   }
+
+  /* Only with a mouse: on touch screens a book would stay lifted after a tap. */
+  @media (hover: hover) {
+    .item:hover { translate: 0 -7px; }
+  }
+
+  .item:focus-visible { translate: 0 -7px; }
 
   .held { opacity: 0; }
 </style>

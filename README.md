@@ -27,6 +27,9 @@ Bookcase > shelf row > display case (optional; "vidriera" in Spanish and in the 
 - Deleting a bookcase, row or display case never deletes books. When something does not
   fit, it goes to another row (a new one if needed).
 
+Books lift when you point at them, books and display cases open with an animation, and all
+of it stops if your system asks for reduced motion.
+
 ## Painting
 A built-in pixel editor paints **book spines** and **covers** (from the book's form), the
 **wood** of each bookcase ("Appearance") and the **background wall** (Settings). Drawings are
