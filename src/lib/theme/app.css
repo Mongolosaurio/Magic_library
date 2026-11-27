@@ -4,7 +4,8 @@ html { color-scheme: dark; }
 
 :root {
   /* Widest the library gets on large screens. */
-  --content-width: 1360px;
+  /* The bookcase (up to 1360px) and the furniture on both sides. */
+  --content-width: 1728px;
 }
 
 body {

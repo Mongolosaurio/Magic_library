@@ -8,6 +8,7 @@
   import { askName, showBookcase, ui } from '../ui.svelte';
   import Bookcase from './Bookcase.svelte';
   import DragGhost from './DragGhost.svelte';
+  import Room from './Room.svelte';
 
   let { data }: { data: LibraryData } = $props();
 
@@ -71,11 +72,13 @@
 
 <p class="muted hint">{$t(ui.editing ? 'dragHint' : 'viewHint')}</p>
 
-{#if current}
-  {#key current.id}
-    <Bookcase {data} bookcase={current} />
-  {/key}
-{/if}
+<Room>
+  {#if current}
+    {#key current.id}
+      <Bookcase {data} bookcase={current} />
+    {/key}
+  {/if}
+</Room>
 
 <DragGhost {data} />
 

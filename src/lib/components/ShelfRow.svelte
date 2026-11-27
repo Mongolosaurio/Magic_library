@@ -18,7 +18,7 @@
   let available = $state(ROW_WIDTH);
   let screenHeight = $state(900);
   // On low screens rows grow less, so that about two of them stay in view.
-  const tallest = $derived(Math.max(1.25, (screenHeight * 0.33) / ROW_HEIGHT));
+  const tallest = $derived(Math.max(1.25, (screenHeight * 0.29) / ROW_HEIGHT));
   const scale = $derived(Math.min(available / ROW_WIDTH, MAX_SCALE, tallest));
 
   const name = $derived(

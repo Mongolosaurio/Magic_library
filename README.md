@@ -33,7 +33,8 @@ A built-in pixel editor paints **book spines** and **covers** (from the book's f
 saved with your library and included in backups.
 
 ## Looks
-- **Settings:** language, theme, lighting, floating sparks, candles, background wall.
+- **Settings:** language, theme, lighting, floating particles, candles, room furniture,
+  background wall.
 - **Appearance** (each bookcase): material, name plate, display case frame, painted wood.
 - **Lettering:** font, size and color of each title; font and color of bookcase, row and
   display case names ("Name and style"). Upload your own fonts, up to 2 MB each.

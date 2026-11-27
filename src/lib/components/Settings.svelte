@@ -8,6 +8,7 @@
   import { TILE_ART, type PixelArt } from '../paint/art';
   import { wallStarter } from '../paint/starters';
   import { ambience, LIGHTS, PARTICLES } from '../theme/ambience';
+  import { PIECES } from '../theme/furniture';
   import { theme, themeIds, themes } from '../theme/themes';
   import { close, confirmAction } from '../ui.svelte';
   import FontPicker from './FontPicker.svelte';
@@ -99,6 +100,16 @@
       <input type="checkbox" bind:checked={$ambience.candles} />{$t('candles')}
     </label>
 
+    <fieldset>
+      <legend>{$t('room')}</legend>
+      {#each PIECES as piece}
+        <label class="check">
+          <input type="checkbox" bind:checked={$ambience.room[piece]} />{$t(`piece_${piece}`)}
+        </label>
+      {/each}
+      <p class="muted">{$t('roomHint')}</p>
+    </fieldset>
+
     <div class="actions">
       <button onclick={() => (painting = true)}>{$t('paintWall')}</button>
       {#if wall}
@@ -157,6 +168,8 @@
 
 <style>
   p { margin: 0; }
+  fieldset { display: flex; flex-wrap: wrap; gap: 6px 16px; border: 3px solid var(--wood-dark); }
+  fieldset p { flex-basis: 100%; font-size: 0.85rem; }
   ul { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
   li { display: flex; justify-content: space-between; align-items: center; gap: 8px; overflow-wrap: anywhere; }
   .check { display: flex; gap: 8px; align-items: center; }
