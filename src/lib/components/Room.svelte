@@ -1,10 +1,11 @@
 <!--
   The room around the bookcase: floor, rug and furniture in the style of the theme.
-  Purely decorative. The furniture at the sides appears on wide screens only, so it
-  never covers books.
+  Decoration, except the magic object that opens the reading statistics. The things
+  at the sides appear on wide screens only, so they never cover books.
 -->
 <script lang="ts">
   import type { Snippet } from 'svelte';
+  import { t } from '../i18n';
   import { BOOKCASE_FRAME, widestRow } from '../layout/sizes';
   import { artUrl, toArt, type Grid } from '../paint/art';
   import { ambience } from '../theme/ambience';
@@ -12,6 +13,7 @@
   import type { Piece } from '../theme/room/piece';
   import { pieces } from '../theme/room/pieces';
   import { activeTheme } from '../theme/themes';
+  import { open } from '../ui.svelte';
   import Candle from './Candle.svelte';
   import Floor from './Floor.svelte';
   import Ladder from './Ladder.svelte';
@@ -27,6 +29,7 @@
   const seat = $derived(own.seat());
   const table = $derived(own.table());
   const lamp = $derived(own.lamp());
+  const relic = $derived(own.relic());
 
   /** Size and picture of a drawing, two screen pixels per drawn pixel. */
   const picture = (grid: Grid) =>
@@ -37,7 +40,7 @@
     candle ? `left: ${candle.x * 2 - 11}px; bottom: ${(grid.height - candle.y) * 2 - 2}px` : '';
 
   const sides = $derived(
-    shown.chair || shown.ladder || shown.table || shown.lamps || $ambience.candles,
+    shown.chair || shown.ladder || shown.table || shown.lamps || shown.stats || $ambience.candles,
   );
 </script>
 
@@ -59,9 +62,19 @@
   <div class="middle">{@render children()}</div>
 
   {#if sides}
-    <div class="side right" aria-hidden="true">
+    <div class="side right">
       {#if shown.lamps}
-        <div class="hanging"><div class="piece" style={picture(lamp)}></div></div>
+        <div class="hanging" aria-hidden="true"><div class="piece" style={picture(lamp)}></div></div>
+      {/if}
+      {#if shown.stats}
+        <button
+          class="relic"
+          aria-label={$t('statistics')}
+          title={$t('statistics')}
+          onclick={() => open({ type: 'statistics' })}
+        >
+          <span class="piece" style={picture(relic)}></span>
+        </button>
       {/if}
     </div>
   {/if}
@@ -190,6 +203,26 @@
   }
 
   .right .hanging { animation-delay: -3s; }
+
+  /* Only the drawing is seen. A faint glow says it can be clicked, a strong one that it will be. */
+  .relic {
+    padding: 4px;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    cursor: pointer;
+    filter: drop-shadow(0 0 6px color-mix(in srgb, var(--spark) 45%, transparent));
+    transition: filter 0.2s, translate 0.2s;
+  }
+
+  .relic:hover,
+  .relic:focus-visible {
+    filter: brightness(1.15) drop-shadow(0 0 14px var(--spark));
+    translate: 0 -2px;
+  }
+
+  .relic:focus-visible { outline: 2px solid var(--accent); }
+  .relic .piece { display: block; }
 
   .standing {
     position: relative;

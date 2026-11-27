@@ -38,11 +38,17 @@ saved with your library and included in backups.
 ## Looks
 - **Settings:** language, theme, lighting, floating particles, candles, room furniture,
   background wall.
-- **Appearance** (each bookcase): material, name plate, display case frame, painted wood.
+- **Appearance** (each bookcase): style of the whole room, material, name plate, display case
+  frame, painted wood.
 - **Lettering:** font, size and color of each title; font and color of bookcase, row and
   display case names ("Name and style"). Upload your own fonts, up to 2 MB each.
 - **Each book:** type (book, worn-out book, paper or bamboo scroll), shape, emblem, colors,
   size and pattern of the spine, magic glow or sparkles, paintings.
+
+## Reading statistics
+Click the magic object on the wall (on narrow windows, the "Statistics" button) to see books
+per year and month, ratings and a timeline. They are counted from the "Date read" and the
+rating of each book, for the whole library or one bookcase.
 
 ## Running it
 
@@ -75,6 +81,7 @@ different books.
 | `src/lib/paint/` | Pixel drawings and the paint tools |
 | `src/lib/fonts/` | The included fonts and uploaded ones |
 | `src/lib/search/` | Open Library search |
+| `src/lib/stats/` | Counting for the reading statistics |
 | `src/lib/i18n/` | Texts in English (`en.ts`) and Spanish (`es.ts`) |
 | `src/lib/theme/` | Themes, colors and pixel art |
 | `src/lib/ui.svelte.ts` | What is open on screen |
@@ -86,7 +93,8 @@ different books.
 - **A text:** edit it in `src/lib/i18n/en.ts` and `es.ts`.
 - **A color:** edit a theme in `src/lib/theme/definitions.ts`.
 - **A new theme:** add an entry in `definitions.ts` there, plus its name `theme_<id>` in both
-  language files. `npm test` checks that its text is readable.
+  language files and its room in `theme/furniture.ts` and `theme/room/pieces.ts`.
+  `npm run check` says what is missing; `npm test` checks that its text is readable.
 - **Spine color combinations:** the list in `src/lib/theme/spines.ts`.
 - **A bookcase material:** add it to `MATERIALS` (`src/lib/data/types.ts`), describe it in
   `src/lib/theme/materials.ts` and name it `material_<id>` in both language files.

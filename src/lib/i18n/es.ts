@@ -218,6 +218,7 @@ export const es: Messages = {
   piece_ladder: 'Escalera',
   piece_table: 'Mesa',
   piece_lamps: 'Lámparas colgantes',
+  piece_stats: 'Objeto de estadísticas',
   roomHint: 'Cada tema tiene su estilo. Lo de los lados se ve en pantallas anchas.',
   paintCover: 'Pintar la portada',
   paintSpine: 'Pintar el lomo',

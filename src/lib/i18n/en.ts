@@ -216,6 +216,7 @@ export const en = {
   piece_ladder: 'Ladder',
   piece_table: 'Table',
   piece_lamps: 'Hanging lamps',
+  piece_stats: 'Statistics object',
   roomHint: 'Each theme has its own style. Pieces at the sides show on wide screens.',
   paintCover: 'Paint the cover',
   paintSpine: 'Paint the spine',

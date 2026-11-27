@@ -73,6 +73,13 @@ describe.each(Object.entries(pieces))('%s pieces', (_id, set) => {
     expect(toArt(grid).palette.every((color) => /^#[0-9a-f]{6}$/i.test(color))).toBe(true);
   });
 
+  it('has a magic object that fits', () => {
+    const grid = set.relic();
+    expect(grid.width).toBeLessThanOrEqual(PIECE_LIMIT.width);
+    expect(grid.height).toBeLessThanOrEqual(PIECE_LIMIT.height);
+    expect(toArt(grid).palette.every((color) => /^#[0-9a-f]{6}$/i.test(color))).toBe(true);
+  });
+
   it.each([40, 151, 700])('ladder of %i rows reaches from the top to the floor', (rows) => {
     const grid = ladder(rows, set.ladder);
     expect([grid.width, grid.height]).toEqual([LADDER_WIDTH, rows]);

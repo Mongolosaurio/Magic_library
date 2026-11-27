@@ -17,6 +17,7 @@
   import { syncFonts } from './lib/fonts/load';
   import { t } from './lib/i18n';
   import { artUrl } from './lib/paint/art';
+  import { ambience } from './lib/theme/ambience';
   import { ownStyle } from './lib/theme/themes';
   import { open, ui } from './lib/ui.svelte';
 
@@ -41,7 +42,12 @@
       aria-pressed={ui.editing}
       onclick={() => (ui.editing = !ui.editing)}
     >{$t(ui.editing ? 'editingOn' : 'editingOff')}</button>
-    <button onclick={() => open({ type: 'statistics' })}>{$t('statisticsButton')}</button>
+    <!-- Wide windows have the magic object in the room instead, unless it is switched off. -->
+    <button
+      class="statistics"
+      class:in-room={$ambience.room.stats}
+      onclick={() => open({ type: 'statistics' })}
+    >{$t('statisticsButton')}</button>
     <button onclick={() => open({ type: 'settings' })}>{$t('settings')}</button>
   </div>
 </header>
@@ -121,6 +127,11 @@
     color: var(--accent);
     font-size: clamp(1.3rem, 5vw, 2.2rem);
     text-shadow: 3px 3px 0 #000;
+  }
+
+  /* The same width from which the room shows the things at its sides. */
+  @media (min-width: 1200px) {
+    .statistics.in-room { display: none; }
   }
 
   /* As wide as the window, so the room reaches from edge to edge. */

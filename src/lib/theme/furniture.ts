@@ -4,7 +4,7 @@ import type { ThemeId } from './definitions';
 import type { FloorColors, FloorKind } from './room/floor';
 import type { RugColors, RugMotif } from './room/rug';
 
-export const PIECES = ['floor', 'walls', 'rug', 'chair', 'ladder', 'table', 'lamps'] as const;
+export const PIECES = ['floor', 'walls', 'rug', 'chair', 'ladder', 'table', 'lamps', 'stats'] as const;
 export type Piece = (typeof PIECES)[number];
 
 export interface Furnishing {
