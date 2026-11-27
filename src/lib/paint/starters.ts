@@ -3,17 +3,8 @@ import type { BookDetails } from '../data/types';
 import { emblemArt } from '../theme/emblems';
 import { gemArt, runeArt } from '../theme/pixel';
 import { blank, resize, type Grid } from './art';
+import { shade } from './color';
 import { line, paint, rectangle, type Point } from './tools';
-
-/** Lighter (amount above 0) or darker (below 0) version of "#rrggbb". */
-export function shade(color: string, amount: number): string {
-  const channels = [1, 3, 5].map((start) => {
-    const value = parseInt(color.slice(start, start + 2), 16);
-    const target = amount > 0 ? 255 : 0;
-    return Math.round(value + (target - value) * Math.abs(amount));
-  });
-  return `#${channels.map((value) => value.toString(16).padStart(2, '0')).join('')}`;
-}
 
 const row = (width: number, y: number): Point[] => line({ x: 0, y }, { x: width - 1, y });
 const column = (height: number, x: number): Point[] => line({ x, y: 0 }, { x, y: height - 1 });
