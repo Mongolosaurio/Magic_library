@@ -60,22 +60,6 @@
 </script>
 
 <div class="row">
-  <div class="heading">
-    {#if ui.editing}
-      <span class="grip" use:dragHandle aria-label="{$t('dragRow')}: {name}" title={$t('dragRow')}>≡</span>
-    {/if}
-    <h3 style:font-family={fontFamily(row.nameFont)} style:color={row.nameColor}>{name}</h3>
-    {#if ui.editing}
-      <div class="actions">
-        <button onclick={addVidriera}>+ {$t('addVidriera')}</button>
-        <button onclick={() => open({ type: 'nameStyle', kind: 'row', id: row.id })}>{$t('nameAndStyle')}</button>
-        {#if row.id !== DEFAULT_ROW_ID}
-          <button onclick={remove}>{$t('delete')}</button>
-        {/if}
-      </div>
-    {/if}
-  </div>
-
   <div class="plank" bind:clientWidth={available}>
     <div class="fit" style:width="{ROW_WIDTH * scale}px" style:height="{ROW_HEIGHT * scale}px">
       <div
@@ -116,42 +100,30 @@
       </div>
     </div>
   </div>
+
+  <!-- The front of the shelf, with the name plate of the row in its middle. -->
+  <div class="board">
+    {#if ui.editing}
+      <span class="grip" use:dragHandle aria-label="{$t('dragRow')}: {name}" title={$t('dragRow')}>≡</span>
+    {/if}
+    <h3 style:font-family={fontFamily(row.nameFont)} style:color={row.nameColor}>{name}</h3>
+    {#if ui.editing}
+      <div class="actions">
+        <button onclick={addVidriera}>+ {$t('addVidriera')}</button>
+        <button onclick={() => open({ type: 'nameStyle', kind: 'row', id: row.id })}>{$t('nameAndStyle')}</button>
+        {#if row.id !== DEFAULT_ROW_ID}
+          <button onclick={remove}>{$t('delete')}</button>
+        {/if}
+      </div>
+    {/if}
+  </div>
 </div>
 
 <style>
   .row { background: var(--back); }
 
-  .heading {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-    padding: 8px 12px;
-  }
-
-  h3 {
-    flex: 1;
-    min-width: 8ch;
-    overflow-wrap: anywhere;
-    color: var(--accent);
-  }
-
-  .heading button {
-    min-height: 32px;
-    font-size: 0.85rem;
-  }
-
-  .grip {
-    padding: 2px 10px;
-    font-size: 1.4rem;
-    touch-action: none;
-    user-select: none;
-  }
-
   /* The back of the shelf: boards, darker in the corners and under the shelf above. */
   .plank {
-    position: relative;
-    padding-bottom: 14px;
     background:
       linear-gradient(rgb(0 0 0 / 65%), transparent 38px),
       radial-gradient(ellipse at 50% 70%, rgb(255 214 140 / 9%), transparent 65%),
@@ -159,31 +131,69 @@
       repeating-linear-gradient(90deg, transparent 0 61px, rgb(0 0 0 / 28%) 61px 64px, rgb(255 255 255 / 4%) 64px 66px);
   }
 
-  /* Brackets holding the board. */
-  .plank::before {
-    position: absolute;
-    right: 28px;
-    bottom: 0;
-    left: 28px;
-    height: 14px;
-    background:
-      linear-gradient(to bottom right, var(--wood) 50%, transparent 50%) left / 20px 14px no-repeat,
-      linear-gradient(to bottom left, var(--wood) 50%, transparent 50%) right / 20px 14px no-repeat;
-    content: '';
-  }
-
-  /* The front edge of the board. */
-  .plank::after {
+  /* The front edge of the board. The name stays in the middle, tools at the sides. */
+  .board {
     position: relative;
-    display: block;
-    height: 18px;
+    z-index: 1;
+    display: grid;
+    /* Equal sides, wide enough for the grip, keep the plate in the middle. */
+    grid-template-columns: minmax(36px, 1fr) minmax(0, auto) minmax(36px, 1fr);
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 6px 8px 8px;
     background: var(--wood) var(--wood-image, none) repeat;
     background-size: 64px;
     box-shadow:
       inset 0 3px 0 rgb(255 255 255 / 30%),
       inset 0 -5px 0 rgb(0 0 0 / 35%),
       0 6px 8px rgb(0 0 0 / 55%);
-    content: '';
+  }
+
+  /* The name plate: a dark plaque with a metal rim and a rivet at each end. */
+  h3 {
+    grid-column: 2;
+    min-width: min(180px, 100%);
+    padding: 2px 22px;
+    overflow-wrap: anywhere;
+    background:
+      linear-gradient(var(--accent) 0 0) 7px 50% / 4px 4px no-repeat,
+      linear-gradient(var(--accent) 0 0) calc(100% - 7px) 50% / 4px 4px no-repeat,
+      var(--back);
+    box-shadow:
+      0 0 0 2px color-mix(in srgb, var(--accent) 70%, black),
+      0 0 0 4px rgb(0 0 0 / 55%);
+    color: var(--accent);
+    font-size: 1.05rem;
+    text-align: center;
+  }
+
+  .grip {
+    grid-area: 1 / 1;
+    justify-self: start;
+    padding: 0 10px;
+    background: var(--panel);
+    font-size: 1.4rem;
+    touch-action: none;
+    user-select: none;
+  }
+
+  .actions {
+    grid-area: 1 / 3;
+    justify-content: flex-end;
+  }
+
+  .actions button {
+    min-height: 32px;
+    font-size: 0.85rem;
+  }
+
+  /* On narrow screens the buttons go under the name. */
+  @media (max-width: 800px) {
+    .actions {
+      grid-area: 2 / 1 / auto / -1;
+      justify-content: center;
+    }
   }
 
   .fit {
