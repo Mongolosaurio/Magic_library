@@ -83,6 +83,12 @@
 <DragGhost {data} />
 
 <style>
+  nav, .hint {
+    width: min(100%, var(--content-width));
+    margin-inline: auto;
+    padding-inline: 16px;
+  }
+
   nav {
     display: flex;
     flex-wrap: wrap;
@@ -119,7 +125,7 @@
 
   .hint {
     text-shadow: 1px 1px 0 #000, 0 0 6px #000;
-    margin: 8px 0 12px;
+    margin-block: 8px 12px;
     font-size: 0.9rem;
   }
 </style>

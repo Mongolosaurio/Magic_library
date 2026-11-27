@@ -101,7 +101,7 @@
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    max-width: var(--content-width);
+    width: min(100%, var(--content-width));
     margin: 0 auto;
     padding: max(12px, env(safe-area-inset-top)) 16px 8px;
   }
@@ -112,11 +112,14 @@
     text-shadow: 3px 3px 0 #000;
   }
 
+  /* As wide as the window, so the room reaches from edge to edge. */
   main {
-    max-width: var(--content-width);
-    margin: 0 auto;
-    padding: 0 16px 96px;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
   }
+
+  main > p { margin-inline: 16px; }
 
   .notice {
     position: fixed;

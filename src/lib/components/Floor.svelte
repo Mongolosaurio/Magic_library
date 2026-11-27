@@ -30,7 +30,7 @@
 </script>
 
 <div bind:clientWidth={wide}>
-  <canvas bind:this={canvas} style:height="{GROUND_HEIGHT * 2}px" class:bare={!ground.floor}></canvas>
+  <canvas bind:this={canvas} style:height="{GROUND_HEIGHT * 2}px"></canvas>
 </div>
 
 <style>
@@ -38,8 +38,5 @@
     display: block;
     width: 100%;
     image-rendering: pixelated;
-    box-shadow: 0 0 0 3px rgb(0 0 0 / 45%);
   }
-
-  .bare { box-shadow: none; }
 </style>

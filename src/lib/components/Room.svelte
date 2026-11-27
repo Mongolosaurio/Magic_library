@@ -126,23 +126,43 @@
     --depth: 144px;
     --stand: 104px;
     display: grid;
+    flex: 1;
     /* The middle column is as wide as the bookcase: --case, or less on small screens. */
-    grid-template-columns: minmax(0, var(--case));
-    justify-content: center;
+    grid-template-columns: minmax(16px, 1fr) minmax(0, var(--case)) minmax(16px, 1fr);
+    /* Spare height goes above the bookcase, so that it always stands on the floor. */
+    grid-template-rows: 1fr auto auto;
   }
 
-  .middle { grid-area: 1 / 1; min-width: 0; }
-  .floor { grid-area: 2 / 1; min-width: 0; height: var(--depth); }
+  .middle { position: relative; z-index: 1; grid-area: 2 / 2; min-width: 0; }
+  .floor { position: relative; grid-area: 3 / 1 / auto / -1; min-width: 0; height: var(--depth); }
   .side, .front { display: none; }
+
+  /* The skirting board, where the back wall meets the floor. */
+  .floor:not(.bare)::before {
+    position: absolute;
+    right: 0;
+    bottom: 100%;
+    left: 0;
+    height: 16px;
+    background: linear-gradient(
+      var(--wood-light) 0 2px,
+      var(--wood) 2px 10px,
+      var(--wood-dark) 10px 12px,
+      var(--wood) 12px 14px,
+      var(--wood-dark) 14px
+    );
+    box-shadow: 0 -2px 0 rgb(0 0 0 / 40%);
+    content: '';
+  }
 
   @media (min-width: 1200px) {
     .room.sides {
-      grid-template-columns: var(--side) minmax(0, var(--case)) var(--side);
+      grid-template-columns:
+        minmax(16px, 1fr) var(--side) minmax(0, var(--case)) var(--side) minmax(16px, 1fr);
       --side: clamp(132px, 10vw, 168px);
     }
 
-    .sides .middle { grid-area: 1 / 2; }
-    .sides .floor { grid-area: 2 / 1 / auto / -1; }
+    .sides .middle { grid-area: 2 / 3; }
 
     .side {
       display: flex;
@@ -153,8 +173,8 @@
       padding: 0 4px;
     }
 
-    .side.left { grid-area: 1 / 1; }
-    .side.right { grid-area: 1 / 3; }
+    .side.left { grid-area: 2 / 2; }
+    .side.right { grid-area: 2 / 4; }
 
     /* Same cells as the floor, so everything keeps its place on it. */
     .front {
@@ -167,8 +187,8 @@
       padding-bottom: calc(var(--depth) - var(--stand));
     }
 
-    .front.left { grid-area: 2 / 1; }
-    .front.right { grid-area: 2 / 3; }
+    .front.left { grid-area: 3 / 2; }
+    .front.right { grid-area: 3 / 4; }
   }
 
   .piece {
