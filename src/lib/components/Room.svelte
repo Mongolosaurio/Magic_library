@@ -5,18 +5,34 @@
 -->
 <script lang="ts">
   import type { Snippet } from 'svelte';
+  import { artUrl, toArt } from '../paint/art';
   import { ambience } from '../theme/ambience';
   import { furniture } from '../theme/furniture';
   import { sprite } from '../theme/pixel';
+  import type { Piece } from '../theme/room/piece';
+  import { pieces } from '../theme/room/pieces';
   import { theme } from '../theme/themes';
   import Candle from './Candle.svelte';
   import Floor from './Floor.svelte';
+  import Ladder from './Ladder.svelte';
 
   let { children }: { children: Snippet } = $props();
 
   const set = $derived(furniture[$theme]);
   // A copy, because the settings change the same object: screens would not notice.
   const shown = $derived({ ...$ambience.room });
+  const detailed = $derived(pieces[$theme]);
+  const seat = $derived(detailed?.seat());
+  const table = $derived(detailed?.table());
+
+  /** Size and picture of a detailed drawing, two screen pixels per drawn pixel. */
+  const picture = ({ grid }: Piece) =>
+    `background-image: ${artUrl(toArt(grid))}; width: ${grid.width * 2}px; height: ${grid.height * 2}px`;
+
+  /** Where a candle stands on a piece. */
+  const candleOn = ({ grid, candle }: Piece) =>
+    candle ? `left: ${candle.x * 2 - 11}px; bottom: ${(grid.height - candle.y) * 2 - 2}px` : '';
+
   const sides = $derived(
     shown.chair || shown.ladder || shown.table || shown.lamps || $ambience.candles,
   );
@@ -35,7 +51,9 @@
       {#if shown.lamps}
         <div class="hanging"><div class="piece lamp" style={drawing(set.lamp)}></div></div>
       {/if}
-      {#if shown.ladder}
+      {#if shown.ladder && detailed}
+        <Ladder colors={detailed.ladder} />
+      {:else if shown.ladder}
         <!-- One step of the ladder, repeated. -->
         <div class="ladder" style:background-image={sprite(set.ladder.art, set.ladder.colors)}></div>
       {/if}
@@ -65,7 +83,13 @@
     <!-- Things standing on the floor. They scroll with the room, like the floor. -->
     <div class="front left" aria-hidden="true">
       {#if shown.chair}
-        <div class="standing seat"><div class="piece" style={drawing(set.chair)}></div></div>
+        <div class="standing seat">
+          {#if seat}
+            <div class="piece" style={picture(seat)}></div>
+          {:else}
+            <div class="piece" style={drawing(set.chair)}></div>
+          {/if}
+        </div>
       {/if}
       {#if $ambience.candles}
         <span class="floor-candle"><Candle small={shown.chair} /></span>
@@ -74,8 +98,15 @@
     <div class="front right" aria-hidden="true">
       {#if shown.table}
         <div class="standing table">
-          {#if $ambience.candles}<span class="on-table"><Candle small /></span>{/if}
-          <div class="piece" style={drawing(set.table)}></div>
+          {#if table}
+            <div class="piece" style={picture(table)}></div>
+            {#if $ambience.candles}
+              <span class="placed" style={candleOn(table)}><Candle small /></span>
+            {/if}
+          {:else}
+            {#if $ambience.candles}<span class="on-table"><Candle small /></span>{/if}
+            <div class="piece" style={drawing(set.table)}></div>
+          {/if}
         </div>
       {:else if $ambience.candles}
         <span class="floor-candle"><Candle /></span>
@@ -101,7 +132,7 @@
     .room.sides {
       grid-template-columns: var(--side) minmax(0, 1360px) var(--side);
       justify-content: center;
-      --side: clamp(128px, 10vw, 168px);
+      --side: clamp(132px, 10vw, 168px);
     }
 
     .sides .middle { grid-area: 1 / 2; }
@@ -171,8 +202,11 @@
     position: relative;
     display: flex;
     flex-direction: column;
-    width: 120px;
+    align-items: center;
+    width: 124px;
   }
+
+  .placed { position: absolute; }
 
   /* A soft shadow where the thing touches the floor. */
   .standing::before {

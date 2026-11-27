@@ -26,8 +26,8 @@
   }
 
   .small {
-    width: 26px;
-    height: 44px;
+    width: 22px;
+    height: 38px;
   }
 
   /* The two flame drawings lie on top of each other; one hides at a time. */

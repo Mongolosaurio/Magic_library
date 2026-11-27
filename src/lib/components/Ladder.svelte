@@ -1,0 +1,41 @@
+<!-- A ladder as long as the space it is given. -->
+<script lang="ts">
+  import { artUrl, toArt } from '../paint/art';
+  import { ladder, LADDER_WIDTH, type LadderColors } from '../theme/room/ladder';
+
+  let { colors }: { colors: LadderColors } = $props();
+
+  let tall = $state(0);
+  const rows = $derived(Math.floor(tall / 2));
+  const image = $derived(rows > 20 ? artUrl(toArt(ladder(rows, colors))) : 'none');
+</script>
+
+<div class="space" bind:clientHeight={tall}>
+  <div
+    class="ladder"
+    style:width="{LADDER_WIDTH * 2}px"
+    style:height="{rows * 2}px"
+    style:background-image={image}
+  ></div>
+</div>
+
+<style>
+  .space {
+    position: relative;
+    flex: 1;
+    align-self: stretch;
+    min-height: 120px;
+    /* The feet reach down to the floor, a little behind the seat. */
+    margin-bottom: -40px;
+  }
+
+  /* Taken out of the flow, so that its length never stretches the space. */
+  .ladder {
+    position: absolute;
+    right: -6px;
+    bottom: 0;
+    background-size: 100% 100%;
+    image-rendering: pixelated;
+    filter: drop-shadow(-5px 2px 3px rgb(0 0 0 / 45%));
+  }
+</style>

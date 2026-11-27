@@ -1,0 +1,55 @@
+import { describe, expect, it } from 'vitest';
+import { blank, toArt, type Grid } from '../src/lib/paint/art';
+import { ellipse, outline, polygon, rect } from '../src/lib/paint/shapes';
+import { ladder, LADDER_WIDTH } from '../src/lib/theme/room/ladder';
+import { PIECE_LIMIT } from '../src/lib/theme/room/piece';
+import { pieces } from '../src/lib/theme/room/pieces';
+
+const show = (grid: Grid) =>
+  Array.from({ length: grid.height }, (_, y) =>
+    grid.cells.slice(y * grid.width, (y + 1) * grid.width).map((c) => (c ? 'x' : '.')).join(''),
+  );
+
+describe('shapes', () => {
+  it('fills rectangles, ignoring what sticks out', () => {
+    const grid = blank(4, 3);
+    rect(grid, 2, 1, 5, 5, '#000000');
+    expect(show(grid)).toEqual(['....', '..xx', '..xx']);
+  });
+
+  it('fills polygons and ellipses', () => {
+    const triangle = blank(5, 4);
+    polygon(triangle, [[0, 0], [5, 4], [0, 4]], '#000000');
+    expect(show(triangle)).toEqual(['x....', 'xx...', 'xxx..', 'xxxx.']);
+    const round = blank(5, 5);
+    ellipse(round, 2.5, 2.5, 2.5, 2.5, '#000000');
+    expect(show(round)).toEqual(['.xxx.', 'xxxxx', 'xxxxx', 'xxxxx', '.xxx.']);
+  });
+
+  it('outlines what is drawn', () => {
+    const grid = blank(3, 3);
+    rect(grid, 1, 1, 1, 1, '#ffffff');
+    outline(grid, '#000000');
+    expect(show(grid)).toEqual(['.x.', 'xxx', '.x.']);
+  });
+});
+
+/** Rows of the grid that have something drawn. */
+const used = (grid: Grid) => show(grid).flatMap((row, y) => (row.includes('x') ? [y] : []));
+
+describe.each(Object.entries(pieces))('%s pieces', (_id, set) => {
+  it.each([['seat', set.seat], ['table', set.table]] as const)('%s fits and stands on the floor', (_name, make) => {
+    const { grid, candle } = make();
+    expect(grid.width).toBeLessThanOrEqual(PIECE_LIMIT.width);
+    expect(grid.height).toBeLessThanOrEqual(PIECE_LIMIT.height);
+    expect(used(grid).at(-1), 'feet touch the bottom').toBe(grid.height - 1);
+    expect(toArt(grid).palette.every((color) => /^#[0-9a-f]{6}$/i.test(color))).toBe(true);
+    if (candle) expect(grid.cells[candle.y * grid.width + candle.x], 'candle rests on something').not.toBe('');
+  });
+
+  it.each([40, 151, 700])('ladder of %i rows reaches from the top to the floor', (rows) => {
+    const grid = ladder(rows, set.ladder);
+    expect([grid.width, grid.height]).toEqual([LADDER_WIDTH, rows]);
+    expect(used(grid)).toHaveLength(rows);
+  });
+});
