@@ -60,7 +60,8 @@
 </script>
 
 <div class="row">
-  <div class="plank" bind:clientWidth={available}>
+  <div class="plank">
+    <div class="space" bind:clientWidth={available}>
     <div class="fit" style:width="{ROW_WIDTH * scale}px" style:height="{ROW_HEIGHT * scale}px">
       <div
         class="stage"
@@ -99,6 +100,7 @@
         {/if}
       </div>
     </div>
+    </div>
   </div>
 
   <!-- The front of the shelf, with the name plate of the row in its middle. -->
@@ -120,10 +122,17 @@
 </div>
 
 <style>
-  .row { background: var(--back); }
+  .row {
+    /* Width of each side wall, and how far back the board reaches. */
+    --wall: 22px;
+    --board-depth: 16px;
+    background: var(--back);
+  }
 
   /* The back of the shelf: boards, darker in the corners and under the shelf above. */
   .plank {
+    position: relative;
+    padding: 0 var(--wall);
     background:
       linear-gradient(rgb(0 0 0 / 65%), transparent 38px),
       radial-gradient(ellipse at 50% 70%, rgb(255 214 140 / 9%), transparent 65%),
@@ -188,12 +197,43 @@
     font-size: 0.85rem;
   }
 
+  /* On narrow screens the room is better used for books. */
+  @media (max-width: 640px) {
+    .row { --wall: 6px; }
+  }
+
   /* On narrow screens the buttons go under the name. */
   @media (max-width: 800px) {
     .actions {
       grid-area: 2 / 1 / auto / -1;
       justify-content: center;
     }
+  }
+
+  /* Side walls of this shelf. Their lower edge runs along the side of the board,
+     from the front corner to the back corner. */
+  .plank::before,
+  .plank::after {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: var(--wall);
+    background: var(--wood) var(--wood-image, none) repeat;
+    background-size: 64px;
+    content: '';
+    pointer-events: none;
+  }
+
+  .plank::before {
+    left: 0;
+    box-shadow: inset -14px 0 14px rgb(0 0 0 / 70%), inset 0 0 0 40px rgb(0 0 0 / 15%);
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--board-depth)), 0 100%);
+  }
+
+  .plank::after {
+    right: 0;
+    box-shadow: inset 14px 0 14px rgb(0 0 0 / 70%), inset 0 0 0 40px rgb(0 0 0 / 15%);
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 0 calc(100% - var(--board-depth)));
   }
 
   .fit {
@@ -205,14 +245,14 @@
   /* The top of the board, seen in perspective behind the books. */
   .fit::before {
     position: absolute;
-    right: 0;
+    right: calc(-1 * var(--wall));
     bottom: 0;
-    left: 0;
-    height: 16px;
+    left: calc(-1 * var(--wall));
+    height: var(--board-depth);
     background: var(--wood-light) var(--wood-image, none) repeat;
     background-size: 64px;
     box-shadow: inset 0 0 0 40px rgb(255 255 255 / 8%), inset 0 5px 6px rgb(0 0 0 / 50%);
-    clip-path: polygon(14px 0, calc(100% - 14px) 0, 100% 100%, 0 100%);
+    clip-path: polygon(var(--wall) 0, calc(100% - var(--wall)) 0, 100% 100%, 0 100%);
     content: '';
   }
 

@@ -150,41 +150,9 @@
   .rows {
     position: relative;
     min-height: 80px;
-    padding: 0 22px;
     background: var(--back);
     box-shadow:
       0 0 0 4px var(--wood-dark),
       0 0 0 7px rgb(255 255 255 / 14%);
-  }
-
-  /* Side walls of the inside, slanting towards the back. */
-  .rows::before,
-  .rows::after {
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    width: 22px;
-    background: var(--wood) var(--wood-image, none) repeat;
-    background-size: 64px;
-    content: '';
-    pointer-events: none;
-  }
-
-  .rows::before {
-    left: 0;
-    box-shadow: inset -14px 0 14px rgb(0 0 0 / 70%), inset 0 0 0 40px rgb(0 0 0 / 15%);
-    clip-path: polygon(0 0, 100% 14px, 100% calc(100% - 14px), 0 100%);
-  }
-
-  .rows::after {
-    right: 0;
-    box-shadow: inset 14px 0 14px rgb(0 0 0 / 70%), inset 0 0 0 40px rgb(0 0 0 / 15%);
-    clip-path: polygon(0 14px, 100% 0, 100% 100%, 0 calc(100% - 14px));
-  }
-
-  /* On narrow screens the room is better used for books. */
-  @media (max-width: 640px) {
-    .rows { padding: 0 6px; }
-    .rows::before, .rows::after { width: 6px; }
   }
 </style>
