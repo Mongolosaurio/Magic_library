@@ -11,6 +11,7 @@
   import Settings from './lib/components/Settings.svelte';
   import UpdateNotice from './lib/components/UpdateNotice.svelte';
   import VidrieraDialog from './lib/components/VidrieraDialog.svelte';
+  import Walls from './lib/components/Walls.svelte';
   import { library } from './lib/data/library';
   import { syncFonts } from './lib/fonts/load';
   import { t } from './lib/i18n';
@@ -30,8 +31,6 @@
 </script>
 
 <svelte:window onunhandledrejection={() => (ui.error = true)} />
-
-<Decor />
 
 <header>
   <h1>{$t('appName')}</h1>
@@ -89,6 +88,12 @@
   {/if}
 </main>
 
+<!-- After the library, so that they cover the corners of its floor. -->
+{#if $library.data}
+  <Walls wall={$library.data.wall} />
+{/if}
+<Decor />
+
 {#if ui.question}
   <QuestionDialog question={ui.question} />
 {/if}
@@ -97,6 +102,8 @@
 
 <style>
   header {
+    position: relative;
+    z-index: 1;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -119,7 +126,12 @@
     flex-direction: column;
   }
 
-  main > p { margin-inline: 16px; }
+  /* Messages stay in front of the walls. */
+  main > p:not(.notice) {
+    position: relative;
+    z-index: 1;
+    margin-inline: 16px;
+  }
 
   .notice {
     position: fixed;

@@ -175,6 +175,7 @@ export const en = {
   confirmDeleteFont: 'Delete the font “{name}”? Texts using it go back to the normal one.',
   room: 'The room',
   piece_floor: 'Floor',
+  piece_walls: 'Side walls',
   piece_rug: 'Rug',
   piece_chair: 'Seat',
   piece_ladder: 'Ladder',

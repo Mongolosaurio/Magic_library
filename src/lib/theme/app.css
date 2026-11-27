@@ -23,6 +23,7 @@ body {
 
 /* The page is at least as tall as the window, so the floor can sit at its bottom. */
 #app {
+  position: relative;
   display: flex;
   flex-direction: column;
   min-height: 100dvh;

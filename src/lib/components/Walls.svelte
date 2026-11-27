@@ -1,0 +1,67 @@
+<!--
+  The side walls of the room. They cover the whole height of the page and end on
+  the floor, which is always at its bottom. Purely decorative.
+-->
+<script lang="ts">
+  import { toGrid, type PixelArt } from '../paint/art';
+  import { paintCanvas } from '../paint/canvas';
+  import { ambience } from '../theme/ambience';
+  import { sideWidth } from '../theme/room/projection';
+  import { drawSideWall } from '../theme/room/sidewall';
+  import { theme, themes } from '../theme/themes';
+
+  /** The wall painted by the user, if any. */
+  let { wall }: { wall: PixelArt | undefined } = $props();
+
+  let wide = $state(0);
+  let tall = $state(0);
+  let left = $state<HTMLCanvasElement>();
+  let right = $state<HTMLCanvasElement>();
+
+  // A copy, because the settings change the same object: screens would not notice.
+  const room = $derived({ ...$ambience.room });
+  const shown = $derived(room.walls && room.floor && sideWidth(wide / 2) > 0);
+
+  $effect(() => {
+    if (!shown || !left || !right) return;
+    const { colors, wallpaper } = themes[$theme];
+    const scene = {
+      width: wide / 2,
+      height: tall / 2,
+      tile: wall ? toGrid(wall) : wallpaper,
+      background: colors.bg,
+      skirting: { wood: colors.wood, light: colors['wood-light'], dark: colors['wood-dark'] },
+    };
+    for (const [canvas, side] of [[left, 'left'], [right, 'right']] as const) {
+      const grid = drawSideWall(side, scene);
+      paintCanvas(canvas, grid);
+      canvas.style.width = `${grid.width * 2}px`;
+      canvas.style.height = `${grid.height * 2}px`;
+    }
+  });
+</script>
+
+<div class="walls" aria-hidden="true" bind:clientWidth={wide} bind:clientHeight={tall}>
+  {#if shown}
+    <canvas class="left" bind:this={left}></canvas>
+    <canvas class="right" bind:this={right}></canvas>
+  {/if}
+</div>
+
+<style>
+  .walls {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  canvas {
+    position: absolute;
+    bottom: 0;
+    image-rendering: pixelated;
+  }
+
+  .left { left: 0; }
+  .right { right: 0; }
+</style>

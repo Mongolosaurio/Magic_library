@@ -80,6 +80,7 @@
       ground={{
         floor: shown.floor ? set.floor : undefined,
         rug: shown.rug ? set.rug : undefined,
+        walls: shown.walls && shown.floor,
       }}
     />
   </div>

@@ -1,5 +1,6 @@
 <!-- Floor and rug, painted pixel by pixel to fit the width of the room. -->
 <script lang="ts">
+  import { paintCanvas } from '../paint/canvas';
   import { drawGround, GROUND_HEIGHT, type Ground } from '../theme/room/ground';
 
   let { ground }: { ground: Ground } = $props();
@@ -10,22 +11,7 @@
   const columns = $derived(Math.ceil(wide / 2));
 
   $effect(() => {
-    if (!columns) return;
-    const grid = drawGround(columns, ground);
-    canvas.width = grid.width;
-    canvas.height = grid.height;
-    const image = new ImageData(grid.width, grid.height);
-    const colors = new Map<string, number[]>();
-    grid.cells.forEach((color, index) => {
-      if (!color) return;
-      let rgb = colors.get(color);
-      if (!rgb) {
-        rgb = [1, 3, 5].map((at) => parseInt(color.slice(at, at + 2), 16));
-        colors.set(color, rgb);
-      }
-      image.data.set([rgb[0], rgb[1], rgb[2], 255], index * 4);
-    });
-    canvas.getContext('2d')!.putImageData(image, 0, 0);
+    if (columns) paintCanvas(canvas, drawGround(columns, ground));
   });
 </script>
 

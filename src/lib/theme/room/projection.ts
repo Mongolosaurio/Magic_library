@@ -6,7 +6,10 @@ import { blank, type Grid } from '../../paint/art';
 /** How far the floor reaches from the front edge to the bookcase, in floor units. */
 export const DEPTH = 128;
 /** Height of the eye above the floor strip: larger means gentler perspective. */
-const HORIZON = 200;
+export const HORIZON = 200;
+
+/** Width of each side wall where it meets the back wall. None on small screens. */
+export const sideWidth = (width: number) => (width < 400 ? 0 : Math.round(width * 0.09));
 
 export interface Spot {
   /** Sideways from the middle of the room. */

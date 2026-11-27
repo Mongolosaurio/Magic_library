@@ -84,6 +84,9 @@
 
 <style>
   nav, .hint {
+    /* In front of the side walls. */
+    position: relative;
+    z-index: 1;
     width: min(100%, var(--content-width));
     margin-inline: auto;
     padding-inline: 16px;

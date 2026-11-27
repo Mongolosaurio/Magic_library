@@ -177,6 +177,7 @@ export const es: Messages = {
   confirmDeleteFont: '¿Eliminar la letra «{name}»? Los textos que la usan vuelven a la normal.',
   room: 'La habitación',
   piece_floor: 'Suelo',
+  piece_walls: 'Paredes laterales',
   piece_rug: 'Alfombra',
   piece_chair: 'Asiento',
   piece_ladder: 'Escalera',
