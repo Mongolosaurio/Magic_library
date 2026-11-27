@@ -25,21 +25,21 @@ export const pieces: Record<ThemeId, Pieces> = {
   observatory: {
     seat: () => armchair({ cloth: '#2c4a8a', wood: '#46568a', trim: '#c9d6ff' }, 'stars'),
     table: () => globeTable({ wood: '#4a5a8c', metal: '#c9962c' }),
-    ladder: { wood: '#b8892f', metal: '#e6bd5a' },
+    ladder: { wood: '#b8892f', metal: '#e6bd5a', style: 'metal' },
   },
   dragon: {
     seat: () => throne({ stone: '#66544f', cloth: '#8e2418', gold: '#e0a832' }),
     table: () => treasureChest({ wood: '#7a4a24', iron: '#6a6470', gold: '#f0b53c' }),
-    ladder: { wood: '#5b5560', metal: '#85808c' },
+    ladder: { wood: '#5b5560', metal: '#9a949f', style: 'metal' },
   },
   cottage: {
     seat: () => cushion({ cloth: '#a8362a', trim: '#f0c060', mat: '#b89a58' }),
     table: () => teaTable({ wood: '#7a2e1a', trim: '#d8a850', pot: '#9cc4ac' }),
-    ladder: { wood: '#b09a48', metal: '#6a3a1c' },
+    ladder: { wood: '#b8a24c', metal: '#7a3a1c', style: 'bamboo' },
   },
   divine: {
     seat: () => lotusSeat({ petal: '#f1a8c0', base: '#4fa88c', gold: '#f0cd6a' }),
     table: () => incenseTable({ jade: '#3f8a74', gold: '#e0b84f' }),
-    ladder: { wood: '#e0b84f', metal: '#fff0b0' },
+    ladder: { wood: '#e0b84f', metal: '#fff0b0', style: 'metal' },
   },
 };
