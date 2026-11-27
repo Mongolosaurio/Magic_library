@@ -28,12 +28,22 @@ export function randomSpine(): Pick<
   };
 }
 
-/** Black or white, whichever is easier to read on the given color. */
-export function readableOn(color: string): string {
+/** How bright a "#rrggbb" color looks, from 0 to 1. */
+function luminance(color: string): number {
   const [r, g, b] = [1, 3, 5].map((start) => {
     const channel = parseInt(color.slice(start, start + 2), 16) / 255;
     return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
   });
-  const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-  return luminance > 0.179 ? '#000000' : '#ffffff';
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+/** How easy one color is to read on another: 1 (invisible) to 21. Text wants 4.5. */
+export function contrast(a: string, b: string): number {
+  const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (light + 0.05) / (dark + 0.05);
+}
+
+/** Black or white, whichever is easier to read on the given color. */
+export function readableOn(color: string): string {
+  return luminance(color) > 0.179 ? '#000000' : '#ffffff';
 }

@@ -2,6 +2,7 @@
 <script lang="ts">
   import { ambience, PARTICLES } from '../theme/ambience';
   import { candleArt, sprite } from '../theme/pixel';
+  import { theme, themes } from '../theme/themes';
 
   const [candle, flicker] = candleArt.map((art) =>
     sprite(art, {
@@ -22,7 +23,7 @@
 <div class="decor" aria-hidden="true">
   {#each sparks.slice(0, PARTICLES[$ambience.particles]) as spark}
     <span
-      class="spark"
+      class="spark {themes[$theme].particle}"
       style="left: {spark.left}%; top: {spark.top}%; animation-delay: {spark.delay}s; animation-duration: {spark.duration}s"
     ></span>
   {/each}
@@ -65,6 +66,52 @@
     background: var(--spark);
     opacity: 0;
     animation: float 8s steps(24) infinite;
+  }
+
+  /* Embers rise from below, wavering. */
+  .ember {
+    width: 5px;
+    height: 5px;
+    box-shadow: 0 0 6px 2px #ff5a1e;
+    animation-name: rise;
+  }
+
+  /* Petals fall, turning over. */
+  .petal {
+    width: 9px;
+    height: 7px;
+    border-radius: 80% 0;
+    animation-name: fall;
+    animation-timing-function: linear;
+  }
+
+  /* Soft lights drifting. */
+  .mote {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    box-shadow: 0 0 10px 4px var(--spark);
+    animation-name: drift;
+    animation-timing-function: ease-in-out;
+  }
+
+  @keyframes rise {
+    0% { transform: translate(0, 60px); opacity: 0; }
+    20% { opacity: 1; }
+    60% { transform: translate(-14px, -60px); }
+    100% { transform: translate(10px, -170px); opacity: 0; }
+  }
+
+  @keyframes fall {
+    0% { transform: translate(0, -80px) rotate(0deg); opacity: 0; }
+    15% { opacity: 0.9; }
+    50% { transform: translate(40px, 40px) rotate(200deg); }
+    100% { transform: translate(10px, 180px) rotate(420deg); opacity: 0; }
+  }
+
+  @keyframes drift {
+    0%, 100% { transform: translate(0, 0); opacity: 0.15; }
+    50% { transform: translate(26px, -34px); opacity: 0.85; }
   }
 
   .candle {

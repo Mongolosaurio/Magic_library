@@ -34,9 +34,14 @@ const frames = {
 };
 
 /** The pattern a bookcase has when nothing is painted on it. */
-export function plainTexture(look: BookcaseLook | undefined, themeColors: Wood): Grid {
+export function plainTexture(
+  look: BookcaseLook | undefined,
+  theme: { colors: Wood; texture: Texture },
+): Grid {
   const material = materials[look?.material as keyof typeof materials];
-  return material ? texture(material.texture, material.colors) : texture('wood', themeColors);
+  return material
+    ? texture(material.texture, material.colors)
+    : texture(theme.texture, theme.colors);
 }
 
 /** CSS variables for the element that holds a bookcase (or something taken from it). */
@@ -45,7 +50,7 @@ export function bookcaseStyle(look: BookcaseLook | undefined): string {
   const colors = { ...material?.colors, ...frames[look?.frame ?? 'wood'] };
   const variables = Object.entries(colors).map(([name, value]) => `--${name}: ${value}`);
   // Without a painting or a special material, the wood of the theme is used.
-  const art = look?.woodArt ?? (material && toArt(plainTexture(look, material.colors)));
+  const art = look?.woodArt ?? (material && toArt(texture(material.texture, material.colors)));
   if (art) variables.push(`--wood-image: ${artUrl(art)}`);
   return variables.join('; ');
 }

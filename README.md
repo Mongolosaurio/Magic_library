@@ -80,8 +80,9 @@ different books.
 ## Easy first changes
 
 - **A text:** edit it in `src/lib/i18n/en.ts` and `es.ts`.
-- **A color:** edit a theme in `src/lib/theme/themes.ts`.
-- **A new theme:** add an entry there, plus its name `theme_<id>` in both language files.
+- **A color:** edit a theme in `src/lib/theme/definitions.ts`.
+- **A new theme:** add an entry in `definitions.ts` there, plus its name `theme_<id>` in both
+  language files. `npm test` checks that its text is readable.
 - **Spine color combinations:** the list in `src/lib/theme/spines.ts`.
 - **A bookcase material:** add it to `MATERIALS` (`src/lib/data/types.ts`), describe it in
   `src/lib/theme/materials.ts` and name it `material_<id>` in both language files.

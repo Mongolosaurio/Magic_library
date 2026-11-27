@@ -67,7 +67,7 @@
       art={bookcase.woodArt}
       {...TILE_ART}
       tile
-      starter={() => plainTexture(bookcase, themes[$theme].colors)}
+      starter={() => plainTexture(bookcase, themes[$theme])}
       onsave={(art) => setLook(id, { woodArt: art })}
       onclose={() => (painting = false)}
     />

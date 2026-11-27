@@ -131,14 +131,13 @@ export function coverStarter(book: BookDetails, width: number, height: number): 
   return stamp(grid, gemArt, Math.floor(height / 2) - 4, trim);
 }
 
-/** The wallpaper of a theme. */
+/** The wallpaper of a theme, over its background color. */
 export function wallStarter(
-  wallpaper: { art: string[]; colors: Record<string, string> },
+  wallpaper: Grid,
   background: string,
   width: number,
   height: number,
 ): Grid {
-  const { art, colors } = wallpaper;
-  const cells = art.flatMap((text) => [...text].map((char) => colors[char] ?? background));
-  return resize({ width: art[0].length, height: art.length, cells }, width, height);
+  const cells = wallpaper.cells.map((color) => color || background);
+  return resize({ ...wallpaper, cells }, width, height);
 }
