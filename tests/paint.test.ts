@@ -1,4 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { BOOK_KINDS, EMBLEMS, SHAPES, type BookDetails } from '../src/lib/data/types';
+import { spineStarter } from '../src/lib/paint/starters';
+import { emblemArt } from '../src/lib/theme/emblems';
 import { artUrl, blank, resize, toArt, toGrid, type Grid } from '../src/lib/paint/art';
 import {
   change,
@@ -77,5 +80,35 @@ describe('saved drawings', () => {
     const url = decodeURIComponent(artUrl(toArt(grid)));
     expect(url).toContain(`fill="${R}" d="M0 0h1v1h-1z"`);
     expect(url).toContain('viewBox="0 0 3 2"');
+  });
+});
+
+describe('starting drawings', () => {
+  const book: BookDetails = {
+    title: 't', author: '', spineColor: '#884422', accentColor: '#ffcc00',
+    spineHeight: 120, spineWidth: 32, spinePattern: 'bands',
+  };
+
+  it('every emblem is a 9 by 9 drawing', () => {
+    for (const name of EMBLEMS) {
+      expect(emblemArt[name].map((row) => row.length), name).toEqual(Array(9).fill(9));
+    }
+  });
+
+  it('follows every kind, shape and emblem, down to the smallest spine', () => {
+    for (const kind of BOOK_KINDS) {
+      for (const shape of SHAPES) {
+        for (const [width, height] of [[12, 45], [24, 70]]) {
+          const grid = spineStarter({ ...book, kind, shape, emblem: 'dragon' }, width, height);
+          expect(grid.cells).toHaveLength(width * height);
+          expect(toArt(grid).palette.every((color) => /^#[0-9a-f]{6}$/i.test(color))).toBe(true);
+        }
+      }
+    }
+  });
+
+  it('rounded books have transparent corners', () => {
+    expect(spineStarter({ ...book, shape: 'rounded' }, 16, 60).cells[0]).toBe('');
+    expect(spineStarter(book, 16, 60).cells[0]).not.toBe('');
   });
 });

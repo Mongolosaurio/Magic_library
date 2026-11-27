@@ -8,11 +8,14 @@ import { newId } from './db';
 import { readLibrary, replaceLibrary } from './library';
 import {
   DEFAULT_BOOKCASE_ID,
+  BOOK_KINDS,
   DEFAULT_ROW_ID,
   EFFECTS,
+  EMBLEMS,
   FRAMES,
   MATERIALS,
   PLATES,
+  SHAPES,
   SPINE_HEIGHT,
   SPINE_PATTERNS,
   SPINE_WIDTH,
@@ -160,6 +163,9 @@ function book(raw: Fields): Omit<Book, 'x'> {
     hideSpineTitle: optional(raw.hideSpineTitle, flag),
     effect: optional(raw.effect, (value) => oneOf(EFFECTS, value)),
     effectColor: optional(raw.effectColor, color),
+    kind: optional(raw.kind, (value) => oneOf(BOOK_KINDS, value)),
+    shape: optional(raw.shape, (value) => oneOf(SHAPES, value)),
+    emblem: optional(raw.emblem, (value) => oneOf(EMBLEMS, value)),
   };
   return Object.assign(result, present(extras));
 }

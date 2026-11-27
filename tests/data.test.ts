@@ -300,7 +300,7 @@ describe('backup', () => {
     const cover = new Blob([new Uint8Array([1, 2, 3, 255])], { type: 'image/png' });
     const spineArt = { width: 2, height: 1, palette: ['#112233'], pixels: [1, 0] };
     await updateBook(first, {
-      ...details('first'), effect: 'glow', effectColor: '#00ff88', cover, spineArt, coverArt: spineArt, hideSpineTitle: true, notes: 'ñandú', rating: 5, year: 1954,
+      ...details('first'), kind: 'worn', shape: 'ornate', emblem: 'dragon', effect: 'glow', effectColor: '#00ff88', cover, spineArt, coverArt: spineArt, hideSpineTitle: true, notes: 'ñandú', rating: 5, year: 1954,
     });
     await setLook(DEFAULT_BOOKCASE_ID, { woodArt: spineArt, material: 'stone', plate: 'gold', frame: 'iron' });
     await setWallArt(spineArt);
@@ -344,6 +344,10 @@ describe('backup', () => {
     }],
     ['a drawing of the wrong size', (file: any) => {
       file.books[0].spineArt = { width: 2, height: 2, palette: [], pixels: [0] };
+      return JSON.stringify(file);
+    }],
+    ['an unknown kind of book', (file: any) => {
+      file.books[0].kind = 'tablet';
       return JSON.stringify(file);
     }],
     ['a missing default row', (file: any) => JSON.stringify({ ...file, rows: [] })],

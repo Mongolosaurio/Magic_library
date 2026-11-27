@@ -7,6 +7,15 @@ import type { PixelArt } from '../paint/art';
 export const SPINE_PATTERNS = ['plain', 'bands', 'runes', 'gems'] as const;
 export type SpinePattern = (typeof SPINE_PATTERNS)[number];
 
+/** What stands on the shelf. `paper` and `bamboo` are scrolls. */
+export const BOOK_KINDS = ['book', 'worn', 'paper', 'bamboo'] as const;
+export type BookKind = (typeof BOOK_KINDS)[number];
+/** Outline of the spine, for the normal kind of book. */
+export const SHAPES = ['straight', 'rounded', 'raised', 'ornate'] as const;
+export type Shape = (typeof SHAPES)[number];
+export const EMBLEMS = ['moon', 'sword', 'crown', 'leaf', 'star', 'dragon', 'lotus'] as const;
+export type Emblem = (typeof EMBLEMS)[number];
+
 export const EFFECTS = ['glow', 'sparkles'] as const;
 export type Effect = (typeof EFFECTS)[number];
 
@@ -68,6 +77,11 @@ export interface BookDetails {
   spineHeight: number;
   spineWidth: number;
   spinePattern: SpinePattern;
+  /** Left out for a normal book. */
+  kind?: BookKind;
+  /** Left out for a straight one. */
+  shape?: Shape;
+  emblem?: Emblem;
   /** Painted by hand; replaces the colors and pattern on the shelf. */
   spineArt?: PixelArt;
   /** Only used with painted spines. */

@@ -35,7 +35,8 @@ saved with your library and included in backups.
 ## Looks
 - **Settings:** language, theme, lighting, floating sparks, candles, background wall.
 - **Appearance** (each bookcase): material, name plate, display case frame, painted wood.
-- **Each book:** colors, size and pattern of the spine, magic glow or sparkles, paintings.
+- **Each book:** type (book, worn-out book, paper or bamboo scroll), shape, emblem, colors,
+  size and pattern of the spine, magic glow or sparkles, paintings.
 
 ## Running it
 

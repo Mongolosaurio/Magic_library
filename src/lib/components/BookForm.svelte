@@ -2,8 +2,14 @@
   import { untrack } from 'svelte';
   import { createBook, updateBook } from '../data/books';
   import {
+    BOOK_KINDS,
     EFFECTS,
+    EMBLEMS,
+    SHAPES,
+    type BookKind,
     type Effect,
+    type Emblem,
+    type Shape,
     SPINE_HEIGHT,
     SPINE_PATTERNS,
     SPINE_WIDTH,
@@ -56,6 +62,9 @@
   let spineArt = $state.raw(start.spineArt);
   let hideSpineTitle = $state(start.hideSpineTitle ?? false);
   let coverArt = $state.raw(start.coverArt);
+  let kind = $state<BookKind>(start.kind ?? 'book');
+  let shape = $state<Shape>(start.shape ?? 'straight');
+  let emblem = $state<Emblem | ''>(start.emblem ?? '');
   let effect = $state<Effect | ''>(start.effect ?? '');
   let effectColor = $state(start.effectColor ?? start.accentColor);
   let painting = $state<'spine' | 'cover'>();
@@ -76,6 +85,9 @@
     ...(cover && { cover }),
     ...(coverArt && { coverArt }),
     ...(effect && { effect, effectColor }),
+    ...(kind !== 'book' && { kind }),
+    ...(kind === 'book' && shape !== 'straight' && { shape }),
+    ...(emblem && { emblem }),
     ...(spineArt && { spineArt }),
     ...(spineArt && hideSpineTitle && { hideSpineTitle }),
   }));
@@ -146,14 +158,45 @@
           <label>{$t('spineColor')}<input type="color" bind:value={spineColor} /></label>
           <label>{$t('accentColor')}<input type="color" bind:value={accentColor} /></label>
         </div>
-        <label>
-          {$t('pattern')}
-          <select bind:value={spinePattern}>
-            {#each SPINE_PATTERNS as option}
-              <option value={option}>{$t(`pattern_${option}`)}</option>
-            {/each}
-          </select>
-        </label>
+        <div class="pair">
+          <label>
+            {$t('kind')}
+            <select bind:value={kind}>
+              {#each BOOK_KINDS as option}
+                <option value={option}>{$t(`kind_${option}`)}</option>
+              {/each}
+            </select>
+          </label>
+          {#if kind === 'book'}
+            <label>
+              {$t('shape')}
+              <select bind:value={shape}>
+                {#each SHAPES as option}
+                  <option value={option}>{$t(`shape_${option}`)}</option>
+                {/each}
+              </select>
+            </label>
+          {/if}
+          {#if kind === 'book' || kind === 'worn'}
+            <label>
+              {$t('pattern')}
+              <select bind:value={spinePattern}>
+                {#each SPINE_PATTERNS as option}
+                  <option value={option}>{$t(`pattern_${option}`)}</option>
+                {/each}
+              </select>
+            </label>
+          {/if}
+          <label>
+            {$t('emblem')}
+            <select bind:value={emblem}>
+              <option value="">{$t('emblem_none')}</option>
+              {#each EMBLEMS as option}
+                <option value={option}>{$t(`emblem_${option}`)}</option>
+              {/each}
+            </select>
+          </label>
+        </div>
         <div class="pair">
           <label>
             {$t('effect')}
