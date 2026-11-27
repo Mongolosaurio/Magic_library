@@ -1,10 +1,9 @@
-// Which detailed drawings each theme uses. Themes not listed yet still use the
-// simple drawings in `../furniture.ts`.
+// The furniture each theme puts in its room.
 import type { ThemeId } from '../definitions';
 import type { LadderColors } from './ladder';
 import type { Piece } from './piece';
-import { armchair } from './seats';
-import { desk } from './tables';
+import { armchair, cushion, lotusSeat, throne } from './seats';
+import { desk, globeTable, incenseTable, teaTable, treasureChest } from './tables';
 
 export interface Pieces {
   seat: () => Piece;
@@ -12,10 +11,35 @@ export interface Pieces {
   ladder: LadderColors;
 }
 
-export const pieces: Partial<Record<ThemeId, Pieces>> = {
+export const pieces: Record<ThemeId, Pieces> = {
   tower: {
     seat: () => armchair({ cloth: '#7a2f4e', wood: '#6e4526', trim: '#e3b23c' }),
     table: () => desk({ wood: '#8a5a2e', cloth: '#7a2f4e', metal: '#d9a838' }),
     ladder: { wood: '#8a5a2e', metal: '#7d7a86' },
+  },
+  forest: {
+    seat: () => armchair({ cloth: '#47732f', wood: '#6b4a24', trim: '#e8d27a' }, 'leaves'),
+    table: () => desk({ wood: '#7a5a2c', cloth: '#47732f', metal: '#c9a94f' }, true),
+    ladder: { wood: '#6b5a2e', metal: '#8a8a6a' },
+  },
+  observatory: {
+    seat: () => armchair({ cloth: '#2c4a8a', wood: '#46568a', trim: '#c9d6ff' }, 'stars'),
+    table: () => globeTable({ wood: '#4a5a8c', metal: '#c9962c' }),
+    ladder: { wood: '#b8892f', metal: '#e6bd5a' },
+  },
+  dragon: {
+    seat: () => throne({ stone: '#66544f', cloth: '#8e2418', gold: '#e0a832' }),
+    table: () => treasureChest({ wood: '#7a4a24', iron: '#6a6470', gold: '#f0b53c' }),
+    ladder: { wood: '#5b5560', metal: '#85808c' },
+  },
+  cottage: {
+    seat: () => cushion({ cloth: '#a8362a', trim: '#f0c060', mat: '#b89a58' }),
+    table: () => teaTable({ wood: '#7a2e1a', trim: '#d8a850', pot: '#9cc4ac' }),
+    ladder: { wood: '#b09a48', metal: '#6a3a1c' },
+  },
+  divine: {
+    seat: () => lotusSeat({ petal: '#f1a8c0', base: '#4fa88c', gold: '#f0cd6a' }),
+    table: () => incenseTable({ jade: '#3f8a74', gold: '#e0b84f' }),
+    ladder: { wood: '#e0b84f', metal: '#fff0b0' },
   },
 };

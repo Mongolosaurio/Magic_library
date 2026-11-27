@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { blank, toArt, type Grid } from '../src/lib/paint/art';
 import { ellipse, outline, polygon, rect } from '../src/lib/paint/shapes';
+import { themeIds } from '../src/lib/theme/definitions';
 import { ladder, LADDER_WIDTH } from '../src/lib/theme/room/ladder';
 import { PIECE_LIMIT } from '../src/lib/theme/room/piece';
 import { pieces } from '../src/lib/theme/room/pieces';
@@ -36,6 +37,10 @@ describe('shapes', () => {
 
 /** Rows of the grid that have something drawn. */
 const used = (grid: Grid) => show(grid).flatMap((row, y) => (row.includes('x') ? [y] : []));
+
+it('gives every theme its furniture', () => {
+  expect(Object.keys(pieces)).toEqual(themeIds);
+});
 
 describe.each(Object.entries(pieces))('%s pieces', (_id, set) => {
   it.each([['seat', set.seat], ['table', set.table]] as const)('%s fits and stands on the floor', (_name, make) => {
