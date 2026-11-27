@@ -143,9 +143,9 @@ export function globeTable(colors: { wood: string; metal: string }): Piece {
   ellipse(grid, 33.5, 39, 7, 1.5, metal.base);
 
   // A rolled star chart lying beside the globe.
-  rect(grid, 11, 38, 14, 3, '#e8dab4');
-  rect(grid, 11, 38, 14, 1, '#fff4d6');
-  rect(grid, 17, 38, 2, 3, '#7a2f4e');
+  rect(grid, 16, 40, 12, 3, '#e8dab4');
+  rect(grid, 16, 40, 12, 1, '#fff4d6');
+  rect(grid, 21, 40, 2, 3, '#7a2f4e');
 
   // Turned column and three curved feet.
   rect(grid, 23, 46, 8, 3, wood.base);
@@ -161,7 +161,7 @@ export function globeTable(colors: { wood: string; metal: string }): Piece {
   for (const x of [8, 26, 43]) rect(grid, x, 64, 4, 2, metal.base);
 
   outline(grid, '#050813');
-  return { grid, candle: { x: 7, y: 40 } };
+  return { grid, candle: { x: 10, y: 40 } };
 }
 
 /** An open chest heaped with coins and gems. */
