@@ -112,34 +112,50 @@ export function topRated(books: Book[], limit = 5): Book[] {
     .slice(0, limit);
 }
 
-/** Something on the timeline ribbon: a finished book, or a note of how far you were. */
+/** Something on the timeline ribbon: a finished book, or notes of how far you were. */
 export interface TimelineEntry {
-  /** Different for every entry: "read:<book>" or "progress:<book>:<number of the note>". */
+  /**
+   * Different for every entry: "read:<book>", or "progress:<book>:<number of the note>"
+   * with the newest note of the group.
+   */
   key: string;
   book: Book;
+  /** For a group of notes, the day of the newest one. */
   date: string;
   year: number;
   month: number;
-  /** Only for progress notes: the page or chapter. */
-  at?: number;
+  /** Only for progress: the first and last page or chapter of the notes in the group. */
+  from?: number;
+  to?: number;
 }
 
 /**
  * Finished books and progress notes with a real date, oldest first. On the same day the
- * notes come before the book is finished.
+ * notes come before the book is finished. Notes of one book in a row, in the same year,
+ * join into one entry, so they take little room on the ribbon.
  */
 export function entries(books: Book[]): TimelineEntry[] {
   const found = books.flatMap((book): (TimelineEntry & { order: number })[] => {
     const notes = (book.progress ?? []).flatMap((note, index) => {
       const day = readDay(note.date);
-      return day ? [{ key: `progress:${book.id}:${index}`, book, date: note.date, ...day, at: note.at, order: 0 }] : [];
+      return day
+        ? [{ key: `progress:${book.id}:${index}`, book, date: note.date, ...day, from: note.at, to: note.at, order: 0 }]
+        : [];
     });
     const day = readDay(book.dateRead);
     const read = day ? [{ key: `read:${book.id}`, book, date: book.dateRead!, ...day, order: 1 }] : [];
     return [...notes, ...read];
   });
   // `sort` keeps the order of equal items, so the notes of a book stay in their order.
-  return found
-    .sort((a, b) => a.date.localeCompare(b.date) || a.order - b.order)
-    .map(({ order: _, ...entry }) => entry);
+  found.sort((a, b) => a.date.localeCompare(b.date) || a.order - b.order);
+
+  const joined: TimelineEntry[] = [];
+  for (const { order: _, ...entry } of found) {
+    const last = joined.at(-1);
+    const same = last?.to !== undefined && entry.to !== undefined &&
+      last.book.id === entry.book.id && last.year === entry.year;
+    if (same) Object.assign(last, { key: entry.key, date: entry.date, month: entry.month, to: entry.to });
+    else joined.push(entry);
+  }
+  return joined;
 }

@@ -81,7 +81,21 @@ describe('formats and progress', () => {
     expect(entries(comics).map((entry) => entry.key)).toEqual([
       'progress:Solo:0', 'progress:Tower:0', 'progress:Solo:1', 'read:Solo',
     ]);
-    expect(entries(comics)[2]).toMatchObject({ at: 200, year: 2026, month: 2 });
+    expect(entries(comics)[2]).toMatchObject({ from: 200, to: 200, year: 2026, month: 2 });
     expect(entries([])).toEqual([]);
+  });
+
+  it('join notes of one book in a row, but not across other entries or years', () => {
+    const notes = (...days: string[]) => days.map((date, i) => ({ date, at: (i + 1) * 10 }));
+    const long = book('Long', { progress: notes('2025-12-20', '2026-01-02', '2026-01-05', '2026-02-01', '2026-03-01') });
+    const other = book('Other', { dateRead: '2026-01-20' });
+    const ribbon = entries([long, other]);
+    expect(ribbon.map((entry) => [entry.key, entry.from, entry.to])).toEqual([
+      ['progress:Long:0', 10, 10],
+      ['progress:Long:2', 20, 30],
+      ['read:Other', undefined, undefined],
+      ['progress:Long:4', 40, 50],
+    ]);
+    expect(ribbon[3]).toMatchObject({ date: '2026-03-01', month: 3 });
   });
 });

@@ -36,33 +36,38 @@
   const month = (date: string) =>
     new Date(`${date}T00:00:00`).toLocaleDateString($language, { day: 'numeric', month: 'short' });
 
-  /** "p. 120" or "ch. 45". */
-  const where = (entry: TimelineEntry) => $t(`short_${entry.book.unit ?? 'page'}`, { at: entry.at ?? 0 });
+  /** "p. 120", or "ch. 40–150" for several notes. */
+  const where = ({ book, from, to }: TimelineEntry) =>
+    $t(`short_${book.unit ?? 'page'}`, { at: from === to ? `${from}` : `${from}–${to}` });
+
+  const describe = (entry: TimelineEntry) =>
+    $t('progressMark', { title: entry.book.title, at: where(entry), date: formatDate(entry.date, $language) });
 </script>
 
 <ol bind:this={ribbon} aria-label={$t('timeline')}>
   {#each items as item, i (item.key)}
-    <li class:note={item.at !== undefined}>
+    <li class:note={item.to !== undefined}>
       <span class="year">{items[i - 1]?.year === item.year ? '' : item.year}</span>
-      {#if item.at === undefined}
+      {#if item.to === undefined}
         <button
           data-entry={item.key}
           aria-label="{item.book.title}, {formatDate(item.date, $language)}"
           onclick={() => onpick(item)}
         ><BookSpine book={item.book} /></button>
       {:else}
+        <!-- Small and without words, so finished books stay the important part. -->
         <button
           data-entry={item.key}
-          aria-label={$t('progressMark', { title: item.book.title, at: where(item), date: formatDate(item.date, $language) })}
+          aria-label={describe(item)}
+          title={describe(item)}
           onclick={() => onpick(item)}
-        >
-          <span class="at">{where(item)}</span>
-          <span class="bookmark" style:--ink={item.book.spineColor} style:--edge={item.book.accentColor}></span>
-        </button>
+        ><span class="bookmark" style:--ink={item.book.spineColor} style:--edge={item.book.accentColor}></span></button>
       {/if}
       <span class="knot" aria-hidden="true"></span>
-      <span class="month" aria-hidden="true">{month(item.date)}</span>
-      <span class="name" aria-hidden="true">{item.book.title}</span>
+      {#if item.to === undefined}
+        <span class="month" aria-hidden="true">{month(item.date)}</span>
+        <span class="name" aria-hidden="true">{item.book.title}</span>
+      {/if}
     </li>
   {/each}
 </ol>
@@ -120,14 +125,15 @@
   }
 
   /* A progress note: a bookmark ribbon in the colors of its book, and a smaller knot. */
-  li.note { flex-basis: 76px; }
-
-  .note button { display: grid; justify-items: center; gap: 4px; }
-  .at { font-size: 0.85rem; white-space: nowrap; }
+  li.note { flex-basis: 22px; min-width: 0; }
+  /* The year may stick out to the right instead of widening the column. */
+  .note .year { justify-self: start; padding-left: 0; white-space: nowrap; }
+  .note button { padding: 2px; }
 
   .bookmark {
-    width: 18px;
-    height: 56px;
+    display: block;
+    width: 10px;
+    height: 28px;
     border: 2px solid var(--edge);
     border-bottom: 0;
     background: var(--ink);
@@ -136,13 +142,13 @@
   }
 
   .note button:hover .bookmark,
-  .note button:focus-visible .bookmark { translate: 0 -4px; }
+  .note button:focus-visible .bookmark { translate: 0 -3px; }
 
   .note .knot::before {
-    top: 6px;
-    left: calc(50% - 4px);
-    width: 8px;
-    height: 8px;
+    top: 7px;
+    left: calc(50% - 3px);
+    width: 6px;
+    height: 6px;
     border-width: 2px;
   }
 
