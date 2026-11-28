@@ -1,8 +1,9 @@
 <script lang="ts">
-  import { exportLibrary, importLibrary, InvalidBackupError, parseBackup } from '../data/backup';
+  import { exportLibrary, importBackup, InvalidBackupError, parseBackup } from '../data/backup';
   import { setWallArt } from '../data/appearance';
   import { deleteFont } from '../data/fonts';
-  import { isStoragePersistent, requestPersistentStorage } from '../data/persist';
+  import { isStoragePersistent, keepStorage, requestPersistentStorage } from '../data/persist';
+  import { formatDate } from '../dates';
   import { customId, type CustomFont } from '../fonts/fonts';
   import { language, languages, t } from '../i18n';
   import { TILE_ART, type PixelArt } from '../paint/art';
@@ -33,11 +34,13 @@
 
   isStoragePersistent().then((value) => (persistent = value));
 
-  async function download() {
+  /** Saves the library as a file. `before` names the copy made before an import. */
+  async function download(before = false) {
     const blob = new Blob([await exportLibrary()], { type: 'application/json' });
     const link = document.createElement('a');
     link.href = URL.createObjectURL(blob);
-    link.download = `libreria-recuerdos-${new Date().toLocaleDateString('sv')}.json`;
+    const day = new Date().toLocaleDateString('sv');
+    link.download = `libreria-recuerdos-${before ? 'before-import-' : ''}${day}.json`;
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
   }
@@ -48,11 +51,14 @@
     if (!file) return;
     message = undefined;
     try {
-      const json = await file.text();
-      const count = (await parseBackup(json)).books.length;
-      if (!(await confirmAction($t('confirmImport', { count })))) return;
-      await importLibrary(json);
+      const backup = await parseBackup(await file.text());
+      const date = backup.exportedAt ? formatDate(backup.exportedAt, $language) : $t('unknownDay');
+      if (!(await confirmAction($t('confirmImport', { count: backup.books.length, date })))) return;
+      // A copy of what is replaced, in case the file was the wrong one.
+      await download(true);
+      await importBackup(backup);
       message = 'importDone';
+      keepStorage().then(isStoragePersistent).then((value) => (persistent = value));
     } catch (error) {
       if (!(error instanceof InvalidBackupError)) throw error;
       message = 'importInvalid';
@@ -135,7 +141,7 @@
     <h3>{$t('backup')}</h3>
     <p class="muted">{$t('backupHelp')}</p>
     <div class="actions">
-      <button class="primary" onclick={download}>{$t('exportLibrary')}</button>
+      <button class="primary" onclick={() => download()}>{$t('exportLibrary')}</button>
       <button onclick={() => fileInput.click()}>{$t('importLibrary')}</button>
       <input bind:this={fileInput} type="file" accept=".json,application/json" onchange={upload} hidden />
     </div>

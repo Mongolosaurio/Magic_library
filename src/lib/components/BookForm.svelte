@@ -1,6 +1,7 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import { createBook, updateBook } from '../data/books';
+  import { keepStorage } from '../data/persist';
   import {
     BOOK_KINDS,
     EFFECTS,
@@ -134,6 +135,8 @@
         ? await updateBook(bookId, draft)
         : (await createBook(draft, place)).relocated;
       if (relocated) notify('relocated');
+      // With the first book there is something to keep: ask the browser not to delete it.
+      if (!bookId && data.books.length === 0) keepStorage();
       cancel();
     } finally {
       saving = false;

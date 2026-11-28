@@ -5,6 +5,8 @@ import { upgradeLibrary, type OldBook, type OldLibraryData } from '../layout/mig
 import { insideSpans, rowSpans } from '../layout/move';
 import { CASE_WIDTH, insideWidth, ROW_WIDTH } from '../layout/sizes';
 import { GAP, type Span } from '../layout/placement';
+import { isDay } from '../dates';
+import { MAX_COVER_BYTES } from '../search/common';
 import { themeIds } from '../theme/definitions';
 import { newId } from './db';
 import { readLibrary, replaceLibrary } from './library';
@@ -88,9 +90,19 @@ function list(value: unknown): Fields[] {
   return value.map(object);
 }
 
-function text(value: unknown): string {
+/** Longest text accepted, more than the forms allow; notes are longer. */
+const MAX_TEXT = 1_000;
+const MAX_NOTES = 20_000;
+
+function text(value: unknown, max = MAX_TEXT): string {
   if (typeof value !== 'string') fail('not a text');
+  if (value.length > max) fail('text too long');
   return value;
+}
+
+function day(value: unknown): string {
+  const result = text(value);
+  return isDay(result) ? result : fail('not a real day');
 }
 
 function id(value: unknown): string {
@@ -112,17 +124,25 @@ function oneOf<T extends string>(known: readonly T[], value: unknown): T {
   return known.find((item) => item === value) ?? fail('unknown choice');
 }
 
+/** The bytes written in base64 in a data URL, if there are no more than `max`. */
+function bytesOf(base64: string, max: number): Uint8Array<ArrayBuffer> {
+  // Every 4 letters of base64 hold 3 bytes: checked before decoding anything.
+  if (Math.floor((base64.length * 3) / 4) > max + 2) fail('too big');
+  let bytes: Uint8Array<ArrayBuffer>;
+  try {
+    bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
+  } catch {
+    fail('damaged data');
+  }
+  return bytes.length > max ? fail('too big') : bytes;
+}
+
 function image(value: unknown): Blob {
   const match = /^data:(image\/(?:png|jpeg|gif|webp));base64,([a-z0-9+/]*={0,2})$/i.exec(
-    text(value),
+    text(value, Infinity),
   );
   if (!match) fail('not an image');
-  try {
-    const bytes = Uint8Array.from(atob(match[2]), (char) => char.charCodeAt(0));
-    return new Blob([bytes], { type: match[1] });
-  } catch {
-    fail('damaged image');
-  }
+  return new Blob([bytesOf(match[2], MAX_COVER_BYTES)], { type: match[1] });
 }
 
 /** Largest drawing accepted, per side. */
@@ -154,15 +174,9 @@ function fontId(value: unknown): string {
 }
 
 function fontData(value: unknown): Blob {
-  const match = /^data:[a-z0-9.+\/-]*;base64,([a-z0-9+/]*={0,2})$/i.exec(text(value));
+  const match = /^data:[a-z0-9.+\/-]*;base64,([a-z0-9+/]*={0,2})$/i.exec(text(value, Infinity));
   if (!match) fail('not a font');
-  try {
-    const bytes = Uint8Array.from(atob(match[1]), (char) => char.charCodeAt(0));
-    if (bytes.length > MAX_FONT_BYTES) fail('font too big');
-    return new Blob([bytes], { type: 'font/ttf' });
-  } catch {
-    fail('damaged font');
-  }
+  return new Blob([bytesOf(match[1], MAX_FONT_BYTES)], { type: 'font/ttf' });
 }
 
 async function fontList(value: unknown): Promise<CustomFont[]> {
@@ -189,7 +203,7 @@ const MAX_PROGRESS = 1_000_000;
 
 function progressNotes(value: unknown): ProgressNote[] {
   return list(value).map((raw) => ({
-    date: /^\d{4}-\d{2}-\d{2}$/.test(text(raw.date)) ? text(raw.date) : fail('bad date'),
+    date: day(raw.date),
     at: whole(raw.at, 0, MAX_PROGRESS),
   }));
 }
@@ -213,10 +227,10 @@ function book(raw: Fields): Omit<Book, 'x'> {
     vidrieraId: text(raw.vidrieraId),
   };
   const extras = {
-    year: optional(raw.year, (value) => number(value, -9999, 9999)),
-    dateRead: optional(raw.dateRead, text),
-    rating: optional(raw.rating, (value) => number(value, 1, 5)),
-    notes: optional(raw.notes, text),
+    year: optional(raw.year, (value) => whole(value, -9999, 9999)),
+    dateRead: optional(raw.dateRead, day),
+    rating: optional(raw.rating, (value) => whole(value, 1, 5)),
+    notes: optional(raw.notes, (value) => text(value, MAX_NOTES)),
     cover: optional(raw.cover, image),
     spineArt: optional(raw.spineArt, art),
     coverArt: optional(raw.coverArt, art),
@@ -258,7 +272,10 @@ function checkShelf(spans: Span[], capacity: number): void {
   }
 }
 
-export async function parseBackup(json: string): Promise<LibraryData> {
+/** A checked backup, and the day it was made if the file says so. */
+export type Backup = LibraryData & { exportedAt?: string };
+
+export async function parseBackup(json: string): Promise<Backup> {
   let parsed: unknown;
   try {
     parsed = JSON.parse(json);
@@ -266,6 +283,13 @@ export async function parseBackup(json: string): Promise<LibraryData> {
     fail('not JSON');
   }
   const file = object(parsed);
+  const data: Backup = await parseFile(file);
+  const made = typeof file.exportedAt === 'string' ? file.exportedAt.slice(0, 10) : undefined;
+  if (isDay(made)) data.exportedAt = made;
+  return data;
+}
+
+async function parseFile(file: Fields): Promise<LibraryData> {
   if (file.app !== APP) fail('not a backup of this app');
   if (file.version !== 1 && file.version !== VERSION) fail('unsupported version');
 
@@ -358,5 +382,10 @@ function checkPlaces(data: LibraryData | OldLibraryData): void {
 
 /** Replaces the library. If the file is invalid, nothing changes. */
 export async function importLibrary(json: string): Promise<void> {
-  await replaceLibrary(await parseBackup(json));
+  await importBackup(await parseBackup(json));
+}
+
+/** Replaces the library with a backup already checked by `parseBackup`. */
+export async function importBackup({ exportedAt: _, ...data }: Backup): Promise<void> {
+  await replaceLibrary(data);
 }

@@ -1,6 +1,7 @@
 import Dexie from 'dexie';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { exportLibrary, importLibrary, InvalidBackupError } from '../src/lib/data/backup';
+import { exportLibrary, importLibrary, InvalidBackupError, parseBackup } from '../src/lib/data/backup';
+import { MAX_COVER_BYTES } from '../src/lib/search/common';
 import { setLook, setWallArt } from '../src/lib/data/appearance';
 import { addFont, deleteFont } from '../src/lib/data/fonts';
 import {
@@ -16,7 +17,7 @@ import {
   type BookDetails,
   type LibraryData,
 } from '../src/lib/data/types';
-import { insideSpans, rowSpans, rowWithRoom } from '../src/lib/layout/move';
+import { applyChanges, insideSpans, planMove, rowSpans, rowWithRoom } from '../src/lib/layout/move';
 import { GAP, type Span } from '../src/lib/layout/placement';
 import { CASE_FRAME, insideWidth, ROW_WIDTH } from '../src/lib/layout/sizes';
 
@@ -134,6 +135,52 @@ describe('books', () => {
   });
 });
 
+describe('dropping', () => {
+  it('saves exactly what the preview showed', async () => {
+    // A crowded row of books of different widths, with small gaps.
+    const ids: string[] = [];
+    for (let i = 0; i < 14; i++) ids.push(await add(`b${i}`, DEFAULT_ROW_ID, '', 24 + ((i * 7) % 25)));
+    const start = await db.books.toArray();
+    const moving = ids[3];
+    for (let wanted = -40; wanted <= ROW_WIDTH + 40; wanted += 3) {
+      await db.books.bulkPut(start);
+      const data = await readLibrary();
+      const changes = planMove(data, 'book', moving, onRow(DEFAULT_ROW_ID), wanted);
+      const saved = await moveItem('book', moving, onRow(DEFAULT_ROW_ID), wanted);
+      expect(saved).toBe(changes !== null);
+      if (!changes) continue;
+      const byId = (a: (string | number)[], b: (string | number)[]) => String(a[0]).localeCompare(String(b[0]));
+      const shown = applyChanges(data, changes).books.map((book) => [book.id, book.x]).sort(byId);
+      const result = (await readLibrary()).books.map((book) => [book.id, book.x]).sort(byId);
+      expect(result, `dropped at ${wanted}`).toEqual(shown);
+    }
+  });
+});
+
+describe('backup checks', () => {
+  it('refuse impossible values and huge covers, and tell the day the backup was made', async () => {
+    const one = await createBook({ ...details('one'), dateRead: '2026-01-02', rating: 4, year: 1999 });
+    const file = await exportLibrary();
+    expect((await parseBackup(file)).exportedAt).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    const replaced = [
+      ['"dateRead":"2026-01-02"', '"dateRead":"2026-02-30"'],
+      ['"rating":4', '"rating":2.5'],
+      ['"year":1999', '"year":0.5'],
+      ['"title":"one"', `"title":"${'x'.repeat(1001)}"`],
+    ];
+    for (const [from, to] of replaced) {
+      expect(file).toContain(from);
+      await expect(importLibrary(file.replace(from, to)), to.slice(0, 30)).rejects.toThrow(InvalidBackupError);
+    }
+    const big = `data:image/png;base64,${'A'.repeat(Math.ceil((MAX_COVER_BYTES + 10) / 3) * 4)}`;
+    const withCover = file.replace('"title":"one"', `"title":"one","cover":"${big}"`);
+    await expect(importLibrary(withCover)).rejects.toThrow(InvalidBackupError);
+    const small = withCover.replace(big, 'data:image/png;base64,AAAA');
+    await importLibrary(small);
+    expect((await getBook(one.id)).cover?.size).toBe(3);
+  });
+});
+
 describe('reading progress', () => {
   it('keeps the notes in date order, and edits do not lose them', async () => {
     const one = await add('one');
@@ -154,9 +201,12 @@ describe('reading progress', () => {
     const one = await add('one');
     await addProgress(one, { date: '2026-03-01', at: 40 });
     await addProgress(one, { date: '2026-03-05', at: 90 });
-    await removeProgress(one, 0);
+    const first = { date: '2026-03-01', at: 40 };
+    await removeProgress(one, 0, first);
+    // A second click on the same button finds another note there, and does nothing.
+    await removeProgress(one, 0, first);
     expect((await getBook(one)).progress).toEqual([{ date: '2026-03-05', at: 90 }]);
-    await removeProgress(one, 0);
+    await removeProgress(one, 0, { date: '2026-03-05', at: 90 });
     expect(await getBook(one)).not.toHaveProperty('progress');
     await finishOn(one, '2026-03-05');
     expect((await getBook(one)).dateRead).toBe('2026-03-05');

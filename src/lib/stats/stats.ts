@@ -1,4 +1,5 @@
 // The numbers of the reading statistics. Plain functions: nothing here touches the screen.
+import { readDay } from '../dates';
 import { FORMATS, type Book, type Format, type LibraryData } from '../data/types';
 
 /** A book with a usable "Date read". */
@@ -35,16 +36,6 @@ export function withFormat(books: Book[], format?: Format): Book[] {
   return format ? books.filter((book) => (book.format ?? 'book') === format) : books;
 }
 
-/** The year and month of a date written as YYYY-MM-DD, if it is a real day. */
-function readDay(text: string | undefined): { year: number; month: number } | undefined {
-  const parts = /^([1-9]\d{3})-(\d{2})-(\d{2})$/.exec(text ?? '');
-  if (!parts) return;
-  const [year, month, day] = parts.slice(1).map(Number);
-  // A day that does not exist, like 30 February, moves to another month.
-  const date = new Date(Date.UTC(year, month - 1, day));
-  if (date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) return;
-  return { year, month };
-}
 
 /** The books with a date, in the order they were read: oldest first. */
 export function timeline(books: Book[]): ReadBook[] {

@@ -1,5 +1,6 @@
 // Manga, manhwa, manhua and novel search using anilist.co. Only the text you search for is sent.
 import type { Format } from '../data/types';
+import { cleanText, downloadCover, searchSignal } from './common';
 
 export interface AniListResult {
   key: string;
@@ -41,9 +42,6 @@ export function toFormat(format: unknown, country: unknown): Format {
   return 'manga';
 }
 
-function text(value: unknown): string | undefined {
-  return typeof value === 'string' && value.trim() ? value.trim() : undefined;
-}
 
 function authorOf(staff: unknown): string {
   const edges: unknown[] = Array.isArray((staff as { edges?: unknown })?.edges)
@@ -51,8 +49,8 @@ function authorOf(staff: unknown): string {
     : [];
   const people = edges.flatMap((edge) => {
     const e = edge as { role?: unknown; node?: { name?: { full?: unknown } } } | null;
-    const name = text(e?.node?.name?.full);
-    return name ? [{ role: text(e?.role) ?? '', name }] : [];
+    const name = cleanText(e?.node?.name?.full);
+    return name ? [{ role: cleanText(e?.role) ?? '', name }] : [];
   });
   const writers = people.filter((person) => WRITER_ROLE.test(person.role));
   const chosen = writers.length > 0 ? writers : people;
@@ -65,7 +63,7 @@ export function parseAniListResults(json: unknown): AniListResult[] {
   if (!Array.isArray(media)) throw new Error('Unexpected answer from AniList');
   return media.flatMap((item): AniListResult[] => {
     if (!Number.isInteger(item?.id)) return [];
-    const title = text(item.title?.english) ?? text(item.title?.romaji);
+    const title = cleanText(item.title?.english) ?? cleanText(item.title?.romaji);
     if (!title) return [];
     const year = item.startDate?.year;
     const chapters = item.chapters;
@@ -89,7 +87,7 @@ export async function searchAniList(query: string, signal?: AbortSignal): Promis
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
     body: JSON.stringify({ query: QUERY, variables: { search: query } }),
-    signal,
+    signal: searchSignal(signal),
   });
   if (!response.ok) throw new Error(`AniList answered ${response.status}`);
   return parseAniListResults(await response.json());
@@ -97,13 +95,5 @@ export async function searchAniList(query: string, signal?: AbortSignal): Promis
 
 /** Returns nothing if the cover cannot be downloaded; the book then has a drawn cover. */
 export async function fetchCoverFrom(url: string): Promise<Blob | undefined> {
-  if (!COVER_HOST.test(url)) return undefined;
-  try {
-    const response = await fetch(url, { signal: AbortSignal.timeout(10_000) });
-    if (!response.ok) return undefined;
-    const blob = await response.blob();
-    return /^image\/(png|jpeg|gif|webp)$/.test(blob.type) ? blob : undefined;
-  } catch {
-    return undefined;
-  }
+  return COVER_HOST.test(url) ? downloadCover(url) : undefined;
 }

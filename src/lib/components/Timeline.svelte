@@ -3,7 +3,7 @@
   books, and small bookmarks for the notes of how far you were.
 -->
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onMount, tick } from 'svelte';
   import { formatDate } from '../dates';
   import { language, t } from '../i18n';
   import type { TimelineEntry } from '../stats/stats';
@@ -20,21 +20,42 @@
     onpick: (entry: TimelineEntry) => void;
   } = $props();
 
-  let ribbon: HTMLOListElement;
+  let ribbon: HTMLOListElement | undefined = $state();
+
+  /** How many entries are drawn, from the newest: a long ribbon is slow to draw. */
+  const STEP = 100;
+  // The window is created anew each time it opens, so this starts from the props.
+  // svelte-ignore state_referenced_locally
+  const wanted = items.length - items.findIndex((item) => item.key === focus);
+  // svelte-ignore state_referenced_locally
+  let count = $state(Math.max(STEP, wanted <= items.length ? wanted : 0));
+  const shown = $derived(items.slice(-count));
+  const older = $derived(items.length - shown.length);
+
+  async function showOlder() {
+    const before = ribbon!.scrollWidth - ribbon!.scrollLeft;
+    count += STEP;
+    await tick();
+    // The same books stay in view; the older ones appear to their left.
+    ribbon!.scrollLeft = ribbon!.scrollWidth - before;
+  }
 
   onMount(() => {
     // One frame later, when the window is on screen and has its size.
-    requestAnimationFrame(() => {
+    const frame = requestAnimationFrame(() => {
+      if (!ribbon) return;
       const chosen = [...ribbon.querySelectorAll<HTMLElement>('[data-entry]')].find(
         (element) => element.dataset.entry === focus,
       );
       if (chosen) chosen.focus();
       else ribbon.scrollLeft = ribbon.scrollWidth;
     });
+    return () => cancelAnimationFrame(frame);
   });
 
-  const month = (date: string) =>
-    new Date(`${date}T00:00:00`).toLocaleDateString($language, { day: 'numeric', month: 'short' });
+  // Building a date formatter is slow: one for the whole ribbon.
+  const dayMonth = $derived(new Intl.DateTimeFormat($language, { day: 'numeric', month: 'short' }));
+  const month = (date: string) => dayMonth.format(new Date(`${date}T00:00:00`));
 
   /** "p. 120", or "ch. 40–150" for several notes. */
   const where = ({ book, from, to }: TimelineEntry) =>
@@ -45,9 +66,12 @@
 </script>
 
 <ol bind:this={ribbon} aria-label={$t('timeline')}>
-  {#each items as item, i (item.key)}
+  {#if older}
+    <li class="older"><button onclick={showOlder}>{$t('showOlder', { count: Math.min(STEP, older) })}</button></li>
+  {/if}
+  {#each shown as item, i (item.key)}
     <li class:note={item.to !== undefined}>
-      <span class="year">{items[i - 1]?.year === item.year ? '' : item.year}</span>
+      <span class="year">{shown[i - 1]?.year === item.year ? '' : item.year}</span>
       {#if item.to === undefined}
         <button
           data-entry={item.key}
@@ -123,6 +147,9 @@
     background: var(--panel);
     content: '';
   }
+
+  li.older { flex-basis: 120px; align-self: center; grid-template-rows: auto; }
+  .older button { padding: 8px; border: 2px solid var(--accent); color: var(--accent); white-space: normal; }
 
   /* A progress note: a bookmark ribbon in the colors of its book, and a smaller knot. */
   li.note { flex-basis: 22px; min-width: 0; }

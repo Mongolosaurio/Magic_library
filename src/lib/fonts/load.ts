@@ -8,8 +8,16 @@ async function face(id: string, data: Blob): Promise<FontFace> {
   return new FontFace(customFamily(id), await data.arrayBuffer()).load();
 }
 
+// Updates wait for the one before, so a font is never loaded twice at once.
+let queue = Promise.resolve();
+
 /** Loads new fonts and forgets deleted ones. Call it whenever the library changes. */
-export async function syncFonts(fonts: CustomFont[]): Promise<void> {
+export function syncFonts(fonts: CustomFont[]): Promise<void> {
+  queue = queue.then(() => sync(fonts));
+  return queue;
+}
+
+async function sync(fonts: CustomFont[]): Promise<void> {
   for (const [id, font] of loaded) {
     if (!fonts.some((item) => item.id === id)) {
       document.fonts.delete(font);

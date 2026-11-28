@@ -199,3 +199,13 @@ export function targetAt(
     ? { place: { rowId, vidrieraId: vidriera.id }, x: x - vidriera.x - CASE_FRAME - offsetX }
     : { place: { rowId, vidrieraId: '' }, x: x - offsetX };
 }
+
+/** The row's name, or its number counting from the top of its own bookcase. */
+export function rowLabel(data: LibraryData, rowId: string): string {
+  const row = data.rows.find((item) => item.id === rowId);
+  if (row?.name) return row.name;
+  const sameCase = data.rows
+    .filter((item) => item.bookcaseId === row?.bookcaseId)
+    .sort((a, b) => a.position - b.position);
+  return String(sameCase.findIndex((item) => item.id === rowId) + 1);
+}

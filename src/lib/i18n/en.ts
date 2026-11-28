@@ -98,7 +98,7 @@ export const en = {
   backupHelp: 'Your books are saved only on this device. Export a copy to keep it safe or to move it to another device.',
   exportLibrary: 'Export library',
   importLibrary: 'Import library',
-  confirmImport: 'Replace the whole library with the file ({count} books)? Export first if you want to keep the current one.',
+  confirmImport: 'Replace the whole library with this backup from {date} ({count} books)? A copy of your current library is downloaded first.',
   importDone: 'Library imported.',
   importInvalid: 'That file is not a valid library backup. Nothing was changed.',
   protect: 'Protect saved data',
@@ -262,6 +262,8 @@ export const en = {
   searchPrivacyAniList: 'Your search text is sent to anilist.co.',
   searchNovels: 'Web novels',
   searchPrivacyKitsu: 'Your search text is sent to kitsu.io.',
+  unknownDay: 'an unknown day',
+  showOlder: 'Show {count} older',
 };
 
 export type Messages = typeof en;

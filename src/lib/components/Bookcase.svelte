@@ -3,7 +3,7 @@
   import { dragHandleZone, type DndEvent } from 'svelte-dnd-action';
   import { createRow, deleteBookcase, reorderRows } from '../data/containers';
   import { DEFAULT_BOOKCASE_ID, type Bookcase, type LibraryData, type Row } from '../data/types';
-  import { FLIP_MS } from '../dnd';
+  import { FLIP_MS, TOUCH_DELAY_MS } from '../dnd';
   import { fontFamily } from '../fonts/fonts';
   import { rowWithRoom } from '../layout/move';
   import { t } from '../i18n';
@@ -79,6 +79,7 @@
       type: 'rows',
       flipDurationMs: FLIP_MS,
       dragDisabled: !ui.editing,
+      delayTouchStart: TOUCH_DELAY_MS,
     }}
     onconsider={consider}
     onfinalize={finalize}

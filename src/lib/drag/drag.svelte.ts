@@ -3,13 +3,13 @@
 import { tick } from 'svelte';
 import { get } from 'svelte/store';
 import { moveItem } from '../data/moves';
+import { TOUCH_DELAY_MS } from '../dnd';
 import type { ItemKind, LibraryData, Place } from '../data/types';
 import { t } from '../i18n';
-import { applyChanges, planMove, targetAt, type Changes } from '../layout/move';
-import { CASE_HEIGHT, ROW_WIDTH } from '../layout/sizes';
+import { applyChanges, planMove, rowLabel, targetAt, type Changes } from '../layout/move';
+import { CASE_FRAME, CASE_HEIGHT, ROW_WIDTH } from '../layout/sizes';
 import { notify } from '../ui.svelte';
 
-const TOUCH_DELAY_MS = 300;
 const MOUSE_START_PX = 5;
 const TOUCH_SLOP_PX = 10;
 const KEY_STEP = 8;
@@ -28,8 +28,11 @@ interface Dragging {
   pointer?: { x: number; y: number; offsetY: number; scale: number };
   /** Present when moving with the keyboard: a point on a row, in units. */
   cursor?: { rowId: string; x: number };
-  /** Where it would land; no changes means there is no room. */
-  target?: { place: Place; changes: Changes | null };
+  /**
+   * Where it would land; no changes means there is no room. `x` is the spot aimed at:
+   * saving plans again from it, so the result is the same as the preview.
+   */
+  target?: { place: Place; x: number; changes: Changes | null };
 }
 
 /** What a screen reader says while moving with the keyboard. */
@@ -59,7 +62,7 @@ function aim(rowId: string, x: number): void {
   const current = state.current!;
   const aimed = targetAt(current.data, current.kind, rowId, x, current.offsetX);
   const changes = planMove(current.data, current.kind, current.id, aimed.place, aimed.x);
-  state.current = { ...current, target: { place: aimed.place, changes } };
+  state.current = { ...current, target: { place: aimed.place, x: aimed.x, changes } };
 }
 
 async function drop(): Promise<void> {
@@ -70,10 +73,9 @@ async function drop(): Promise<void> {
     notify('noRoom');
     return cancel();
   }
-  const x = target.changes[kind === 'book' ? 'books' : 'vidrieras'].get(id)!.x;
   try {
     // The preview stays on screen until the change is saved.
-    if (!(await moveItem(kind, id, target.place, x))) notify('noRoom');
+    if (!(await moveItem(kind, id, target.place, target.x))) notify('noRoom');
   } finally {
     if (state.current?.data === data) state.current = null;
   }
@@ -211,13 +213,9 @@ function describe(): void {
   }
   const { rowId, vidrieraId } = current.target.place;
   const vidriera = current.data.vidrieras.find((item) => item.id === vidrieraId);
-  const rows = current.data.rows;
   announcement.text = vidriera
     ? translate('movingToCase', { name: current.name, place: vidriera.name })
-    : translate('movingToRow', {
-        name: current.name,
-        row: rows.find((row) => row.id === rowId)?.name || String(rows.findIndex((r) => r.id === rowId) + 1),
-      });
+    : translate('movingToRow', { name: current.name, row: rowLabel(current.data, rowId) });
 }
 
 function pickUp(params: Params): void {
@@ -228,7 +226,7 @@ function pickUp(params: Params): void {
       : data.vidrieras.find((item) => item.id === id)!;
   const vidrieraId = 'vidrieraId' in thing ? thing.vidrieraId : '';
   const inside = data.vidrieras.find((item) => item.id === vidrieraId);
-  const x = thing.x + (inside ? inside.x + 8 : 0) + width / 2;
+  const x = thing.x + (inside ? inside.x + CASE_FRAME : 0) + width / 2;
   state.current = { kind, id, name, width, data, offsetX: width / 2, cursor: { rowId: thing.rowId, x } };
   aim(thing.rowId, x);
   describe();

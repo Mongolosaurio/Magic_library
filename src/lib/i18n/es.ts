@@ -100,7 +100,7 @@ export const es: Messages = {
   backupHelp: 'Tus libros se guardan solo en este dispositivo. Exporta una copia para conservarlos o llevarlos a otro dispositivo.',
   exportLibrary: 'Exportar librería',
   importLibrary: 'Importar librería',
-  confirmImport: '¿Sustituir toda la librería por el archivo ({count} libros)? Exporta antes si quieres conservar la actual.',
+  confirmImport: '¿Sustituir toda la librería por esta copia del {date} ({count} libros)? Antes se descarga una copia de tu librería actual.',
   importDone: 'Librería importada.',
   importInvalid: 'Ese archivo no es una copia válida. No se ha cambiado nada.',
   protect: 'Proteger los datos',
@@ -264,4 +264,6 @@ export const es: Messages = {
   searchPrivacyAniList: 'El texto de búsqueda se envía a anilist.co.',
   searchNovels: 'Novelas web',
   searchPrivacyKitsu: 'El texto de búsqueda se envía a kitsu.io.',
+  unknownDay: 'día desconocido',
+  showOlder: 'Mostrar {count} anteriores',
 };

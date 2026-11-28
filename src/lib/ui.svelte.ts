@@ -55,6 +55,8 @@ export function showBookcase(id: string): void {
 }
 
 function ask(message: string, initial?: string): Promise<string | null> {
+  // An open question is cancelled, so whatever waits for it does not wait forever.
+  ui.question?.answer(null);
   return new Promise((resolve) => {
     ui.question = {
       message,

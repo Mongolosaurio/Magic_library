@@ -58,7 +58,7 @@
             class="remove"
             aria-label={$t('deleteProgress', { date: formatDate(note.date, $language) })}
             title={$t('deleteProgress', { date: formatDate(note.date, $language) })}
-            onclick={() => removeProgress(book.id, index)}
+            onclick={() => removeProgress(book.id, index, note)}
           >×</button>
         </li>
       {/each}

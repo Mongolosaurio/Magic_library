@@ -53,10 +53,15 @@ export async function addProgress(id: string, note: ProgressNote): Promise<void>
   });
 }
 
-/** Removes the note in position `index` (counting from the oldest). */
-export async function removeProgress(id: string, index: number): Promise<void> {
+/**
+ * Removes the note in position `index` (counting from the oldest), only if it is still
+ * `note`: a quick second click must not remove the next one.
+ */
+export async function removeProgress(id: string, index: number, note: ProgressNote): Promise<void> {
   await db.books.where('id').equals(id).modify((book) => {
-    const notes = (book.progress ?? []).filter((_, i) => i !== index);
+    const old = book.progress?.[index];
+    if (old?.date !== note.date || old.at !== note.at) return;
+    const notes = book.progress!.filter((_, i) => i !== index);
     if (notes.length) book.progress = notes;
     else delete book.progress;
   });
