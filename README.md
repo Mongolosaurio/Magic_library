@@ -46,8 +46,15 @@ saved with your library and included in backups.
   frame, painted wood.
 - **Lettering:** font, size and color of each title; font and color of bookcase, row and
   display case names ("Name and style"). Upload your own fonts, up to 2 MB each.
-- **Each book:** type (book, worn-out book, paper or bamboo scroll), shape, emblem, colors,
-  size and pattern of the spine, magic glow or sparkles, paintings.
+- **Each book:** type (book, worn-out book, paper or bamboo scroll, paperback or manga
+  volume, grimoire, hardcover with dust jacket), shape, pattern (plain, bands, runes, gems,
+  stars, scales, vines, chains, checkers), colors and size of the spine, emblem, volume
+  number, metal corners or clasp, bookmark ribbon (by itself while you are reading), magic
+  glow or sparkles, paintings.
+- **Title on the spine:** it is fitted by itself: one to three lines, broken between words,
+  smaller letters before anything is cut; short titles go across. You can choose a shorter
+  text for the spine, the direction (top to bottom, bottom to top, across), capitals, spaced
+  letters, and ink, gold, silver or embossed letters.
 
 ## Reading statistics
 Click the magic object on the wall (on narrow windows, the "Statistics" button) to see books
@@ -104,7 +111,7 @@ thanks to offline mode. A desktop icon can run it: a `.desktop` file with
 | `src/lib/search/` | Online search: Open Library (books), AniList (manga) and Kitsu (web novels) |
 | `src/lib/stats/` | Counting for the reading statistics |
 | `src/lib/i18n/` | Texts in English (`en.ts`) and Spanish (`es.ts`) |
-| `src/lib/theme/` | Themes, colors and pixel art |
+| `src/lib/theme/` | Themes, colors and pixel art (`theme/spine/` draws the books) |
 | `src/lib/ui.svelte.ts` | What is open on screen |
 | `tests/` | Automatic tests |
 | `public/`, `scripts/` | App icons and the script that draws them |

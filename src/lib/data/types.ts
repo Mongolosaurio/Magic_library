@@ -6,11 +6,13 @@ import type { CustomFont } from '../fonts/fonts';
 import type { PixelArt } from '../paint/art';
 import type { ThemeId } from '../theme/definitions';
 
-export const SPINE_PATTERNS = ['plain', 'bands', 'runes', 'gems'] as const;
+export const SPINE_PATTERNS = [
+  'plain', 'bands', 'runes', 'gems', 'stars', 'scales', 'vines', 'chains', 'checkers',
+] as const;
 export type SpinePattern = (typeof SPINE_PATTERNS)[number];
 
-/** What stands on the shelf. `paper` and `bamboo` are scrolls. */
-export const BOOK_KINDS = ['book', 'worn', 'paper', 'bamboo'] as const;
+/** What stands on the shelf. `paper` and `bamboo` are scrolls; `jacket` has a dust jacket. */
+export const BOOK_KINDS = ['book', 'worn', 'paper', 'bamboo', 'paperback', 'grimoire', 'jacket'] as const;
 export type BookKind = (typeof BOOK_KINDS)[number];
 /** What the book is. The first one is the normal one. */
 export const FORMATS = ['book', 'manga', 'manhwa', 'manhua', 'lightNovel', 'webNovel'] as const;
@@ -34,6 +36,22 @@ export type Emblem = (typeof EMBLEMS)[number];
 
 export const EFFECTS = ['glow', 'sparkles'] as const;
 export type Effect = (typeof EFFECTS)[number];
+
+/** Which way the title is written on the spine. `auto` writes short titles across. */
+export const TITLE_DIRECTIONS = ['auto', 'down', 'up', 'across'] as const;
+export type TitleDirection = (typeof TITLE_DIRECTIONS)[number];
+/** How the letters of the title look. */
+export const TITLE_FINISHES = ['ink', 'gold', 'silver', 'embossed'] as const;
+export type TitleFinish = (typeof TITLE_FINISHES)[number];
+/** Metal parts on the spine, and which ones. */
+export const METALS = ['gold', 'silver', 'iron'] as const;
+export type Metal = (typeof METALS)[number];
+export const FITTINGS = ['corners', 'clasp', 'both'] as const;
+export type Fittings = (typeof FITTINGS)[number];
+/** The bookmark ribbon: `auto` shows it while you are reading the book. */
+export const RIBBONS = ['auto', 'on', 'off'] as const;
+export type Ribbon = (typeof RIBBONS)[number];
+export const VOLUME = { min: 1, max: 9999 } as const;
 
 /** Choices for how a bookcase looks. The first of each is the normal one. */
 export const MATERIALS = ['theme', 'oak', 'walnut', 'stone', 'crystal'] as const;
@@ -137,6 +155,23 @@ export interface BookDetails {
   spineArt?: PixelArt;
   /** Only used with painted spines. */
   hideSpineTitle?: boolean;
+  /** A shorter text for the spine; the full title is used everywhere else. */
+  spineText?: string;
+  /** Left out for `auto`. */
+  titleDirection?: TitleDirection;
+  titleCapitals?: boolean;
+  /** Letters spaced wider. */
+  titleSpaced?: boolean;
+  /** Left out for plain ink. */
+  titleFinish?: TitleFinish;
+  /** Metal corners or a clasp, in this metal. */
+  metal?: Metal;
+  fittings?: Fittings;
+  /** Its number in a series. */
+  volume?: number;
+  /** Left out for `auto`. */
+  ribbon?: Ribbon;
+  ribbonColor?: string;
   /** A magic effect on the shelf, in the chosen color. */
   effect?: Effect;
   effectColor?: string;

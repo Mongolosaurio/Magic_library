@@ -181,6 +181,25 @@ describe('backup checks', () => {
   });
 });
 
+describe('book looks', () => {
+  it('keep the new spine choices in backups, and refuse unknown ones', async () => {
+    const extras = {
+      kind: 'grimoire', spinePattern: 'scales', spineText: 'LOTR I', titleDirection: 'up', titleCapitals: true,
+      titleSpaced: true, titleFinish: 'gold', metal: 'iron', fittings: 'both', volume: 3, ribbon: 'on',
+      ribbonColor: '#123456',
+    } as const;
+    const one = await createBook({ ...details('one'), ...extras });
+    const file = await exportLibrary();
+    await deleteBook(one.id);
+    await importLibrary(file);
+    expect(await getBook(one.id)).toMatchObject(extras);
+    for (const [from, to] of [['"up"', '"sideways"'], ['"volume":3', '"volume":0'], ['"iron"', '"tin"'], ['"scales"', '"plaid"']]) {
+      expect(file).toContain(from);
+      await expect(importLibrary(file.replace(from, to))).rejects.toThrow(InvalidBackupError);
+    }
+  });
+});
+
 describe('reading progress', () => {
   it('keeps the notes in date order, and edits do not lose them', async () => {
     const one = await add('one');

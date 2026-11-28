@@ -17,3 +17,16 @@ export function paintCanvas(canvas: HTMLCanvasElement, { width, height, cells }:
   });
   canvas.getContext('2d')!.putImageData(image, 0, 0);
 }
+
+let spare: HTMLCanvasElement | undefined;
+
+/**
+ * The drawing as a PNG picture usable in CSS. Browsers show many small PNGs faster than
+ * the same drawings as SVG. Outside a browser (tests) it returns nothing.
+ */
+export function pngUrl(grid: Grid): string | undefined {
+  if (typeof document === 'undefined') return undefined;
+  spare ??= document.createElement('canvas');
+  paintCanvas(spare, grid);
+  return `url("${spare.toDataURL('image/png')}")`;
+}

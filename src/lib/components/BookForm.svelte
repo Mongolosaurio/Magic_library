@@ -6,7 +6,18 @@
     BOOK_KINDS,
     EFFECTS,
     EMBLEMS,
+    FITTINGS,
     FORMATS,
+    METALS,
+    RIBBONS,
+    TITLE_DIRECTIONS,
+    TITLE_FINISHES,
+    VOLUME,
+    type Fittings,
+    type Metal,
+    type Ribbon,
+    type TitleDirection,
+    type TitleFinish,
     SHAPES,
     UNITS,
     type Format,
@@ -52,7 +63,10 @@
   // The form works on a copy; later changes in the library do not overwrite what you type.
   const start = untrack((): BookDetails => {
     const existing = data.books.find((book) => book.id === bookId);
-    return existing ?? { title: '', author: '', ...randomSpine(), ...prefill };
+    if (existing) return existing;
+    // Comics and novels found online stand as paperback volumes.
+    const comic = prefill?.format && prefill.format !== 'book';
+    return { title: '', author: '', ...randomSpine(), ...(comic && { kind: 'paperback' as const }), ...prefill };
   });
 
   let title = $state(start.title);
@@ -81,6 +95,19 @@
   let emblem = $state<Emblem | ''>(start.emblem ?? '');
   let effect = $state<Effect | ''>(start.effect ?? '');
   let effectColor = $state(start.effectColor ?? start.accentColor);
+  let spineText = $state(start.spineText ?? '');
+  let titleDirection = $state<TitleDirection>(start.titleDirection ?? 'auto');
+  let titleCapitals = $state(start.titleCapitals ?? false);
+  let titleSpaced = $state(start.titleSpaced ?? false);
+  let titleFinish = $state<TitleFinish>(start.titleFinish ?? 'ink');
+  let metal = $state<Metal | ''>(start.metal ?? '');
+  let fittings = $state<Fittings>(start.fittings ?? 'corners');
+  let volume = $state<number | null | undefined>(start.volume);
+  let ribbon = $state<Ribbon>(start.ribbon ?? 'auto');
+  const RIBBON_COLOR = '#c0392b';
+  let ribbonColor = $state(start.ribbonColor ?? RIBBON_COLOR);
+  /** Metal parts fit bound books; printed covers and scrolls have none. */
+  const metalFits = $derived(kind === 'book' || kind === 'worn' || kind === 'grimoire');
   let painting = $state<'spine' | 'cover'>();
   let saving = $state(false);
 
@@ -103,13 +130,22 @@
     ...(coverArt && { coverArt }),
     ...(effect && { effect, effectColor }),
     ...(kind !== 'book' && { kind }),
-    ...(kind === 'book' && shape !== 'straight' && { shape }),
+    ...((kind === 'book' || kind === 'worn') && shape !== 'straight' && { shape }),
     ...(emblem && { emblem }),
     ...(titleFont && { titleFont }),
     ...(titleSize !== TITLE_SIZE.normal && { titleSize }),
     ...(titleColor && { titleColor }),
     ...(spineArt && { spineArt }),
     ...(spineArt && hideSpineTitle && { hideSpineTitle }),
+    ...(spineText.trim() && { spineText: spineText.trim() }),
+    ...(titleDirection !== 'auto' && { titleDirection }),
+    ...(titleCapitals && { titleCapitals }),
+    ...(titleSpaced && { titleSpaced }),
+    ...(titleFinish !== 'ink' && { titleFinish }),
+    ...(metal && metalFits && { metal, fittings }),
+    ...(typeof volume === 'number' && volume >= VOLUME.min && { volume: Math.min(VOLUME.max, Math.trunc(volume)) }),
+    ...(ribbon !== 'auto' && { ribbon }),
+    ...(ribbon !== 'off' && ribbonColor !== RIBBON_COLOR && { ribbonColor }),
   }));
 
   /** Comics and web novels are usually counted in chapters. */
@@ -118,7 +154,9 @@
   }
 
   function surprise() {
-    ({ spineColor, accentColor, spineHeight, spineWidth, spinePattern } = randomSpine());
+    const look = randomSpine(true);
+    ({ spineColor, accentColor, spineHeight, spineWidth, spinePattern } = look);
+    kind = look.kind ?? 'book';
   }
 
   function cancel() {
@@ -213,7 +251,7 @@
               {/each}
             </select>
           </label>
-          {#if kind === 'book'}
+          {#if kind === 'book' || kind === 'worn'}
             <label>
               {$t('shape')}
               <select bind:value={shape}>
@@ -232,29 +270,6 @@
                 {/each}
               </select>
             </label>
-          {/if}
-          <label>
-            {$t('emblem')}
-            <select bind:value={emblem}>
-              <option value="">{$t('emblem_none')}</option>
-              {#each EMBLEMS as option}
-                <option value={option}>{$t(`emblem_${option}`)}</option>
-              {/each}
-            </select>
-          </label>
-        </div>
-        <div class="pair">
-          <label>
-            {$t('effect')}
-            <select bind:value={effect}>
-              <option value="">{$t('effect_none')}</option>
-              {#each EFFECTS as option}
-                <option value={option}>{$t(`effect_${option}`)}</option>
-              {/each}
-            </select>
-          </label>
-          {#if effect}
-            <label>{$t('effectColor')}<input type="color" bind:value={effectColor} /></label>
           {/if}
         </div>
         <label>{$t('height')}<input type="range" bind:value={spineHeight} {...SPINE_HEIGHT} /></label>
@@ -276,12 +291,112 @@
     <fieldset class="stack">
       <legend>{$t('titleStyle')}</legend>
       <div class="options stack">
+        <label>
+          {$t('spineText')}
+          <input bind:value={spineText} maxlength="120" placeholder={title} aria-describedby="spine-text-hint" />
+        </label>
+        <p class="muted" id="spine-text-hint">{$t('spineTextHint')}</p>
+        <div class="pair">
+          <label>
+            {$t('titleDirection')}
+            <select bind:value={titleDirection}>
+              {#each TITLE_DIRECTIONS as option}
+                <option value={option}>{$t(`direction_${option}`)}</option>
+              {/each}
+            </select>
+          </label>
+          <label>
+            {$t('titleFinish')}
+            <select bind:value={titleFinish}>
+              {#each TITLE_FINISHES as option}
+                <option value={option}>{$t(`finish_${option}`)}</option>
+              {/each}
+            </select>
+          </label>
+        </div>
+        <div class="pair">
+          <label class="check"><input type="checkbox" bind:checked={titleCapitals} />{$t('titleCapitals')}</label>
+          <label class="check"><input type="checkbox" bind:checked={titleSpaced} />{$t('titleSpaced')}</label>
+        </div>
         <FontPicker bind:value={titleFont} fonts={data.fonts ?? []} label={$t('font')} sample={title || $t('title')} />
         <label>
           {$t('size')}
           <input type="range" bind:value={titleSize} min={TITLE_SIZE.min} max={TITLE_SIZE.max} />
         </label>
-        <ColorChoice bind:value={titleColor} label={$t('ownColor')} />
+        {#if titleFinish === 'ink'}
+          <ColorChoice bind:value={titleColor} label={$t('ownColor')} />
+        {/if}
+      </div>
+    </fieldset>
+
+    <fieldset class="stack">
+      <legend>{$t('extras')}</legend>
+      <div class="options stack">
+        <div class="pair">
+          <label>
+            {$t('emblem')}
+            <select bind:value={emblem}>
+              <option value="">{$t('emblem_none')}</option>
+              {#each EMBLEMS as option}
+                <option value={option}>{$t(`emblem_${option}`)}</option>
+              {/each}
+            </select>
+          </label>
+          <label>
+            {$t('volume')}
+            <input type="number" bind:value={volume} min={VOLUME.min} max={VOLUME.max} step="1" />
+          </label>
+        </div>
+        {#if metalFits}
+          <div class="pair">
+            <label>
+              {$t('metal')}
+              <select bind:value={metal}>
+                <option value="">{$t('noMetal')}</option>
+                {#each METALS as option}
+                  <option value={option}>{$t(`metal_${option}`)}</option>
+                {/each}
+              </select>
+            </label>
+            {#if metal}
+              <label>
+                {$t('fittings')}
+                <select bind:value={fittings}>
+                  {#each FITTINGS as option}
+                    <option value={option}>{$t(`fittings_${option}`)}</option>
+                  {/each}
+                </select>
+              </label>
+            {/if}
+          </div>
+        {/if}
+        <div class="pair">
+          <label>
+            {$t('ribbon')}
+            <select bind:value={ribbon}>
+              {#each RIBBONS as option}
+                <option value={option}>{$t(`ribbon_${option}`)}</option>
+              {/each}
+            </select>
+          </label>
+          {#if ribbon !== 'off'}
+            <label>{$t('ribbonColor')}<input type="color" bind:value={ribbonColor} /></label>
+          {/if}
+        </div>
+        <div class="pair">
+          <label>
+            {$t('effect')}
+            <select bind:value={effect}>
+              <option value="">{$t('effect_none')}</option>
+              {#each EFFECTS as option}
+                <option value={option}>{$t(`effect_${option}`)}</option>
+              {/each}
+            </select>
+          </label>
+          {#if effect}
+            <label>{$t('effectColor')}<input type="color" bind:value={effectColor} /></label>
+          {/if}
+        </div>
       </div>
     </fieldset>
 

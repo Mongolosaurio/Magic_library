@@ -1,75 +1,100 @@
+<!--
+  A book seen from the shelf: its spine drawn as pixel art, with the title written on it
+  in the lines and size that fit. Used on the shelf, the timeline, windows and the form.
+-->
 <script lang="ts">
   import type { BookDetails } from '../data/types';
   import { fontFamily } from '../fonts/fonts';
+  import { fontsLoaded, measurer } from '../fonts/measure';
+  import { fitTitle } from '../layout/spineTitle';
   import { artUrl } from '../paint/art';
-  import { emblemArt } from '../theme/emblems';
-  import { gemArt, runeArt, sprite } from '../theme/pixel';
+  import { spineLook, spinePicture, type TitleArea } from '../theme/spine';
   import { readableOn } from '../theme/spines';
+  import { onScreen } from '../onScreen';
 
-  let { book }: { book: BookDetails } = $props();
+  let { book }: { book: BookDetails & { progress?: unknown[] } } = $props();
 
-  /** From this width on, long titles use two lines. */
-  const TWO_LINES = 34;
+  const NORMAL_FONT = "'Pixelify Sans', sans-serif";
+  /** Painted spines have no decorations: the title may use almost all of it. */
+  const PAINTED: TitleArea = { top: 8, bottom: 8, left: 3, right: 3 };
 
-  const kind = $derived(book.kind ?? 'book');
-  const scroll = $derived(kind === 'paper' || kind === 'bamboo');
-  const classes = $derived.by(() => {
-    if (book.spineArt) return 'painted';
-    if (scroll) return `scroll ${kind}`;
-    if (kind === 'worn') return `leather worn ${book.spinePattern}`;
-    return `leather ${book.spinePattern} shape-${book.shape ?? 'straight'}`;
+  /** Books are drawn when they first come near the screen; until then, a plain color. */
+  let near = $state(false);
+  const picture = $derived(book.spineArt || !near ? undefined : spinePicture(spineLook(book)));
+  const area = $derived(picture?.area ?? PAINTED);
+  const background = $derived(book.spineArt ? artUrl(book.spineArt) : picture?.url);
+
+  const text = $derived.by(() => {
+    // Curly apostrophes are missing from some pixel fonts: straight ones look the same.
+    const words = (book.spineText?.trim() || book.title).replace(/\s+/g, ' ').replace(/[’‘]/g, "'");
+    return book.titleCapitals ? words.toLocaleUpperCase() : words;
+  });
+  const family = $derived(fontFamily(book.titleFont) ?? NORMAL_FONT);
+  const spacing = $derived(book.titleSpaced ? 0.12 : 0);
+
+  const fit = $derived.by(() => {
+    if (!near) return { lines: [], size: 12, across: false };
+    // Measured again when fonts finish loading, since sizes change.
+    void $fontsLoaded;
+    const room = {
+      length: book.spineHeight - area.top - area.bottom,
+      thickness: book.spineWidth - area.left - area.right,
+    };
+    return fitTitle(text, room, measurer(family, spacing), {
+      preferred: book.titleSize ?? 12,
+      direction: book.titleDirection ?? 'auto',
+    });
   });
 
-  // A number that depends on the title, so that books do not all look alike.
-  const seed = $derived([...book.title].reduce((sum, char) => sum + char.codePointAt(0)!, 0));
-
-  const emblem = $derived(
-    book.emblem && !book.spineArt
-      ? sprite(emblemArt[book.emblem], { x: scroll ? '#8e2f3c' : book.accentColor })
-      : undefined,
-  );
-
-  const titleColor = $derived.by(() => {
+  const finish = $derived(book.titleFinish ?? 'ink');
+  const ink = $derived.by(() => {
     if (book.titleColor) return book.titleColor;
-    if (book.spineArt) return undefined;
-    // Scrolls carry a light tag with dark ink.
-    return scroll ? '#2c1c0b' : readableOn(book.spineColor);
+    if (book.spineArt) return '#ffffff';
+    return area.light ? '#2c1c0b' : readableOn(book.spineColor);
   });
+  /** A thin edge around the letters, so they stand out on patterns. */
+  const edge = $derived(area.light ? 'transparent' : readableOn(ink));
 
-  const decoration = $derived.by(() => {
-    const colors = { x: book.accentColor, w: '#ffffff' };
-    if (book.spinePattern === 'runes') return sprite(runeArt, colors);
-    if (book.spinePattern === 'gems') return sprite(gemArt, colors);
-    return 'none';
-  });
+  const shown = $derived(near && !(book.spineArt && book.hideSpineTitle) && fit.lines.length > 0);
+  /** The bookmark: chosen, or by itself while the book is being read. */
+  const ribbon = $derived(
+    book.ribbon === 'on' ||
+      ((book.ribbon ?? 'auto') === 'auto' && !!book.progress?.length && !book.dateRead),
+  );
 </script>
 
+<div class="book" use:onScreen={() => (near = true)}>
 <div
-  class="spine {classes}"
-  class:two-lines={book.spineWidth >= (scroll ? TWO_LINES + 4 : TWO_LINES)}
+  class="spine"
   class:glow={book.effect === 'glow'}
+  class:painted={!!book.spineArt}
   style:width="{book.spineWidth}px"
   style:height="{book.spineHeight}px"
+  style:background-image={background}
+  style:background-color={background ? undefined : book.spineColor}
   style:--spine={book.spineColor}
-  style:--trim={book.accentColor}
-  style:--decoration={decoration}
-  style:--art={book.spineArt ? artUrl(book.spineArt) : 'none'}
   style:--magic={book.effectColor ?? book.accentColor}
-  style:--grain-x="{seed % 7}px"
-  style:--grain-y="{seed % 5}px"
-  style:--grain-step="{6 + (seed % 4)}px"
   title={book.author ? `${book.title} — ${book.author}` : book.title}
 >
-  {#if !(book.spineArt && book.hideSpineTitle)}
+  {#if shown}
     <span
-      class="title"
-      style:color={titleColor}
-      style:font-family={fontFamily(book.titleFont)}
-      style:font-size={book.titleSize ? `${book.titleSize}px` : undefined}
-    >{book.title}</span>
-  {/if}
-  {#if emblem}
-    <span class="emblem" style:background-image={emblem} aria-hidden="true"></span>
+      class="title {finish}"
+      class:across={fit.across}
+      class:up={!fit.across && book.titleDirection === 'up'}
+      style:top="{area.top}px"
+      style:bottom="{area.bottom}px"
+      style:left="{area.left}px"
+      style:right="{area.right}px"
+      style:--ink={ink}
+      style:--edge={edge}
+      style:font-family={family}
+      style:font-size="{fit.size}px"
+      style:letter-spacing={spacing ? `${spacing}em` : undefined}
+    >
+      <span class="lines">
+        {#each fit.lines as line, i (i)}<span class="line">{line}</span>{/each}
+      </span>
+    </span>
   {/if}
   {#if book.effect === 'sparkles'}
     {#each [0, 1, 2, 3, 4] as i}
@@ -77,94 +102,77 @@
     {/each}
   {/if}
 </div>
+{#if ribbon}
+  <span class="ribbon" style:--ribbon={book.ribbonColor ?? '#c0392b'} style:left="{Math.round(book.spineWidth * 0.62)}px" aria-hidden="true"></span>
+{/if}
+</div>
 
 <style>
+  /* Holds the spine and the ribbon that sticks out of it. */
+  .book { position: relative; display: flex; flex: none; }
+
   .spine {
     position: relative;
-    display: flex;
     flex: none;
-    flex-direction: column;
-    align-items: center;
-    justify-content: space-between;
-    gap: 3px;
-    padding: 13px 0;
     overflow: hidden;
-    background-color: var(--spine);
-    box-shadow:
-      inset 4px 0 0 rgb(255 255 255 / 22%),
-      inset -4px 0 0 rgb(0 0 0 / 35%),
-      0 0 0 2px #120b08;
+    background-size: 100% 100%;
+    background-repeat: no-repeat;
+    image-rendering: pixelated;
     cursor: pointer;
     user-select: none;
     -webkit-user-select: none;
     -webkit-touch-callout: none;
   }
 
-  /* Leather grain and the edge of the pages on top. */
-  .spine.leather::before {
+  .painted { box-shadow: 0 0 0 2px #120b08; }
+
+  .title {
     position: absolute;
-    inset: 0;
-    background:
-      linear-gradient(#e9dcb9 0 2px, #6b5a3a 2px 3px, transparent 3px),
-      radial-gradient(rgb(0 0 0 / 22%) 1px, transparent 1.5px) var(--grain-x) var(--grain-y) / var(--grain-step) 5px,
-      radial-gradient(rgb(255 255 255 / 12%) 1px, transparent 1.5px) var(--grain-y) var(--grain-x) / 11px 9px;
-    content: '';
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    color: var(--ink);
+    line-height: 1.1;
+    white-space: pre;
+    text-shadow:
+      1px 0 0 var(--edge), -1px 0 0 var(--edge), 0 1px 0 var(--edge), 0 -1px 0 var(--edge);
+  }
+
+  .lines { display: flex; flex-direction: column; align-items: center; text-align: center; }
+  .line { display: block; }
+
+  /* Along the spine: lines read from top to bottom, the first on the right. */
+  .title:not(.across) .lines { writing-mode: vertical-rl; }
+  .title.up .lines { transform: rotate(180deg); }
+
+  /* Metal foil and pressed letters: light from the top left. */
+  .gold {
+    color: #f3cd62;
+    text-shadow: -1px -1px 0 #fff4c4, 1px 1px 0 #5a3906, 1px 0 0 #5a3906;
+  }
+
+  .silver {
+    color: #dfe4ec;
+    text-shadow: -1px -1px 0 #ffffff, 1px 1px 0 #3c4250, 1px 0 0 #3c4250;
+  }
+
+  .embossed {
+    color: color-mix(in srgb, var(--spine), #fff 22%);
+    text-shadow: -1px -1px 0 color-mix(in srgb, var(--spine), #fff 45%), 1px 1px 0 color-mix(in srgb, var(--spine), #000 55%);
+  }
+
+  /* A ribbon peeking out of the top, with a notched end. */
+  .ribbon {
+    position: absolute;
+    top: -9px;
+    z-index: 1;
+    width: 5px;
+    height: 14px;
+    background: linear-gradient(90deg, color-mix(in srgb, var(--ribbon), #fff 30%) 0 1px, var(--ribbon) 1px 4px, color-mix(in srgb, var(--ribbon), #000 40%) 4px);
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 75%, 0 100%);
     pointer-events: none;
-  }
-
-  /* Two gilded lines at each end and a faint label behind the title. */
-  .plain { padding: 18px 0; }
-
-  .plain {
-    background-image:
-      linear-gradient(var(--trim), var(--trim)),
-      linear-gradient(var(--trim), var(--trim)),
-      linear-gradient(var(--trim), var(--trim)),
-      linear-gradient(var(--trim), var(--trim));
-    background-position: 0 8px, 0 13px, 0 calc(100% - 8px), 0 calc(100% - 13px);
-    background-size: 100% 3px, 100% 1px, 100% 3px, 100% 1px;
-    background-repeat: no-repeat;
-  }
-
-  .plain .title {
-    padding: 4px 2px;
-    background: rgb(0 0 0 / 14%);
-    box-shadow: 0 0 0 1px var(--trim);
-  }
-
-  .bands {
-    background-image: repeating-linear-gradient(
-      var(--spine) 0 6px, var(--trim) 6px 10px, #0007 10px 13px, var(--spine) 13px 34px
-    );
-  }
-
-  .bands .title { background: var(--spine); }
-
-  .runes, .gems {
-    background-image: var(--decoration);
-    background-position: center 6px;
-    background-size: 12px auto;
-    background-repeat: no-repeat;
-  }
-
-  .runes { padding: 34px 0 4px; }
-
-  /* Gems sit at both ends of the spine. */
-  .gems {
-    padding: 19px 0;
-    background-image: var(--decoration), var(--decoration);
-    background-position: center 6px, center calc(100% - 2px);
-  }
-
-  .painted {
-    background: var(--art) center / 100% 100% no-repeat;
-    box-shadow: 0 0 0 2px #120b08;
-    image-rendering: pixelated;
-  }
-
-  .painted .title {
-    color: #fff;
-    text-shadow: 1px 1px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000;
   }
 
   /* Light around the book. It also shows when motion is reduced. */
@@ -202,125 +210,4 @@
     50% { opacity: 0; transform: scale(0.3); }
   }
 
-  /* ---------- Shapes ---------- */
-
-  .shape-rounded { border-radius: 14px 14px 3px 3px; }
-
-  /* Ridges across the spine, as on old bound books. */
-  .shape-raised::after {
-    position: absolute;
-    inset: 0;
-    background:
-      linear-gradient(rgb(255 255 255 / 40%) 0 2px, transparent 2px 5px, rgb(0 0 0 / 55%) 5px 8px) 0 22% / 100% 8px no-repeat,
-      linear-gradient(rgb(255 255 255 / 40%) 0 2px, transparent 2px 5px, rgb(0 0 0 / 55%) 5px 8px) 0 50% / 100% 8px no-repeat,
-      linear-gradient(rgb(255 255 255 / 40%) 0 2px, transparent 2px 5px, rgb(0 0 0 / 55%) 5px 8px) 0 78% / 100% 8px no-repeat;
-    content: '';
-    pointer-events: none;
-  }
-
-  /* A stepped crest on top and a gilded rim. */
-  .shape-ornate {
-    clip-path: polygon(
-      0 10px, 4px 10px, 4px 5px, 9px 5px, 9px 0,
-      calc(100% - 9px) 0, calc(100% - 9px) 5px, calc(100% - 4px) 5px, calc(100% - 4px) 10px, 100% 10px,
-      100% 100%, 0 100%
-    );
-  }
-
-  .shape-ornate::after {
-    position: absolute;
-    inset: 12px 3px 3px;
-    border: 2px solid var(--trim);
-    content: '';
-    pointer-events: none;
-  }
-
-  /* ---------- Worn out ---------- */
-
-  .worn {
-    filter: saturate(0.6) brightness(0.88);
-    clip-path: polygon(
-      0 6px, 15% 2px, 28% 7px, 45% 3px, 58% 9px, 72% 1px, 86% 5px, 100% 2px,
-      100% 62%, calc(100% - 4px) 65%, 100% 69%, 100% 100%, 0 100%, 0 38%, 3px 35%, 0 31%
-    );
-  }
-
-  /* Scratches, stains and a torn patch. */
-  .worn::after {
-    position: absolute;
-    inset: 0;
-    background:
-      linear-gradient(63deg, transparent 48%, rgb(255 240 210 / 45%) 49% 51%, transparent 52%) 0 20% / 100% 34px no-repeat,
-      linear-gradient(115deg, transparent 48%, rgb(0 0 0 / 45%) 49% 52%, transparent 53%) 0 68% / 100% 26px no-repeat,
-      linear-gradient(#cdb98f, #cdb98f) 100% 82% / 40% 9px no-repeat,
-      radial-gradient(ellipse at 20% 80%, rgb(40 20 0 / 55%), transparent 40%),
-      radial-gradient(ellipse at 80% 15%, rgb(255 235 190 / 30%), transparent 35%);
-    content: '';
-    pointer-events: none;
-  }
-
-  /* ---------- Scrolls ---------- */
-
-  .scroll {
-    justify-content: center;
-    padding: 16px 0;
-    box-shadow: none;
-  }
-
-  /* Knobs, rollers, ribbon and then the rolled paper behind. */
-  .paper {
-    background:
-      linear-gradient(var(--trim), var(--trim)) 50% 0 / 34% 6px no-repeat,
-      linear-gradient(var(--trim), var(--trim)) 50% 100% / 34% 6px no-repeat,
-      linear-gradient(#8a5a2e 0 3px, #5c3817 3px) 0 5px / 100% 7px no-repeat,
-      linear-gradient(#8a5a2e 0 3px, #5c3817 3px) 0 calc(100% - 5px) / 100% 7px no-repeat,
-      linear-gradient(var(--spine), var(--spine)) 50% 78% / calc(100% - 4px) 9px no-repeat,
-      linear-gradient(90deg, #9c8355, #f4e6bd 30%, #dcc690 65%, #8a7248) 50% 50% / calc(100% - 6px) calc(100% - 22px) no-repeat;
-  }
-
-  /* Slats tied with two cords. */
-  .bamboo {
-    background:
-      linear-gradient(var(--spine), var(--spine)) 0 18% / 100% 4px no-repeat,
-      linear-gradient(var(--spine), var(--spine)) 0 82% / 100% 4px no-repeat,
-      linear-gradient(rgb(0 0 0 / 30%), rgb(0 0 0 / 30%)) 0 34% / 100% 1px no-repeat,
-      linear-gradient(rgb(0 0 0 / 30%), rgb(0 0 0 / 30%)) 0 63% / 100% 1px no-repeat,
-      repeating-linear-gradient(90deg, #e3c985 0 2px, #c3a45c 2px 6px, #8f7335 6px 7px, #3a2c10 7px 8px);
-  }
-
-  /* The title tag of a scroll. */
-  .scroll .title {
-    flex: 0 1 auto;
-    padding: 5px 1px;
-    background: #f7ecd0;
-    box-shadow: 0 0 0 1px var(--trim), 2px 2px 0 rgb(0 0 0 / 35%);
-  }
-
-  .emblem {
-    z-index: 1;
-    flex: none;
-    width: 18px;
-    height: 18px;
-    background-size: contain;
-    background-repeat: no-repeat;
-  }
-
-  .two-lines .title {
-    /* In vertical writing the width holds the lines side by side. */
-    max-width: 2.3em;
-    overflow-wrap: anywhere;
-    white-space: normal;
-  }
-
-  .title {
-    z-index: 1;
-    flex: 1 1 auto;
-    min-height: 0;
-    overflow: hidden;
-    font-size: 12px;
-    line-height: 1.1;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-    writing-mode: vertical-rl;
-  }
 </style>
