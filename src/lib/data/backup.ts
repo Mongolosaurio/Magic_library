@@ -10,6 +10,7 @@ import { newId } from './db';
 import { readLibrary, replaceLibrary } from './library';
 import {
   DEFAULT_BOOKCASE_ID,
+  FORMATS,
   BOOK_KINDS,
   CASE_FRAMES,
   CASE_GLASSES,
@@ -210,6 +211,7 @@ function book(raw: Fields): Omit<Book, 'x'> {
     hideSpineTitle: optional(raw.hideSpineTitle, flag),
     effect: optional(raw.effect, (value) => oneOf(EFFECTS, value)),
     effectColor: optional(raw.effectColor, color),
+    format: optional(raw.format, (value) => oneOf(FORMATS, value)),
     kind: optional(raw.kind, (value) => oneOf(BOOK_KINDS, value)),
     shape: optional(raw.shape, (value) => oneOf(SHAPES, value)),
     emblem: optional(raw.emblem, (value) => oneOf(EMBLEMS, value)),

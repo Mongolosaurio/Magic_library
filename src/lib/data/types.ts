@@ -12,6 +12,12 @@ export type SpinePattern = (typeof SPINE_PATTERNS)[number];
 /** What stands on the shelf. `paper` and `bamboo` are scrolls. */
 export const BOOK_KINDS = ['book', 'worn', 'paper', 'bamboo'] as const;
 export type BookKind = (typeof BOOK_KINDS)[number];
+/** What the book is. The first one is the normal one. */
+export const FORMATS = ['book', 'manga', 'manhwa', 'manhua', 'lightNovel', 'webNovel'] as const;
+export type Format = (typeof FORMATS)[number];
+/** What progress is counted in. */
+export const UNITS = ['page', 'chapter'] as const;
+export type Unit = (typeof UNITS)[number];
 /** Outline of the spine, for the normal kind of book. */
 export const SHAPES = ['straight', 'rounded', 'raised', 'ornate'] as const;
 export type Shape = (typeof SHAPES)[number];
@@ -102,6 +108,8 @@ export interface BookDetails {
   spineHeight: number;
   spineWidth: number;
   spinePattern: SpinePattern;
+  /** Left out for a normal book. */
+  format?: Format;
   /** Left out for a normal book. */
   kind?: BookKind;
   /** Left out for a straight one. */
