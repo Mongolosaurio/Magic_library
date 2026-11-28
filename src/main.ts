@@ -1,5 +1,8 @@
-import '@fontsource/pixelify-sans/400.css';
-import '@fontsource/pixelify-sans/600.css';
+// Only the alphabets used for Spanish, English and other Latin languages.
+import '@fontsource/pixelify-sans/latin-400.css';
+import '@fontsource/pixelify-sans/latin-ext-400.css';
+import '@fontsource/pixelify-sans/latin-600.css';
+import '@fontsource/pixelify-sans/latin-ext-600.css';
 // Fonts you can choose for books and names. They are part of the app, so they work offline.
 import '@fontsource/caveat/latin-400.css';
 import '@fontsource/cinzel/latin-400.css';
