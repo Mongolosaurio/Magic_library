@@ -5,7 +5,11 @@
     BOOK_KINDS,
     EFFECTS,
     EMBLEMS,
+    FORMATS,
     SHAPES,
+    UNITS,
+    type Format,
+    type Unit,
     type BookKind,
     type Effect,
     type Emblem,
@@ -56,6 +60,9 @@
   let dateRead = $state(start.dateRead ?? '');
   let rating = $state(start.rating ?? 0);
   let notes = $state(start.notes ?? '');
+  let format = $state<Format>(start.format ?? 'book');
+  let unit = $state<Unit>(start.unit ?? 'page');
+  let total = $state<number | null | undefined>(start.total);
   let cover = $state.raw(start.cover);
   let spineColor = $state(start.spineColor);
   let accentColor = $state(start.accentColor);
@@ -88,6 +95,9 @@
     ...(dateRead && { dateRead }),
     ...(rating && { rating }),
     ...(notes.trim() && { notes: notes.trim() }),
+    ...(format !== 'book' && { format }),
+    ...(unit !== 'page' && { unit }),
+    ...(typeof total === 'number' && total >= 1 && { total: Math.trunc(total) }),
     ...(cover && { cover }),
     ...(coverArt && { coverArt }),
     ...(effect && { effect, effectColor }),
@@ -100,6 +110,11 @@
     ...(spineArt && { spineArt }),
     ...(spineArt && hideSpineTitle && { hideSpineTitle }),
   }));
+
+  /** Comics and web novels are usually counted in chapters. */
+  function chooseFormat() {
+    unit = format === 'book' ? 'page' : 'chapter';
+  }
 
   function surprise() {
     ({ spineColor, accentColor, spineHeight, spineWidth, spinePattern } = randomSpine());
@@ -133,6 +148,25 @@
     <div class="pair">
       <label>{$t('year')}<input type="number" bind:value={year} min="-9999" max="9999" step="1" /></label>
       <label>{$t('dateRead')}<input type="date" bind:value={dateRead} /></label>
+    </div>
+    <div class="pair">
+      <label>
+        {$t('format')}
+        <select bind:value={format} onchange={chooseFormat}>
+          {#each FORMATS as option}
+            <option value={option}>{$t(`format_${option}`)}</option>
+          {/each}
+        </select>
+      </label>
+      <label>
+        {$t('countIn')}
+        <select bind:value={unit}>
+          {#each UNITS as option}
+            <option value={option}>{$t(`unit_${option}`)}</option>
+          {/each}
+        </select>
+      </label>
+      <label>{$t('total')}<input type="number" bind:value={total} min="1" max="1000000" step="1" /></label>
     </div>
     <label>
       {$t('rating')}

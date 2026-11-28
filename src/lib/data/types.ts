@@ -18,6 +18,14 @@ export type Format = (typeof FORMATS)[number];
 /** What progress is counted in. */
 export const UNITS = ['page', 'chapter'] as const;
 export type Unit = (typeof UNITS)[number];
+
+/** How far you were in a book on a day. */
+export interface ProgressNote {
+  /** Format: YYYY-MM-DD */
+  date: string;
+  /** The page or chapter, in the unit of the book. */
+  at: number;
+}
 /** Outline of the spine, for the normal kind of book. */
 export const SHAPES = ['straight', 'rounded', 'raised', 'ornate'] as const;
 export type Shape = (typeof SHAPES)[number];
@@ -110,6 +118,12 @@ export interface BookDetails {
   spinePattern: SpinePattern;
   /** Left out for a normal book. */
   format?: Format;
+  /** What progress is counted in. Left out for pages. */
+  unit?: Unit;
+  /** How many pages or chapters the book has, if you know. */
+  total?: number;
+  /** Oldest first. */
+  progress?: ProgressNote[];
   /** Left out for a normal book. */
   kind?: BookKind;
   /** Left out for a straight one. */

@@ -1,5 +1,5 @@
 // What is open on screen. Shared by all components.
-import type { BookDetails, ItemKind, Place } from './data/types';
+import type { BookDetails, Format, ItemKind, Place } from './data/types';
 import { readPref, writePref } from './prefs';
 
 export type Dialog =
@@ -7,7 +7,7 @@ export type Dialog =
   /** `back` is the window to return to when the book is closed. */
   | { type: 'bookDetail'; bookId: string; back?: Dialog }
   /** The rest says where you were, to come back to the same place. */
-  | { type: 'statistics'; bookcaseId?: string; year?: number; focus?: string }
+  | { type: 'statistics'; bookcaseId?: string; format?: Format; year?: number; focus?: string }
   | { type: 'vidriera'; id: string }
   | { type: 'move'; kind: ItemKind; id: string }
   | { type: 'search'; place: Place }

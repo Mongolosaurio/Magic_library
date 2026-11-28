@@ -3,7 +3,9 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { exportLibrary, importLibrary, InvalidBackupError } from '../src/lib/data/backup';
 import { setLook, setWallArt } from '../src/lib/data/appearance';
 import { addFont, deleteFont } from '../src/lib/data/fonts';
-import { createBook, deleteBook, moveBook, updateBook } from '../src/lib/data/books';
+import {
+  addProgress, createBook, deleteBook, finishOn, moveBook, removeProgress, updateBook,
+} from '../src/lib/data/books';
 import * as containers from '../src/lib/data/containers';
 import { db, ensureDefaults } from '../src/lib/data/db';
 import { readLibrary } from '../src/lib/data/library';
@@ -129,6 +131,50 @@ describe('books', () => {
     for (let i = 0; i < 20; i++) ids.push(await add(`b${i}`));
     expect(await updateBook(ids[3], details('thick', 48))).toBe(true);
     expectTidy(await readLibrary());
+  });
+});
+
+describe('reading progress', () => {
+  it('keeps the notes in date order, and edits do not lose them', async () => {
+    const one = await add('one');
+    await addProgress(one, { date: '2026-03-10', at: 120 });
+    await addProgress(one, { date: '2026-03-01', at: 40 });
+    await addProgress(one, { date: '2026-03-10', at: 150 });
+    await updateBook(one, { ...details('one'), format: 'manhwa', unit: 'chapter', total: 200 });
+    const book = await getBook(one);
+    expect(book.progress).toEqual([
+      { date: '2026-03-01', at: 40 },
+      { date: '2026-03-10', at: 120 },
+      { date: '2026-03-10', at: 150 },
+    ]);
+    expect(book).toMatchObject({ format: 'manhwa', unit: 'chapter', total: 200 });
+  });
+
+  it('removes notes and marks the book as finished', async () => {
+    const one = await add('one');
+    await addProgress(one, { date: '2026-03-01', at: 40 });
+    await addProgress(one, { date: '2026-03-05', at: 90 });
+    await removeProgress(one, 0);
+    expect((await getBook(one)).progress).toEqual([{ date: '2026-03-05', at: 90 }]);
+    await removeProgress(one, 0);
+    expect(await getBook(one)).not.toHaveProperty('progress');
+    await finishOn(one, '2026-03-05');
+    expect((await getBook(one)).dateRead).toBe('2026-03-05');
+  });
+
+  it('travels in backups, which reject bad values', async () => {
+    const one = await createBook({ ...details('one'), format: 'webNovel', unit: 'chapter', total: 900 });
+    await addProgress(one.id, { date: '2026-01-02', at: 33 });
+    const file = await exportLibrary();
+    await deleteBook(one.id);
+    await importLibrary(file);
+    expect(await getBook(one.id)).toMatchObject({
+      format: 'webNovel', unit: 'chapter', total: 900, progress: [{ date: '2026-01-02', at: 33 }],
+    });
+    for (const [from, to] of [['"webNovel"', '"comic"'], ['"chapter"', '"verse"'], ['"at":33', '"at":-1'], ['"2026-01-02"', '"soon"'], ['"total":900', '"total":0.5']]) {
+      expect(file).toContain(from);
+      await expect(importLibrary(file.replace(from, to))).rejects.toThrow(InvalidBackupError);
+    }
   });
 });
 

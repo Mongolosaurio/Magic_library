@@ -3,3 +3,6 @@ dist/
 dev-dist/
 *.log
 .env*
+
+# Temporary copies of the project used by helper agents
+.claude/worktrees/

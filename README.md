@@ -5,7 +5,9 @@ installed on PC and phone and works offline. Interface in Spanish and English.
 
 Your books are saved only on the device you use. Use **Settings > Export library** to back
 them up or move them to another device. Online search sends the search text (and downloads
-the chosen cover) to [Open Library](https://openlibrary.org).
+the chosen cover) to [Open Library](https://openlibrary.org) for books, or to
+[AniList](https://anilist.co) for manga, manhwa, manhua and novels (switch at the top of
+the search window).
 
 ## Editing
 The library opens with **editing off**: you can browse, open books and add new ones.
@@ -48,7 +50,13 @@ saved with your library and included in backups.
 ## Reading statistics
 Click the magic object on the wall (on narrow windows, the "Statistics" button) to see books
 per year and month, ratings and a timeline. They are counted from the "Date read" and the
-rating of each book, for the whole library or one bookcase.
+rating of each book, for the whole library, one bookcase or one format (book, manga, manhwa,
+manhua, light novel, web novel). The timeline also shows your progress notes as bookmarks.
+
+## Reading progress
+In the details of a book, "Add progress" notes a date and the page or chapter you reached.
+In the book form choose whether it counts pages or chapters and, if you know it, the total:
+the details then show a progress bar, and "Mark as finished" when you reach the end.
 
 ## Running it
 
@@ -80,7 +88,7 @@ different books.
 | `src/lib/drag/` | Dragging books and display cases |
 | `src/lib/paint/` | Pixel drawings and the paint tools |
 | `src/lib/fonts/` | The included fonts and uploaded ones |
-| `src/lib/search/` | Open Library search |
+| `src/lib/search/` | Online search: Open Library (books) and AniList (manga, novels) |
 | `src/lib/stats/` | Counting for the reading statistics |
 | `src/lib/i18n/` | Texts in English (`en.ts`) and Spanish (`es.ts`) |
 | `src/lib/theme/` | Themes, colors and pixel art |

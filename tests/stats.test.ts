@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { Book, LibraryData } from '../src/lib/data/types';
-import { booksOf, perMonth, perYear, ratings, timeline, topRated } from '../src/lib/stats/stats';
+import {
+  booksOf, entries, formatsOf, perMonth, perYear, ratings, timeline, topRated, withFormat,
+} from '../src/lib/stats/stats';
 
 const book = (title: string, more: Partial<Book> = {}) => ({ id: title, title, ...more }) as Book;
 
@@ -57,5 +59,29 @@ describe('reading statistics', () => {
     expect(perYear([])).toEqual([]);
     expect(ratings([])).not.toHaveProperty('average');
     expect(topRated([])).toEqual([]);
+  });
+});
+
+describe('formats and progress', () => {
+  const comics = [
+    book('Novel'),
+    book('Solo', { format: 'manhwa', dateRead: '2026-02-01', progress: [
+      { date: '2026-01-05', at: 10 }, { date: '2026-02-01', at: 200 }, { date: 'someday', at: 5 },
+    ] }),
+    book('Tower', { format: 'webNovel', progress: [{ date: '2026-01-05', at: 3 }] }),
+  ];
+
+  it('find the formats, in the order of the list, and filter by one', () => {
+    expect(formatsOf(comics)).toEqual(['book', 'manhwa', 'webNovel']);
+    expect(withFormat(comics, 'book').map((item) => item.title)).toEqual(['Novel']);
+    expect(withFormat(comics)).toHaveLength(3);
+  });
+
+  it('put progress notes and finished books on the ribbon, notes first on the same day', () => {
+    expect(entries(comics).map((entry) => entry.key)).toEqual([
+      'progress:Solo:0', 'progress:Tower:0', 'progress:Solo:1', 'read:Solo',
+    ]);
+    expect(entries(comics)[2]).toMatchObject({ at: 200, year: 2026, month: 2 });
+    expect(entries([])).toEqual([]);
   });
 });

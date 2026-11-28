@@ -1,5 +1,5 @@
 // The numbers of the reading statistics. Plain functions: nothing here touches the screen.
-import type { Book, LibraryData } from '../data/types';
+import { FORMATS, type Book, type Format, type LibraryData } from '../data/types';
 
 /** A book with a usable "Date read". */
 export interface ReadBook {
@@ -22,6 +22,17 @@ export function booksOf(data: LibraryData, bookcaseId?: string): Book[] {
     data.rows.filter((row) => row.bookcaseId === bookcaseId).map((row) => row.id),
   );
   return data.books.filter((book) => rows.has(book.rowId));
+}
+
+/** The formats that the books have, in the order of the format list. */
+export function formatsOf(books: Book[]): Format[] {
+  const found = new Set(books.map((book) => book.format ?? 'book'));
+  return FORMATS.filter((format) => found.has(format));
+}
+
+/** The books of one format, or all of them. */
+export function withFormat(books: Book[], format?: Format): Book[] {
+  return format ? books.filter((book) => (book.format ?? 'book') === format) : books;
 }
 
 /** The year and month of a date written as YYYY-MM-DD, if it is a real day. */
@@ -99,4 +110,36 @@ export function topRated(books: Book[], limit = 5): Book[] {
         a.title.localeCompare(b.title),
     )
     .slice(0, limit);
+}
+
+/** Something on the timeline ribbon: a finished book, or a note of how far you were. */
+export interface TimelineEntry {
+  /** Different for every entry: "read:<book>" or "progress:<book>:<number of the note>". */
+  key: string;
+  book: Book;
+  date: string;
+  year: number;
+  month: number;
+  /** Only for progress notes: the page or chapter. */
+  at?: number;
+}
+
+/**
+ * Finished books and progress notes with a real date, oldest first. On the same day the
+ * notes come before the book is finished.
+ */
+export function entries(books: Book[]): TimelineEntry[] {
+  const found = books.flatMap((book): (TimelineEntry & { order: number })[] => {
+    const notes = (book.progress ?? []).flatMap((note, index) => {
+      const day = readDay(note.date);
+      return day ? [{ key: `progress:${book.id}:${index}`, book, date: note.date, ...day, at: note.at, order: 0 }] : [];
+    });
+    const day = readDay(book.dateRead);
+    const read = day ? [{ key: `read:${book.id}`, book, date: book.dateRead!, ...day, order: 1 }] : [];
+    return [...notes, ...read];
+  });
+  // `sort` keeps the order of equal items, so the notes of a book stay in their order.
+  return found
+    .sort((a, b) => a.date.localeCompare(b.date) || a.order - b.order)
+    .map(({ order: _, ...entry }) => entry);
 }

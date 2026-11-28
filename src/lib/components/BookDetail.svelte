@@ -6,6 +6,7 @@
   import { close, confirmAction, open, ui, type Dialog } from '../ui.svelte';
   import Cover from './Cover.svelte';
   import Modal from './Modal.svelte';
+  import ProgressNotes from './ProgressNotes.svelte';
 
   /** `back` is the window to return to when this one closes, if any. */
   let { data, bookId, back }: { data: LibraryData; bookId: string; back?: Dialog } = $props();
@@ -31,6 +32,7 @@
         <div class="cover"><Cover {book} /></div>
         <dl>
           {#if book.author}<dt>{$t('author')}</dt><dd>{book.author}</dd>{/if}
+          {#if book.format && book.format !== 'book'}<dt>{$t('format')}</dt><dd>{$t(`format_${book.format}`)}</dd>{/if}
           {#if book.year !== undefined}<dt>{$t('year')}</dt><dd>{book.year}</dd>{/if}
           {#if book.dateRead}<dt>{$t('dateRead')}</dt><dd>{formatDate(book.dateRead, $language)}</dd>{/if}
           <dt>{$t('rating')}</dt>
@@ -49,6 +51,7 @@
         {/each}
         <div class="turning flap" style:background={book.spineColor} style:border-color={book.accentColor} aria-hidden="true"></div>
       </div>
+      <ProgressNotes {book} />
       <div class="actions">
         {#if ui.editing}
           <button class="primary" onclick={() => open({ type: 'bookForm', bookId })}>{$t('edit')}</button>

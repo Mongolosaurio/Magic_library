@@ -1,9 +1,12 @@
-<!-- The books read, on a ribbon that runs from the oldest (left) to the newest. -->
+<!--
+  What you read, on a ribbon that runs from the oldest (left) to the newest: finished
+  books, and small bookmarks for the notes of how far you were.
+-->
 <script lang="ts">
   import { onMount } from 'svelte';
   import { formatDate } from '../dates';
   import { language, t } from '../i18n';
-  import type { ReadBook } from '../stats/stats';
+  import type { TimelineEntry } from '../stats/stats';
   import BookSpine from './BookSpine.svelte';
 
   let {
@@ -11,10 +14,10 @@
     focus,
     onpick,
   }: {
-    items: ReadBook[];
-    /** The book to show and select at the start; without one, the newest end. */
+    items: TimelineEntry[];
+    /** The entry (its key) to show and select at the start; without one, the newest end. */
     focus?: string;
-    onpick: (bookId: string) => void;
+    onpick: (entry: TimelineEntry) => void;
   } = $props();
 
   let ribbon: HTMLOListElement;
@@ -22,7 +25,9 @@
   onMount(() => {
     // One frame later, when the window is on screen and has its size.
     requestAnimationFrame(() => {
-      const chosen = ribbon.querySelector<HTMLElement>(`[data-book="${focus}"]`);
+      const chosen = [...ribbon.querySelectorAll<HTMLElement>('[data-entry]')].find(
+        (element) => element.dataset.entry === focus,
+      );
       if (chosen) chosen.focus();
       else ribbon.scrollLeft = ribbon.scrollWidth;
     });
@@ -30,19 +35,33 @@
 
   const month = (date: string) =>
     new Date(`${date}T00:00:00`).toLocaleDateString($language, { day: 'numeric', month: 'short' });
+
+  /** "p. 120" or "ch. 45". */
+  const where = (entry: TimelineEntry) => $t(`short_${entry.book.unit ?? 'page'}`, { at: entry.at ?? 0 });
 </script>
 
 <ol bind:this={ribbon} aria-label={$t('timeline')}>
-  {#each items as item, i (item.book.id)}
-    <li>
+  {#each items as item, i (item.key)}
+    <li class:note={item.at !== undefined}>
       <span class="year">{items[i - 1]?.year === item.year ? '' : item.year}</span>
-      <button
-        data-book={item.book.id}
-        aria-label="{item.book.title}, {formatDate(item.book.dateRead!, $language)}"
-        onclick={() => onpick(item.book.id)}
-      ><BookSpine book={item.book} /></button>
+      {#if item.at === undefined}
+        <button
+          data-entry={item.key}
+          aria-label="{item.book.title}, {formatDate(item.date, $language)}"
+          onclick={() => onpick(item)}
+        ><BookSpine book={item.book} /></button>
+      {:else}
+        <button
+          data-entry={item.key}
+          aria-label={$t('progressMark', { title: item.book.title, at: where(item), date: formatDate(item.date, $language) })}
+          onclick={() => onpick(item)}
+        >
+          <span class="at">{where(item)}</span>
+          <span class="bookmark" style:--ink={item.book.spineColor} style:--edge={item.book.accentColor}></span>
+        </button>
+      {/if}
       <span class="knot" aria-hidden="true"></span>
-      <span class="month" aria-hidden="true">{month(item.book.dateRead!)}</span>
+      <span class="month" aria-hidden="true">{month(item.date)}</span>
       <span class="name" aria-hidden="true">{item.book.title}</span>
     </li>
   {/each}
@@ -98,6 +117,33 @@
     border: 3px solid var(--accent);
     background: var(--panel);
     content: '';
+  }
+
+  /* A progress note: a bookmark ribbon in the colors of its book, and a smaller knot. */
+  li.note { flex-basis: 76px; }
+
+  .note button { display: grid; justify-items: center; gap: 4px; }
+  .at { font-size: 0.85rem; white-space: nowrap; }
+
+  .bookmark {
+    width: 18px;
+    height: 56px;
+    border: 2px solid var(--edge);
+    border-bottom: 0;
+    background: var(--ink);
+    /* A notch cut in the bottom, like a ribbon. */
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%);
+  }
+
+  .note button:hover .bookmark,
+  .note button:focus-visible .bookmark { translate: 0 -4px; }
+
+  .note .knot::before {
+    top: 6px;
+    left: calc(50% - 4px);
+    width: 8px;
+    height: 8px;
+    border-width: 2px;
   }
 
   .month { color: var(--muted); font-size: 0.85rem; }

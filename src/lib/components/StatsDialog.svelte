@@ -1,8 +1,10 @@
 <!-- Reading statistics, counted from the "Date read" and the rating of the books. -->
 <script lang="ts">
-  import type { LibraryData } from '../data/types';
+  import type { Format, LibraryData } from '../data/types';
   import { language, t } from '../i18n';
-  import { booksOf, perMonth, perYear, ratings, timeline, topRated } from '../stats/stats';
+  import {
+    booksOf, entries, formatsOf, perMonth, perYear, ratings, timeline, topRated, withFormat,
+  } from '../stats/stats';
   import { close, open, type Dialog } from '../ui.svelte';
   import BarChart from './BarChart.svelte';
   import Modal from './Modal.svelte';
@@ -16,10 +18,14 @@
   // svelte-ignore state_referenced_locally
   let bookcaseId = $state(view.bookcaseId ?? '');
   // svelte-ignore state_referenced_locally
+  let format = $state<Format | ''>(view.format ?? '');
+  // svelte-ignore state_referenced_locally
   let year = $state(view.year);
 
-  const books = $derived(booksOf(data, bookcaseId));
+  const formats = $derived(formatsOf(data.books));
+  const books = $derived(withFormat(booksOf(data, bookcaseId), format || undefined));
   const read = $derived(timeline(books));
+  const ribbon = $derived(entries(books));
   const years = $derived(perYear(read));
   const stars = $derived(ratings(books));
   const best = $derived(topRated(books));
@@ -46,7 +52,7 @@
     open({
       type: 'bookDetail',
       bookId,
-      back: { type: 'statistics', bookcaseId, year: shownYear, focus },
+      back: { type: 'statistics', bookcaseId, ...(format && { format }), year: shownYear, focus },
     });
   }
 
@@ -68,6 +74,17 @@
           <option value="">{$t('allBookcases')}</option>
           {#each data.bookcases as bookcase (bookcase.id)}
             <option value={bookcase.id}>{bookcase.name || $t('defaultBookcase')}</option>
+          {/each}
+        </select>
+      </label>
+    {/if}
+    {#if formats.length > 1}
+      <label>
+        {$t('format')}
+        <select bind:value={format}>
+          <option value="">{$t('allFormats')}</option>
+          {#each formats as option}
+            <option value={option}>{$t(`format_${option}`)}</option>
           {/each}
         </select>
       </label>
@@ -94,7 +111,7 @@
               <button onclick={() => (year = undefined)}>{$t('allYears')}</button>
             {/if}
           </div>
-          {#key `${bookcaseId} ${shownYear}`}
+          {#key `${bookcaseId} ${format} ${shownYear}`}
             <BarChart
               {columns}
               heading={$t(shownYear === undefined ? 'yearColumn' : 'monthColumn')}
@@ -139,14 +156,14 @@
         {/if}
       </section>
 
-      {#if read.length}
+      {#if ribbon.length}
         <section>
           <h3>{$t('timeline')}</h3>
-          {#key bookcaseId}
+          {#key `${bookcaseId} ${format}`}
             <Timeline
-              items={read}
+              items={ribbon}
               focus={focused('timeline')}
-              onpick={(id) => show(id, `timeline:${id}`)}
+              onpick={(entry) => show(entry.book.id, `timeline:${entry.key}`)}
             />
           {/key}
         </section>

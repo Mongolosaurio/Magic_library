@@ -11,6 +11,8 @@ import { readLibrary, replaceLibrary } from './library';
 import {
   DEFAULT_BOOKCASE_ID,
   FORMATS,
+  UNITS,
+  type ProgressNote,
   BOOK_KINDS,
   CASE_FRAMES,
   CASE_GLASSES,
@@ -182,6 +184,16 @@ function nameStyle(raw: Fields) {
   });
 }
 
+/** Highest page or chapter accepted. */
+const MAX_PROGRESS = 1_000_000;
+
+function progressNotes(value: unknown): ProgressNote[] {
+  return list(value).map((raw) => ({
+    date: /^\d{4}-\d{2}-\d{2}$/.test(text(raw.date)) ? text(raw.date) : fail('bad date'),
+    at: whole(raw.at, 0, MAX_PROGRESS),
+  }));
+}
+
 function optional<T>(value: unknown, read: (value: unknown) => T): T | undefined {
   return value === undefined ? undefined : read(value);
 }
@@ -212,6 +224,9 @@ function book(raw: Fields): Omit<Book, 'x'> {
     effect: optional(raw.effect, (value) => oneOf(EFFECTS, value)),
     effectColor: optional(raw.effectColor, color),
     format: optional(raw.format, (value) => oneOf(FORMATS, value)),
+    unit: optional(raw.unit, (value) => oneOf(UNITS, value)),
+    total: optional(raw.total, (value) => whole(value, 1, MAX_PROGRESS)),
+    progress: optional(raw.progress, progressNotes),
     kind: optional(raw.kind, (value) => oneOf(BOOK_KINDS, value)),
     shape: optional(raw.shape, (value) => oneOf(SHAPES, value)),
     emblem: optional(raw.emblem, (value) => oneOf(EMBLEMS, value)),
