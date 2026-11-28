@@ -30,7 +30,8 @@
   <h3 id="progress-title">{$t('progress')}</h3>
 
   {#if latest && book.total && percent !== undefined}
-    <div class="bar" role="img" aria-label={$t(`progressOf_${unit}`, { at: latest.at, total: book.total, percent })}>
+    <!-- The line below says the same in words. -->
+    <div class="bar" aria-hidden="true">
       <span style:width="{percent}%"></span>
     </div>
     <p class="muted">{$t(`progressOf_${unit}`, { at: latest.at, total: book.total, percent })}</p>

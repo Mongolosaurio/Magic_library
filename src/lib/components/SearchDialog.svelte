@@ -80,9 +80,8 @@
     const cover = result.coverUrl ? await fetchCoverFrom(result.coverUrl) : undefined;
     if (closed) return;
     const { title, author, year, format, chapters } = result;
-    // `unit` and `total` (chapters) are new book fields that are still being added
-    // to BookDetails, so the type is widened here and cast when it is passed on.
-    const prefill: Partial<BookDetails> & { unit?: 'page' | 'chapter'; total?: number } = {
+    // Comics and novels are counted in chapters; the total is known for finished ones.
+    const prefill: Partial<BookDetails> = {
       title,
       author,
       format,
@@ -94,7 +93,7 @@
     open({
       type: 'bookForm',
       place,
-      prefill: prefill as Partial<BookDetails>,
+      prefill,
       coverMissing: result.coverUrl !== undefined && !cover,
     });
   }
