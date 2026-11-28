@@ -20,8 +20,9 @@
 
   async function remove() {
     if (!(await confirmAction($t('confirmDeleteBook', { name: book?.title ?? '' })))) return;
-    leave();
+    // Deleted first, then the window closes: a closed window can no longer tell which book.
     await deleteBook(bookId);
+    leave();
   }
 </script>
 

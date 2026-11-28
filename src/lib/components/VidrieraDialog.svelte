@@ -66,8 +66,9 @@
 
   async function remove() {
     if (!(await confirmAction($t('confirmDeleteVidriera', { name: vidriera?.name ?? '' })))) return;
-    close();
+    // Deleted first, then the window closes: a closed window can no longer tell which one.
     await deleteVidriera(id);
+    close();
   }
 </script>
 
