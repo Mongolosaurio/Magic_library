@@ -79,6 +79,15 @@ Backups made with the first version can still be imported.
 Each address keeps its own library, so `dev` (port 5173) and `preview` (port 4173) show
 different books.
 
+### Opening it from the desktop
+`scripts/open-app.sh` opens the final app in Firefox at http://localhost:4321/. If it is
+not being served yet, it starts a tiny web server on this computer (Python's
+`http.server`, serving `dist/`). After the first visit it also opens without the server,
+thanks to offline mode. A desktop icon can run it: a `.desktop` file with
+`Exec=<this folder>/scripts/open-app.sh` and `Icon=<this folder>/public/icon-512.png`, in
+`~/.local/share/applications/` (apps menu) or on the desktop (right-click it and choose
+"Allow launching"). After `npm run build`, the open app offers to update.
+
 ## Folders
 
 | Path | Content |
