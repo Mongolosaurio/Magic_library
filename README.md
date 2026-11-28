@@ -70,7 +70,8 @@ You need [Node.js](https://nodejs.org). In a terminal, inside this folder:
 | `npm run dev` | Starts the app for development; open the address it prints |
 | `npm test` | Runs the automatic tests |
 | `npm run check` | Looks for type mistakes |
-| `npm run build` | Creates the final app in `dist/` |
+| `npm run build` | Creates the final app in `dist/` (for tests) |
+| `npm run release` | Updates your personal copy in `release/`, opened by the desktop icon |
 | `npm run preview` | Serves the final app, with offline mode (run `build` first) |
 | `npm run icons` | Redraws the app icons |
 
@@ -80,13 +81,14 @@ Each address keeps its own library, so `dev` (port 5173) and `preview` (port 417
 different books.
 
 ### Opening it from the desktop
-`scripts/open-app.sh` opens the final app in Firefox at http://localhost:4321/. If it is
-not being served yet, it starts a tiny web server on this computer (Python's
-`http.server`, serving `dist/`). After the first visit it also opens without the server,
+`scripts/open-app.sh` opens your personal copy of the app (`release/`) in Firefox at
+http://localhost:4321/: keep your real library there, and use `npm run dev` (port 5173,
+marked "Trials") for trying things. If it is not being served yet, it starts a tiny web
+server on this computer (Python's `http.server`). After the first visit it also opens without the server,
 thanks to offline mode. A desktop icon can run it: a `.desktop` file with
 `Exec=<this folder>/scripts/open-app.sh` and `Icon=<this folder>/public/icon-512.png`, in
 `~/.local/share/applications/` (apps menu) or on the desktop (right-click it and choose
-"Allow launching"). After `npm run build`, the open app offers to update.
+"Allow launching"). The copy changes only with `npm run release`; then the open app offers to update.
 
 ## Folders
 

@@ -35,7 +35,11 @@
 <svelte:window onunhandledrejection={() => (ui.error = true)} />
 
 <header>
-  <h1>{$t('appName')}</h1>
+  <h1>
+    {$t('appName')}
+    <!-- Only in the development server, so trials are never confused with your library. -->
+    {#if import.meta.env.DEV}<span class="trial">{$t('trialMode')}</span>{/if}
+  </h1>
   <div class="actions">
     <button
       class:primary={ui.editing}
@@ -111,6 +115,15 @@
 <UpdateNotice />
 
 <style>
+  .trial {
+    margin-left: 8px;
+    padding: 2px 8px;
+    border: 2px solid #e0533d;
+    color: #ff8a73;
+    font-size: 0.9rem;
+    vertical-align: middle;
+  }
+
   header {
     position: relative;
     z-index: 1;

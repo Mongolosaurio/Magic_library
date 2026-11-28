@@ -266,4 +266,5 @@ export const es: Messages = {
   searchPrivacyKitsu: 'El texto de búsqueda se envía a kitsu.io.',
   unknownDay: 'día desconocido',
   showOlder: 'Mostrar {count} anteriores',
+  trialMode: 'Pruebas',
 };

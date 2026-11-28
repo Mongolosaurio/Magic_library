@@ -1,5 +1,7 @@
 node_modules/
 dist/
+# Your personal copy of the app, made by `npm run release` (see scripts/open-app.sh).
+release/
 dev-dist/
 *.log
 .env*

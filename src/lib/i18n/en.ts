@@ -264,6 +264,7 @@ export const en = {
   searchPrivacyKitsu: 'Your search text is sent to kitsu.io.',
   unknownDay: 'an unknown day',
   showOlder: 'Show {count} older',
+  trialMode: 'Trials',
 };
 
 export type Messages = typeof en;
