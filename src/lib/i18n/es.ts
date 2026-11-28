@@ -262,4 +262,6 @@ export const es: Messages = {
   searchComics: 'Manga, manhwa y novelas',
   searchSource: 'Buscar en',
   searchPrivacyAniList: 'El texto de búsqueda se envía a anilist.co.',
+  searchNovels: 'Novelas web',
+  searchPrivacyKitsu: 'El texto de búsqueda se envía a kitsu.io.',
 };

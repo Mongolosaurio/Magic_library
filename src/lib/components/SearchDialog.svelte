@@ -2,18 +2,22 @@
   import { onDestroy } from 'svelte';
   import type { BookDetails, Place } from '../data/types';
   import { t } from '../i18n';
-  import { fetchCoverFrom, searchAniList, type AniListResult } from '../search/aniList';
+  import { fetchCoverFrom, searchAniList } from '../search/aniList';
+  import { searchKitsu, type KitsuResult } from '../search/kitsu';
   import { fetchCover, searchBooks, type SearchResult } from '../search/openLibrary';
   import { close, open } from '../ui.svelte';
   import Modal from './Modal.svelte';
 
   let { place }: { place: Place } = $props();
 
-  // Where to search: Open Library for books, AniList for manga, manhwa and novels.
-  let source = $state<'books' | 'comics'>('books');
+  // Where to search: Open Library for books, AniList for manga and manhwa, Kitsu for web novels.
+  type Source = 'books' | 'comics' | 'novels';
+  /** A result from AniList or Kitsu. Kitsu has no cover we can download. */
+  type Comic = KitsuResult & { coverUrl?: string };
+  let source = $state<Source>('books');
   let query = $state('');
   let results = $state<SearchResult[]>([]);
-  let comics = $state<AniListResult[]>([]);
+  let comics = $state<Comic[]>([]);
   let status = $state<'idle' | 'searching' | 'done' | 'error' | 'offline' | 'picking'>('idle');
   let request: AbortController | undefined;
   let closed = false;
@@ -23,7 +27,7 @@
     request?.abort();
   });
 
-  function chooseSource(next: 'books' | 'comics') {
+  function chooseSource(next: Source) {
     source = next;
     request?.abort();
     results = [];
@@ -49,7 +53,8 @@
         if (current.signal.aborted) return;
         results = found;
       } else {
-        const found = await searchAniList(query.trim(), current.signal);
+        const ask = source === 'comics' ? searchAniList : searchKitsu;
+        const found: Comic[] = await ask(query.trim(), current.signal);
         if (current.signal.aborted) return;
         comics = found;
       }
@@ -75,7 +80,7 @@
     });
   }
 
-  async function pickComic(result: AniListResult) {
+  async function pickComic(result: Comic) {
     status = 'picking';
     const cover = result.coverUrl ? await fetchCoverFrom(result.coverUrl) : undefined;
     if (closed) return;
@@ -109,13 +114,16 @@
       <label class="check">
         <input type="radio" name="source" checked={source === 'comics'} onchange={() => chooseSource('comics')} />{$t('searchComics')}
       </label>
+      <label class="check">
+        <input type="radio" name="source" checked={source === 'novels'} onchange={() => chooseSource('novels')} />{$t('searchNovels')}
+      </label>
     </fieldset>
     <form class="bar" onsubmit={search}>
       <!-- svelte-ignore a11y_autofocus -->
       <input type="search" bind:value={query} placeholder={$t('searchPlaceholder')} aria-label={$t('searchPlaceholder')} required autofocus />
       <button class="primary" disabled={status === 'picking'}>{$t('search')}</button>
     </form>
-    <p class="muted">{source === 'books' ? $t('searchPrivacy') : $t('searchPrivacyAniList')}</p>
+    <p class="muted">{$t(({ books: 'searchPrivacy', comics: 'searchPrivacyAniList', novels: 'searchPrivacyKitsu' } as const)[source])}</p>
     <div aria-live="polite">
       {#if status === 'searching' || status === 'picking'}
         <p>{$t('searching')}</p>

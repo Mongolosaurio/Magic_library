@@ -6,8 +6,10 @@ installed on PC and phone and works offline. Interface in Spanish and English.
 Your books are saved only on the device you use. Use **Settings > Export library** to back
 them up or move them to another device. Online search sends the search text (and downloads
 the chosen cover) to [Open Library](https://openlibrary.org) for books, or to
-[AniList](https://anilist.co) for manga, manhwa, manhua and novels (switch at the top of
-the search window).
+[AniList](https://anilist.co) for manga, manhwa and manhua, or to [Kitsu](https://kitsu.io)
+for web novels (switch at the top of the search window). Kitsu covers cannot be downloaded
+by the app, so those books get a drawn cover. Novel Updates cannot be used: it has no public
+way for apps to search it.
 
 ## Editing
 The library opens with **editing off**: you can browse, open books and add new ones.
@@ -88,7 +90,7 @@ different books.
 | `src/lib/drag/` | Dragging books and display cases |
 | `src/lib/paint/` | Pixel drawings and the paint tools |
 | `src/lib/fonts/` | The included fonts and uploaded ones |
-| `src/lib/search/` | Online search: Open Library (books) and AniList (manga, novels) |
+| `src/lib/search/` | Online search: Open Library (books), AniList (manga) and Kitsu (web novels) |
 | `src/lib/stats/` | Counting for the reading statistics |
 | `src/lib/i18n/` | Texts in English (`en.ts`) and Spanish (`es.ts`) |
 | `src/lib/theme/` | Themes, colors and pixel art |

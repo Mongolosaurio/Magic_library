@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { fetchCoverFrom, parseAniListResults } from '../src/lib/search/aniList';
+import { parseKitsuResults } from '../src/lib/search/kitsu';
 import { parseSearchResults } from '../src/lib/search/openLibrary';
 
 describe('search results', () => {
@@ -156,5 +157,89 @@ describe('AniList results', () => {
     expect(await fetchCoverFrom('https://evil.example/cover.jpg')).toBeUndefined();
     expect(await fetchCoverFrom('http://s4.anilist.co/file/cover.jpg')).toBeUndefined();
     expect(await fetchCoverFrom('https://s4.anilist.co.evil.example/cover.jpg')).toBeUndefined();
+  });
+});
+
+// Trimmed real answers from kitsu.io (November 2026): a Korean web novel without
+// staff, and a Japanese novel whose writer comes in `included`.
+const kitsuSample = {
+  data: [
+    {
+      id: '55196',
+      type: 'manga',
+      attributes: {
+        canonicalTitle: 'Omniscient Reader’s Viewpoint',
+        titles: { en: 'Omniscient Reader’s Viewpoint', ko_kr: '전지적 독자 시점', zh_cn: '全知读者' },
+        startDate: '2018-01-06',
+        chapterCount: 551,
+        ageRating: 'R',
+        subtype: 'novel',
+      },
+      relationships: { staff: { data: [] } },
+    },
+    {
+      id: '22276',
+      type: 'manga',
+      attributes: {
+        canonicalTitle: 'Moribito Series',
+        titles: { en: 'The Guardian of the Spirit', en_jp: 'Moribito Series', ja_jp: '守り人シリーズ' },
+        startDate: '1996-07-01',
+        chapterCount: null,
+        ageRating: null,
+        subtype: 'novel',
+      },
+      relationships: { staff: { data: [{ type: 'mediaStaff', id: '122181' }] } },
+    },
+  ],
+  included: [
+    {
+      id: '122181',
+      type: 'mediaStaff',
+      attributes: { role: 'Story' },
+      relationships: { person: { data: { type: 'people', id: '6392' } } },
+    },
+    { id: '6392', type: 'people', attributes: { name: 'Nahoko Uehashi' } },
+  ],
+};
+
+describe('Kitsu results', () => {
+  it('reads web novels and light novels, with their writers', () => {
+    expect(parseKitsuResults(kitsuSample)).toEqual([
+      {
+        key: 'kitsu:55196',
+        title: 'Omniscient Reader’s Viewpoint',
+        author: '',
+        year: 2018,
+        format: 'webNovel',
+        chapters: 551,
+      },
+      {
+        key: 'kitsu:22276',
+        title: 'The Guardian of the Spirit',
+        author: 'Nahoko Uehashi',
+        year: 1996,
+        format: 'lightNovel',
+        chapters: undefined,
+      },
+    ]);
+  });
+
+  it('leaves out adult and broken entries, and uses the main title without an English one', () => {
+    const results = parseKitsuResults({
+      data: [
+        { id: '1', attributes: { canonicalTitle: 'Adult', ageRating: 'R18' } },
+        { id: '2', attributes: { canonicalTitle: 'Only main', titles: {} } },
+        { id: '3', attributes: { titles: {} } },
+        { attributes: { canonicalTitle: 'No id' } },
+        null,
+      ],
+    });
+    expect(results.map((result) => result.title)).toEqual(['Only main']);
+    expect(results[0]).toMatchObject({ format: 'webNovel', year: undefined });
+  });
+
+  it('rejects an unexpected answer', () => {
+    expect(() => parseKitsuResults({ errors: [] })).toThrow();
+    expect(() => parseKitsuResults(null)).toThrow();
   });
 });

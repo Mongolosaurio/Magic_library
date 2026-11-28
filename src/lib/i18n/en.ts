@@ -260,6 +260,8 @@ export const en = {
   searchComics: 'Manga, manhwa & novels',
   searchSource: 'Search in',
   searchPrivacyAniList: 'Your search text is sent to anilist.co.',
+  searchNovels: 'Web novels',
+  searchPrivacyKitsu: 'Your search text is sent to kitsu.io.',
 };
 
 export type Messages = typeof en;
