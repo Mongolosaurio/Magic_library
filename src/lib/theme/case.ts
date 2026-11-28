@@ -2,7 +2,7 @@
 // cabinet with walls and floor seen in perspective, and two glass doors in front.
 import type { BookcaseLook, CaseStyle } from '../data/types';
 import { CASE_FRAME, CASE_HEIGHT } from '../layout/sizes';
-import { blank, toGrid, type Grid } from '../paint/art';
+import { artKey, artUrl, blank, toArt, toGrid, type Grid } from '../paint/art';
 import { mix, shade } from '../paint/color';
 import { dot, ellipse, polygon, rect, type Corner } from '../paint/shapes';
 import { lookColors, plainTexture } from './materials';
@@ -41,11 +41,27 @@ const METALS = {
 const TINTS = { blue: '#4aa3ff', green: '#57d17f', amber: '#ffb03a' };
 
 /** The materials of a case: its own choices, then those of the bookcase. */
-export function casePaint(
-  style: CaseStyle,
-  look: (BookcaseLook & { frame?: CaseStyle['frame'] }) | undefined,
-  theme: { colors: Wood & { back: string; glass: string }; texture: Texture },
-): CasePaint {
+type Look = (BookcaseLook & { frame?: CaseStyle['frame'] }) | undefined;
+type CaseTheme = { colors: Wood & { back: string; glass: string }; texture: Texture };
+
+// The same choices give the same paint object, so its drawings can be kept (see CaseArt).
+const paints = new Map<string, CasePaint>();
+
+export function casePaint(style: CaseStyle, look: Look, theme: CaseTheme): CasePaint {
+  const key = JSON.stringify([
+    style.frame, style.glass, look?.frame, look?.material,
+    look?.woodArt && artKey(look.woodArt), theme.colors, theme.texture,
+  ]);
+  let paint = paints.get(key);
+  if (!paint) {
+    paint = makePaint(style, look, theme);
+    paints.set(key, paint);
+    if (paints.size > 100) paints.delete(paints.keys().next().value!);
+  }
+  return paint;
+}
+
+function makePaint(style: CaseStyle, look: Look, theme: CaseTheme): CasePaint {
   const colors = lookColors(look, theme.colors);
   const frame = style.frame ?? look?.frame ?? 'wood';
   const tint = style.glass && style.glass !== 'clear' ? TINTS[style.glass] : undefined;
@@ -61,9 +77,15 @@ export function casePaint(
   }
   // Wood follows the bookcase, painted or not, a little lighter to stand out.
   const tile = look?.woodArt ? toGrid(look.woodArt) : plainTexture(look, theme);
+  // A wood tile has few colors: each is made lighter once, not once per pixel.
+  const lighter = new Map<string, string>();
+  const light = (color: string) => {
+    let result = lighter.get(color);
+    if (!result) lighter.set(color, (result = shade(color, 0.16)));
+    return result;
+  };
   return {
-    material: (x, y) =>
-      shade(tile.cells[(y % tile.height) * tile.width + (x % tile.width)] || colors.wood, 0.16),
+    material: (x, y) => light(tile.cells[(y % tile.height) * tile.width + (x % tile.width)] || colors.wood),
     trim: '#e3b23c',
     back: behind,
     glass,
@@ -214,4 +236,16 @@ export function drawDoor(
   stud(atHinge, height - 17, 2, 5);
   stud(hinge === 'left' ? width - 5 : 3, Math.floor(height / 2) - 2, 2, 4);
   return grid;
+}
+
+// Drawings are kept once made: drawing them is slow and many cases look alike.
+const drawn = new WeakMap<CasePaint, Map<string, string>>();
+
+/** The picture called `name` for this paint, drawn by `draw` the first time only. */
+export function casePicture(paint: CasePaint, name: string, draw: () => Grid): string {
+  let pictures = drawn.get(paint);
+  if (!pictures) drawn.set(paint, (pictures = new Map()));
+  let url = pictures.get(name);
+  if (!url) pictures.set(name, (url = artUrl(toArt(draw()))));
+  return url;
 }

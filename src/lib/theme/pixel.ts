@@ -3,6 +3,20 @@
  * missing from `colors` (like ".") are transparent.
  */
 export function sprite(art: string[], colors: Record<string, string>): string {
+  // Every spine asks for the same few pictures: each is made once.
+  const key = JSON.stringify(colors);
+  let made = sprites.get(art);
+  if (!made) sprites.set(art, (made = new Map()));
+  const known = made.get(key);
+  if (known) return known;
+  const url = draw(art, colors);
+  made.set(key, url);
+  return url;
+}
+
+const sprites = new WeakMap<string[], Map<string, string>>();
+
+function draw(art: string[], colors: Record<string, string>): string {
   const pixels = art.flatMap((line, y) =>
     [...line].map((char, x) =>
       colors[char] ? `<rect x="${x}" y="${y}" width="1" height="1" fill="${colors[char]}"/>` : '',

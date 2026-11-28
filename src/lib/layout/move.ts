@@ -173,10 +173,13 @@ export function planMove(
 
 /** The library as it would look after the changes. */
 export function applyChanges(data: LibraryData, changes: Changes): LibraryData {
+  // Things that do not move stay the same objects, so the screen does not redraw them.
+  const moved = <T extends { id: string }>(item: T, change: object | undefined): T =>
+    change ? { ...item, ...change } : item;
   return {
     ...data,
-    books: data.books.map((book) => ({ ...book, ...changes.books.get(book.id) })),
-    vidrieras: data.vidrieras.map((item) => ({ ...item, ...changes.vidrieras.get(item.id) })),
+    books: data.books.map((book) => moved(book, changes.books.get(book.id))),
+    vidrieras: data.vidrieras.map((item) => moved(item, changes.vidrieras.get(item.id))),
   };
 }
 

@@ -3,7 +3,8 @@
   the floor, which is always at its bottom. Purely decorative.
 -->
 <script lang="ts">
-  import { toGrid, type PixelArt } from '../paint/art';
+  import { untrack } from 'svelte';
+  import { artKey, toGrid, type PixelArt } from '../paint/art';
   import { paintCanvas } from '../paint/canvas';
   import { ambience } from '../theme/ambience';
   import { sideWidth } from '../theme/room/projection';
@@ -21,14 +22,21 @@
   // A copy, because the settings change the same object: screens would not notice.
   const room = $derived({ ...$ambience.room });
   const shown = $derived(room.walls && room.floor && sideWidth(wide / 2) > 0);
+  // Drawing is slow on a tall page: the height goes up in steps, so small changes
+  // (a new row, editing on or off) do not repaint. The drawing sticks to the bottom.
+  const STEP = 600;
+  const drawnHeight = $derived(Math.ceil(tall / STEP) * STEP);
+  // After every save the painted wall is a new object with the same pixels.
+  const wallKey = $derived(wall ? artKey(wall) : '');
 
   $effect(() => {
     if (!shown || !left || !right) return;
     const { colors, wallpaper } = themes[$activeTheme];
+    const painted = wallKey && untrack(() => wall);
     const scene = {
       width: wide / 2,
-      height: tall / 2,
-      tile: wall ? toGrid(wall) : wallpaper,
+      height: drawnHeight / 2,
+      tile: painted ? toGrid(painted) : wallpaper,
       background: colors.bg,
       skirting: { wood: colors.wood, light: colors['wood-light'], dark: colors['wood-dark'] },
     };

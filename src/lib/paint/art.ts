@@ -53,11 +53,33 @@ export function resize(grid: Grid, width: number, height: number): Grid {
 }
 
 const urls = new WeakMap<PixelArt, string>();
+const keys = new WeakMap<PixelArt, string>();
+// The same drawing comes back as a new object after every save, so pictures are also
+// kept by content. Only the latest ones, so that memory does not grow forever.
+const byContent = new Map<string, string>();
+const KEEP = 400;
+
+/** A short text that is the same for drawings with the same pixels and colors. */
+export function artKey(art: PixelArt): string {
+  let key = keys.get(art);
+  if (key) return key;
+  // FNV-1a: a quick fingerprint of all the numbers and colors.
+  let hash = 0x811c9dc5;
+  const add = (n: number) => (hash = Math.imul(hash ^ n, 0x01000193));
+  for (const pixel of art.pixels) add(pixel);
+  for (const color of art.palette) for (let i = 0; i < color.length; i++) add(color.charCodeAt(i));
+  key = `${art.width}x${art.height}:${art.palette.length}:${(hash >>> 0).toString(36)}`;
+  keys.set(art, key);
+  return key;
+}
 
 /** The drawing as an image usable in CSS. It can be stretched to any size. */
 export function artUrl(art: PixelArt): string {
-  let url = urls.get(art);
-  if (url) return url;
+  let url = urls.get(art) ?? byContent.get(artKey(art));
+  if (url) {
+    urls.set(art, url);
+    return url;
+  }
   const { width, height, palette, pixels } = art;
   // One path per color; neighbours of the same color are drawn as one strip.
   const paths = palette.map(() => '');
@@ -74,5 +96,7 @@ export function artUrl(art: PixelArt): string {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width * 4}" height="${height * 4}" preserveAspectRatio="none" shape-rendering="crispEdges">${body}</svg>`;
   url = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
   urls.set(art, url);
+  byContent.set(artKey(art), url);
+  if (byContent.size > KEEP) byContent.delete(byContent.keys().next().value!);
   return url;
 }

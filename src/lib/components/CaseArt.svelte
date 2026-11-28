@@ -5,8 +5,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import type { CaseStyle } from '../data/types';
-  import { artUrl, toArt, type Grid } from '../paint/art';
-  import { CASE_BASE, CASE_POST, drawCabinet, drawDoor, topSize, type CasePaint } from '../theme/case';
+  import { CASE_BASE, CASE_POST, casePicture as picture, drawCabinet, drawDoor, topSize, type CasePaint } from '../theme/case';
 
   interface Props {
     /** Size of the drawing in art pixels. */
@@ -20,12 +19,13 @@
   }
   let { width, height, top = 'cornice', paint, doors = 'closed', children }: Props = $props();
 
-  const picture = (grid: Grid) => artUrl(toArt(grid));
   const opening = $derived({ width: width - CASE_POST * 2, height: height - topSize(top) - CASE_BASE });
-  const cabinet = $derived(picture(drawCabinet(width, height, top, paint)));
+  const cabinet = $derived(picture(paint, `cabinet ${width} ${height} ${top}`, () => drawCabinet(width, height, top, paint)));
   const half = $derived(Math.floor(opening.width / 2));
-  const left = $derived(picture(drawDoor(half, opening.height, 'left', paint)));
-  const right = $derived(picture(drawDoor(opening.width - half, opening.height, 'right', paint)));
+  const left = $derived(picture(paint, `left ${half} ${opening.height}`, () => drawDoor(half, opening.height, 'left', paint)));
+  const right = $derived(
+    picture(paint, `right ${opening.width - half} ${opening.height}`, () => drawDoor(opening.width - half, opening.height, 'right', paint)),
+  );
   /** A length of the drawing as a share of the whole. */
   const share = (part: number, whole: number) => `${(part / whole) * 100}%`;
 </script>

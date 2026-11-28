@@ -55,14 +55,28 @@ export function heldHeight(): number {
 /** The library as it would look if the thing were dropped now. */
 export function preview(data: LibraryData): LibraryData {
   const changes = state.current?.target?.changes;
-  return changes ? applyChanges(data, changes) : data;
+  if (!changes) return data;
+  // Every row and display case asks: the answer is worked out once per movement.
+  if (last?.data !== data || last.changes !== changes) last = { data, changes, result: applyChanges(data, changes) };
+  return last.result;
+}
+let last: { data: LibraryData; changes: Changes; result: LibraryData } | undefined;
+
+/** Where it would land if dropped at `x` on a row. The same spot gives the same answer. */
+function landing(current: Dragging, rowId: string, x: number): Dragging['target'] {
+  const aimed = targetAt(current.data, current.kind, rowId, x, current.offsetX);
+  const old = current.target;
+  const same =
+    old?.x === aimed.x && old.place.rowId === aimed.place.rowId &&
+    old.place.vidrieraId === aimed.place.vidrieraId;
+  if (same) return old;
+  const changes = planMove(current.data, current.kind, current.id, aimed.place, aimed.x);
+  return { place: aimed.place, x: aimed.x, changes };
 }
 
 function aim(rowId: string, x: number): void {
   const current = state.current!;
-  const aimed = targetAt(current.data, current.kind, rowId, x, current.offsetX);
-  const changes = planMove(current.data, current.kind, current.id, aimed.place, aimed.x);
-  state.current = { ...current, target: { place: aimed.place, x: aimed.x, changes } };
+  state.current = { ...current, target: landing(current, rowId, x) };
 }
 
 async function drop(): Promise<void> {
@@ -99,10 +113,13 @@ function rowUnder(x: number, y: number): { rowId: string; x: number } | undefine
 function follow(x: number, y: number): void {
   const current = state.current;
   if (!current?.pointer) return;
-  state.current = { ...current, pointer: { ...current.pointer, x, y } };
   const row = rowUnder(x, y);
-  if (row) aim(row.rowId, row.x);
-  else state.current = { ...state.current, target: undefined };
+  // One change of the drag per movement: every change makes the screen work.
+  state.current = {
+    ...current,
+    pointer: { ...current.pointer, x, y },
+    target: row ? landing(current, row.rowId, row.x) : undefined,
+  };
 }
 
 /** After a drag, the click that the browser sends must not open anything. */
