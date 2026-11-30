@@ -10,6 +10,7 @@
   import { artUrl } from '../paint/art';
   import { spineLook, spinePicture, type TitleArea } from '../theme/spine';
   import { readableOn } from '../theme/spines';
+  import BookEffect from './BookEffect.svelte';
   import { onScreen } from '../onScreen';
 
   let { book }: { book: BookDetails & { progress?: unknown[] } } = $props();
@@ -102,6 +103,9 @@
     {/each}
   {/if}
 </div>
+{#if near && book.effect && book.effect !== 'glow' && book.effect !== 'sparkles'}
+  <BookEffect effect={book.effect} color={book.effectColor ?? book.accentColor} width={book.spineWidth} height={book.spineHeight} {area} />
+{/if}
 {#if ribbon}
   <span class="ribbon" style:--ribbon={book.ribbonColor ?? '#c0392b'} style:left="{Math.round(book.spineWidth * 0.62)}px" aria-hidden="true"></span>
 {/if}
@@ -109,7 +113,7 @@
 
 <style>
   /* Holds the spine and the ribbon that sticks out of it. */
-  .book { position: relative; display: flex; flex: none; }
+  .book { position: relative; display: flex; flex: none; isolation: isolate; }
 
   .spine {
     position: relative;

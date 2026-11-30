@@ -32,3 +32,47 @@ export function onScreen(node: Element, callback: Callback) {
     },
   };
 }
+
+const watched = new Map<Element, (visible: boolean) => void>();
+let watcher: IntersectionObserver | undefined;
+
+/** Svelte action: `use:inView={(visible) => ...}` tells every time it enters or leaves the screen. */
+export function inView(node: Element, callback: (visible: boolean) => void) {
+  if (typeof IntersectionObserver === 'undefined') {
+    callback(true);
+    return {};
+  }
+  if (!watcher) listenToScroll();
+  watcher ??= new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) watched.get(entry.target)?.(entry.isIntersecting);
+    },
+    { rootMargin: '40px' },
+  );
+  watched.set(node, callback);
+  watcher.observe(node);
+  return {
+    destroy() {
+      watched.delete(node);
+      watcher?.unobserve(node);
+    },
+  };
+}
+
+/** Marks the page while it scrolls: moving things hold still, so the scroll is smooth. */
+function listenToScroll() {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const page = document.documentElement.classList;
+  addEventListener(
+    'scroll',
+    () => {
+      if (timer === undefined) page.add('scrolling');
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        page.remove('scrolling');
+        timer = undefined;
+      }, 150);
+    },
+    { passive: true },
+  );
+}

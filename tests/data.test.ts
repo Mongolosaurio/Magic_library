@@ -14,6 +14,7 @@ import { moveItem, setVidrieraWidth } from '../src/lib/data/moves';
 import {
   DEFAULT_BOOKCASE_ID,
   DEFAULT_ROW_ID,
+  EFFECTS,
   type BookDetails,
   type LibraryData,
 } from '../src/lib/data/types';
@@ -196,6 +197,16 @@ describe('book looks', () => {
     for (const [from, to] of [['"up"', '"sideways"'], ['"volume":3', '"volume":0'], ['"iron"', '"tin"'], ['"scales"', '"plaid"']]) {
       expect(file).toContain(from);
       await expect(importLibrary(file.replace(from, to))).rejects.toThrow(InvalidBackupError);
+    }
+  });
+});
+
+describe('magic effects', () => {
+  it('are all kept in backups', async () => {
+    for (const effect of EFFECTS) {
+      const { id } = await createBook({ ...details(effect), effect, effectColor: '#15131a' });
+      await importLibrary(await exportLibrary());
+      expect(await getBook(id)).toMatchObject({ effect, effectColor: '#15131a' });
     }
   });
 });

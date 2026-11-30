@@ -50,8 +50,9 @@ saved with your library and included in backups.
   volume, grimoire, hardcover with dust jacket), shape, pattern (plain, bands, runes, gems,
   stars, scales, vines, chains, checkers; scrolls, paperbacks, grimoires and dust jackets have
   four shapes and five patterns of their own), colors and size of the spine, emblem, volume
-  number, metal corners or clasp, bookmark ribbon (by itself while you are reading), magic
-  glow or sparkles, paintings.
+  number, metal corners or clasp, bookmark ribbon (by itself while you are reading), one
+  magic effect (glow, sparkles, flames, frost, lightning, mist, orbiting runes, petals, bubbles,
+  shadow or calligraphy ink), paintings.
 - **Title on the spine:** it is fitted by itself: one to three lines, broken between words,
   smaller letters before anything is cut; short titles go across. You can choose a shorter
   text for the spine, the direction (top to bottom, bottom to top, across), capitals, spaced

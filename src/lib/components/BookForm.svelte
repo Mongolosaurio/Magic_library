@@ -41,6 +41,7 @@
   import { t } from '../i18n';
   import { COVER_ART } from '../paint/art';
   import { coverStarter, spineStarter } from '../paint/starters';
+  import { EFFECT_COLORS } from '../theme/effectArt';
   import { randomSpine } from '../theme/spines';
   import { close, notify, open } from '../ui.svelte';
   import BookSpine from './BookSpine.svelte';
@@ -167,6 +168,12 @@
     if (!kindPattern || !patternsOf(kind).includes(kindPattern)) kindPattern = patternsOf(kind)[0];
   }
   untrack(fitKind);
+
+  /** Each effect starts in a color that suits it, unless you chose one yourself. */
+  let ownEffectColor = untrack(() => start.effectColor !== undefined);
+  function chooseEffect() {
+    if (!ownEffectColor) effectColor = (effect && EFFECT_COLORS[effect]) || accentColor;
+  }
 
   function surprise() {
     const look = randomSpine(true);
@@ -420,7 +427,7 @@
         <div class="pair">
           <label>
             {$t('effect')}
-            <select bind:value={effect}>
+            <select bind:value={effect} onchange={chooseEffect}>
               <option value="">{$t('effect_none')}</option>
               {#each EFFECTS as option}
                 <option value={option}>{$t(`effect_${option}`)}</option>
@@ -428,7 +435,7 @@
             </select>
           </label>
           {#if effect}
-            <label>{$t('effectColor')}<input type="color" bind:value={effectColor} /></label>
+            <label>{$t('effectColor')}<input type="color" bind:value={effectColor} oninput={() => (ownEffectColor = true)} /></label>
           {/if}
         </div>
       </div>

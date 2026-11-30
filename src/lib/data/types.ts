@@ -61,7 +61,9 @@ export type Shape = (typeof SHAPES)[number];
 export const EMBLEMS = ['moon', 'sword', 'crown', 'leaf', 'star', 'dragon', 'lotus'] as const;
 export type Emblem = (typeof EMBLEMS)[number];
 
-export const EFFECTS = ['glow', 'sparkles'] as const;
+export const EFFECTS = [
+  'glow', 'sparkles', 'flames', 'frost', 'lightning', 'mist', 'runes', 'petals', 'bubbles', 'shadow', 'ink',
+] as const;
 export type Effect = (typeof EFFECTS)[number];
 
 /** Which way the title is written on the spine. `auto` writes short titles across. */
