@@ -200,6 +200,35 @@ describe('book looks', () => {
   });
 });
 
+describe('shapes and patterns of each form', () => {
+  it('are saved, edited and kept in backups', async () => {
+    const own = { kind: 'paper', kindShape: 'sealed', kindPattern: 'waves' } as const;
+    const { id } = await createBook({ ...details('scroll'), ...own });
+    await importLibrary(await exportLibrary());
+    expect(await getBook(id)).toMatchObject(own);
+    await updateBook(id, { ...details('scroll'), kind: 'paper', kindShape: 'tapered' });
+    const book = await getBook(id);
+    expect(book.kindShape).toBe('tapered');
+    expect(book).not.toHaveProperty('kindPattern');
+  });
+
+  it('are refused in backups when they belong to another form', async () => {
+    await createBook({ ...details('scroll'), kind: 'paper', kindShape: 'sealed', kindPattern: 'waves' });
+    const file = await exportLibrary();
+    for (const [from, to] of [['"sealed"', '"crowned"'], ['"waves"', '"eye"'], ['"kind":"paper",', ''], ['"waves"', '"plaid"']]) {
+      expect(file).toContain(from);
+      await expect(importLibrary(file.replace(from, to)), to).rejects.toThrow(InvalidBackupError);
+    }
+  });
+
+  it('are optional: books from before import exactly the same', async () => {
+    const { id } = await createBook({ ...details('old'), kind: 'grimoire', spinePattern: 'vines' });
+    const before = await getBook(id);
+    await importLibrary(await exportLibrary());
+    expect(await getBook(id)).toEqual(before);
+  });
+});
+
 describe('reading progress', () => {
   it('keeps the notes in date order, and edits do not lose them', async () => {
     const one = await add('one');

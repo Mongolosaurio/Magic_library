@@ -14,6 +14,33 @@ export type SpinePattern = (typeof SPINE_PATTERNS)[number];
 /** What stands on the shelf. `paper` and `bamboo` are scrolls; `jacket` has a dust jacket. */
 export const BOOK_KINDS = ['book', 'worn', 'paper', 'bamboo', 'paperback', 'grimoire', 'jacket'] as const;
 export type BookKind = (typeof BOOK_KINDS)[number];
+
+/** Forms with shapes and patterns of their own, which `shape` and `spinePattern` do not touch. */
+export type SpecialKind = Exclude<BookKind, 'book' | 'worn'>;
+/** Shapes of each of those forms. The first one is the normal one. */
+export const KIND_SHAPES = {
+  paper: ['rollers', 'tapered', 'knobbed', 'sealed'],
+  bamboo: ['tied', 'wideSlats', 'unrolled', 'capped'],
+  paperback: ['softcover', 'softCorners', 'creased', 'slipcase'],
+  grimoire: ['locked', 'spiked', 'clawed', 'crowned'],
+  jacket: ['fullJacket', 'tornEdge', 'halfJacket', 'bellyBand'],
+} as const satisfies Record<SpecialKind, readonly string[]>;
+export type KindShape = (typeof KIND_SHAPES)[SpecialKind][number];
+/** Patterns of each of those forms. The first one is the normal one. */
+export const KIND_PATTERNS = {
+  paper: ['blank', 'clouds', 'mountains', 'waves', 'calligraphy'],
+  bamboo: ['natural', 'darkBamboo', 'leaves', 'carved', 'crossedCords'],
+  paperback: ['solid', 'stripes', 'halftone', 'speedLines', 'twoColor'],
+  grimoire: ['bare', 'runicCircle', 'eye', 'thorns', 'constellations'],
+  jacket: ['smooth', 'artDeco', 'pinstripes', 'flowers', 'nightSky'],
+} as const satisfies Record<SpecialKind, readonly string[]>;
+export type KindPattern = (typeof KIND_PATTERNS)[SpecialKind][number];
+
+/** The shapes a form has of its own; none for bound books. */
+export const shapesOf = (kind: BookKind = 'book'): readonly KindShape[] =>
+  kind === 'book' || kind === 'worn' ? [] : KIND_SHAPES[kind];
+export const patternsOf = (kind: BookKind = 'book'): readonly KindPattern[] =>
+  kind === 'book' || kind === 'worn' ? [] : KIND_PATTERNS[kind];
 /** What the book is. The first one is the normal one. */
 export const FORMATS = ['book', 'manga', 'manhwa', 'manhua', 'lightNovel', 'webNovel'] as const;
 export type Format = (typeof FORMATS)[number];
@@ -146,6 +173,9 @@ export interface BookDetails {
   kind?: BookKind;
   /** Left out for a straight one. */
   shape?: Shape;
+  /** For the forms with their own shapes and patterns. Left out for the normal ones. */
+  kindShape?: KindShape;
+  kindPattern?: KindPattern;
   emblem?: Emblem;
   /** The title on the spine and the drawn cover. */
   titleFont?: string;

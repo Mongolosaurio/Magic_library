@@ -1,5 +1,5 @@
 // Spine pictures for the screen, kept once made: many books share a look.
-import type { BookDetails } from '../../data/types';
+import { patternsOf, shapesOf, type BookDetails } from '../../data/types';
 import { artUrl, toArt } from '../../paint/art';
 import { pngUrl } from '../../paint/canvas';
 import { drawSpine, type SpineLook, type TitleArea } from './draw';
@@ -8,6 +8,9 @@ export type { TitleArea } from './draw';
 
 /** What of a book changes its drawing. */
 export function spineLook(book: BookDetails): SpineLook {
+  // A choice of another form is ignored: the normal one is drawn.
+  const own = <T>(choices: readonly T[], value: T | undefined) =>
+    value !== undefined && choices.includes(value) ? value : undefined;
   return {
     width: book.spineWidth,
     height: book.spineHeight,
@@ -16,6 +19,8 @@ export function spineLook(book: BookDetails): SpineLook {
     shape: book.shape ?? 'straight',
     color: book.spineColor,
     accent: book.accentColor,
+    kindShape: own(shapesOf(book.kind), book.kindShape),
+    kindPattern: own(patternsOf(book.kind), book.kindPattern),
     emblem: book.emblem,
     metal: book.metal,
     fittings: book.fittings,

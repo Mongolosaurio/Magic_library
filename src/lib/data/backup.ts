@@ -15,6 +15,8 @@ import {
   FITTINGS,
   FORMATS,
   METALS,
+  patternsOf,
+  shapesOf,
   RIBBONS,
   TITLE_DIRECTIONS,
   TITLE_FINISHES,
@@ -232,6 +234,7 @@ function book(raw: Fields): Omit<Book, 'x'> {
     rowId: id(raw.rowId),
     vidrieraId: text(raw.vidrieraId),
   };
+  const kind = optional(raw.kind, (value) => oneOf(BOOK_KINDS, value));
   const extras = {
     year: optional(raw.year, (value) => whole(value, -9999, 9999)),
     dateRead: optional(raw.dateRead, day),
@@ -247,7 +250,9 @@ function book(raw: Fields): Omit<Book, 'x'> {
     unit: optional(raw.unit, (value) => oneOf(UNITS, value)),
     total: optional(raw.total, (value) => whole(value, 1, MAX_PROGRESS)),
     progress: optional(raw.progress, progressNotes),
-    kind: optional(raw.kind, (value) => oneOf(BOOK_KINDS, value)),
+    kind,
+    kindShape: optional(raw.kindShape, (value) => oneOf(shapesOf(kind), value)),
+    kindPattern: optional(raw.kindPattern, (value) => oneOf(patternsOf(kind), value)),
     shape: optional(raw.shape, (value) => oneOf(SHAPES, value)),
     emblem: optional(raw.emblem, (value) => oneOf(EMBLEMS, value)),
     spineText: optional(raw.spineText, text),

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { BOOK_KINDS, SHAPES, SPINE_HEIGHT, SPINE_PATTERNS, SPINE_WIDTH } from '../src/lib/data/types';
+import { BOOK_KINDS, KIND_PATTERNS, KIND_SHAPES, SHAPES, SPINE_HEIGHT, SPINE_PATTERNS, SPINE_WIDTH, type SpecialKind } from '../src/lib/data/types';
 import { drawSpine, type SpineLook } from '../src/lib/theme/spine/draw';
-import { spinePicture } from '../src/lib/theme/spine';
+import { spineLook, spinePicture } from '../src/lib/theme/spine';
 
 const look = (more: Partial<SpineLook>): SpineLook => ({
   width: 36,
@@ -42,6 +42,54 @@ describe.each(BOOK_KINDS)('%s spines', (kind) => {
     );
     expect(SPINE_HEIGHT.min - area.top - area.bottom).toBeGreaterThanOrEqual(12);
   });
+});
+
+describe.each(Object.keys(KIND_SHAPES) as SpecialKind[])('%s shapes and patterns', (kind) => {
+  const shapes = KIND_SHAPES[kind];
+  const patterns = KIND_PATTERNS[kind];
+  const extras = { emblem: 'dragon', metal: 'iron', fittings: 'both', volume: 9999 } as const;
+
+  it('leave room for the title and stand on the shelf', () => {
+    for (const kindShape of shapes) {
+      for (const kindPattern of patterns) {
+        for (const [width, height] of sizes) {
+          const { grid, area } = drawSpine(look({ kind, kindShape, kindPattern, width, height }));
+          const name = `${kindShape} ${kindPattern} ${width}×${height}`;
+          expect(grid.cells, name).toHaveLength(width * height);
+          expect(grid.cells.every((cell) => cell === '' || /^#[0-9a-f]{6}$/i.test(cell)), name).toBe(true);
+          expect(grid.cells.slice(-width).some(Boolean), name).toBe(true);
+          expect(height - area.top - area.bottom, name).toBeGreaterThanOrEqual(24);
+          expect(width - area.left - area.right, name).toBeGreaterThanOrEqual(12);
+        }
+        const [width, height] = sizes[0];
+        const { area } = drawSpine(look({ kind, kindShape, kindPattern, width, height, ...extras }));
+        expect(height - area.top - area.bottom).toBeGreaterThanOrEqual(12);
+      }
+    }
+  });
+
+  it('are all different, at any size', () => {
+    for (const [width, height] of sizes) {
+      const drawings = shapes.flatMap((kindShape) =>
+        patterns.map((kindPattern) => drawSpine(look({ kind, kindShape, kindPattern, width, height })).grid.cells.join()),
+      );
+      expect(new Set(drawings).size).toBe(shapes.length * patterns.length);
+    }
+  });
+
+  it('draw the first choice like no choice', () => {
+    const normal = drawSpine(look({ kind }));
+    expect(drawSpine(look({ kind, kindShape: shapes[0], kindPattern: patterns[0] }))).toEqual(normal);
+  });
+});
+
+it('ignores a shape or pattern of another form', () => {
+  const book = {
+    title: '', author: '', spineColor: '#112233', accentColor: '#445566', spineHeight: 100, spineWidth: 30,
+    spinePattern: 'plain', kind: 'paper', kindShape: 'crowned', kindPattern: 'waves',
+  } as const;
+  expect(spineLook(book)).toMatchObject({ kindShape: undefined, kindPattern: 'waves' });
+  expect(spineLook({ ...book, kind: 'book' }).kindPattern).toBeUndefined();
 });
 
 it('draws each kind differently', () => {

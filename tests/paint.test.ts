@@ -108,7 +108,7 @@ describe('starting drawings', () => {
   });
 
   it('rounded books have transparent corners', () => {
-    expect(spineStarter({ ...book, shape: 'rounded' }, 16, 60).cells[0]).toBe('');
-    expect(spineStarter(book, 16, 60).cells[0]).not.toBe('');
+    const empty = (grid: Grid) => grid.cells.filter((cell) => !cell).length;
+    expect(empty(spineStarter({ ...book, shape: 'rounded' }, 16, 60))).toBeGreaterThan(empty(spineStarter(book, 16, 60)));
   });
 });

@@ -1,0 +1,15 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`draws the normal bamboo exactly as before 1`] = `"b6971ca5"`;
+
+exports[`draws the normal book exactly as before 1`] = `"2cb6fb37"`;
+
+exports[`draws the normal grimoire exactly as before 1`] = `"b944a055"`;
+
+exports[`draws the normal jacket exactly as before 1`] = `"ee800905"`;
+
+exports[`draws the normal paper exactly as before 1`] = `"5462f7c5"`;
+
+exports[`draws the normal paperback exactly as before 1`] = `"8e891985"`;
+
+exports[`draws the normal worn exactly as before 1`] = `"acdccdc3"`;

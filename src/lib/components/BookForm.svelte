@@ -23,6 +23,10 @@
     type Format,
     type Unit,
     type BookKind,
+    type KindPattern,
+    type KindShape,
+    patternsOf,
+    shapesOf,
     type Effect,
     type Emblem,
     type Shape,
@@ -92,6 +96,8 @@
   let titleColor = $state(start.titleColor ?? '');
   let kind = $state<BookKind>(start.kind ?? 'book');
   let shape = $state<Shape>(start.shape ?? 'straight');
+  let kindShape = $state<KindShape | undefined>(start.kindShape);
+  let kindPattern = $state<KindPattern | undefined>(start.kindPattern);
   let emblem = $state<Emblem | ''>(start.emblem ?? '');
   let effect = $state<Effect | ''>(start.effect ?? '');
   let effectColor = $state(start.effectColor ?? start.accentColor);
@@ -131,6 +137,8 @@
     ...(effect && { effect, effectColor }),
     ...(kind !== 'book' && { kind }),
     ...((kind === 'book' || kind === 'worn') && shape !== 'straight' && { shape }),
+    ...(kindShape && shapesOf(kind).indexOf(kindShape) > 0 && { kindShape }),
+    ...(kindPattern && patternsOf(kind).indexOf(kindPattern) > 0 && { kindPattern }),
     ...(emblem && { emblem }),
     ...(titleFont && { titleFont }),
     ...(titleSize !== TITLE_SIZE.normal && { titleSize }),
@@ -153,10 +161,19 @@
     unit = format === 'book' ? 'page' : 'chapter';
   }
 
+  /** Every form has its own choices: those of another one go back to normal. */
+  function fitKind() {
+    if (!kindShape || !shapesOf(kind).includes(kindShape)) kindShape = shapesOf(kind)[0];
+    if (!kindPattern || !patternsOf(kind).includes(kindPattern)) kindPattern = patternsOf(kind)[0];
+  }
+  untrack(fitKind);
+
   function surprise() {
     const look = randomSpine(true);
     ({ spineColor, accentColor, spineHeight, spineWidth, spinePattern } = look);
     kind = look.kind ?? 'book';
+    ({ kindShape, kindPattern } = look);
+    fitKind();
   }
 
   function cancel() {
@@ -245,7 +262,7 @@
         <div class="pair">
           <label>
             {$t('kind')}
-            <select bind:value={kind}>
+            <select bind:value={kind} onchange={fitKind}>
               {#each BOOK_KINDS as option}
                 <option value={option}>{$t(`kind_${option}`)}</option>
               {/each}
@@ -266,6 +283,23 @@
               {$t('pattern')}
               <select bind:value={spinePattern}>
                 {#each SPINE_PATTERNS as option}
+                  <option value={option}>{$t(`pattern_${option}`)}</option>
+                {/each}
+              </select>
+            </label>
+          {:else}
+            <label>
+              {$t('shape')}
+              <select bind:value={kindShape}>
+                {#each shapesOf(kind) as option (option)}
+                  <option value={option}>{$t(`shape_${option}`)}</option>
+                {/each}
+              </select>
+            </label>
+            <label>
+              {$t('pattern')}
+              <select bind:value={kindPattern}>
+                {#each patternsOf(kind) as option (option)}
                   <option value={option}>{$t(`pattern_${option}`)}</option>
                 {/each}
               </select>

@@ -48,7 +48,8 @@ saved with your library and included in backups.
   display case names ("Name and style"). Upload your own fonts, up to 2 MB each.
 - **Each book:** type (book, worn-out book, paper or bamboo scroll, paperback or manga
   volume, grimoire, hardcover with dust jacket), shape, pattern (plain, bands, runes, gems,
-  stars, scales, vines, chains, checkers), colors and size of the spine, emblem, volume
+  stars, scales, vines, chains, checkers; scrolls, paperbacks, grimoires and dust jackets have
+  four shapes and five patterns of their own), colors and size of the spine, emblem, volume
   number, metal corners or clasp, bookmark ribbon (by itself while you are reading), magic
   glow or sparkles, paintings.
 - **Title on the spine:** it is fitted by itself: one to three lines, broken between words,
