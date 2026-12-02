@@ -6,6 +6,10 @@
   import { dragging } from '../drag/drag.svelte';
   import { inView } from '../onScreen';
   import { effectPictures, RISE, SIDE, type DrawnEffect } from '../theme/effectArt';
+  import { FLAME_FRAMES } from '../theme/flameArt';
+  import { INK_STEPS } from '../theme/inkArt';
+  import { LIGHTNING_FRAMES } from '../theme/lightningArt';
+  import { SHADOW_FRAMES } from '../theme/shadowArt';
   import type { TitleArea } from '../theme/spine';
 
   let { effect, color, width, height, area }: {
@@ -17,7 +21,7 @@
   const pictures = $derived(effectPictures(effect, { width, height, area }, color));
   /** Where each small thing starts across the book (0 to 1) and how far into its turn. */
   const BITS = [[0.1, 0], [0.75, 0.45], [0.42, 0.75], [0.95, 0.2], [0.25, 0.6], [0.6, 0.3]];
-  const counts: Partial<Record<DrawnEffect, number>> = { frost: 3, mist: 4, runes: 6, petals: 5, bubbles: 6, ink: 2 };
+  const counts: Partial<Record<DrawnEffect, number>> = { frost: 3, mist: 4, runes: 6, petals: 5, bubbles: 6 };
   const bits = $derived(BITS.slice(0, counts[effect] ?? 0));
 </script>
 
@@ -27,19 +31,19 @@
 
 <div class="effect {effect}" class:held={dragging() !== null} aria-hidden="true" use:inView={(now) => (visible = now)} style:--color={color} style:--w="{width}px" style:--h="{height}px" style:--side="{SIDE}px" style:--rise="{RISE}px">
   {#if visible}
-    {#if effect === 'flames' || effect === 'shadow'}
-      {@render sheet('backA', 'back a')}
-      {@render sheet('backB', 'back b')}
-      {@render sheet('frontA', 'a')}
-      {@render sheet('frontB', 'b')}
+    {#if effect === 'flames'}
+      <i class="sheet back film" style:--frames={FLAME_FRAMES}><i class="frames play" style:background-image={pictures.back}></i></i>
+      <i class="sheet film" style:--frames={FLAME_FRAMES}><i class="frames play" style:background-image={pictures.front}></i></i>
+    {:else if effect === 'shadow'}
+      <i class="sheet film" style:--frames={SHADOW_FRAMES}><i class="frames ooze" style:background-image={pictures.front}></i></i>
     {:else if effect === 'lightning'}
-      {@render sheet('left', 'flash')}
-      {@render sheet('right', 'flash later')}
+      <i class="sheet back film" style:--frames={LIGHTNING_FRAMES}><i class="frames strikes" style:background-image={pictures.back}></i></i>
+      <i class="sheet film" style:--frames={LIGHTNING_FRAMES}><i class="frames strikes" style:background-image={pictures.front}></i></i>
     {:else if effect === 'frost'}
       {@render sheet('frost', 'shine')}
     {:else if effect === 'ink'}
-      <i class="sheet back reveal"><i class="sheet-in" style:background-image={pictures.sweep}></i></i>
-      <i class="sheet reveal second"><i class="sheet-in" style:background-image={pictures.wisp}></i></i>
+      <i class="sheet back film writing" style:--frames={INK_STEPS + 1}><i class="frames" style:background-image={pictures.back}></i></i>
+      <i class="sheet film writing" style:--frames={INK_STEPS + 1}><i class="frames" style:background-image={pictures.front}></i></i>
     {/if}
     {#each bits as [at, turn], i (i)}
       <i
@@ -70,24 +74,22 @@
     height: calc(var(--h) + var(--rise));
   }
   .back { z-index: -1; }
-  .sheet-in { inset: 0; }
+  /* A tall picture with several drawings, one under the other. The box hides all but one;
+     moving the picture up shows the next. Without animations the first one stays. */
+  .film { overflow: hidden; }
+  .frames { top: 0; left: 0; width: 100%; height: calc(100% * var(--frames)); }
+  /* Shows the drawings one after another, over and over. */
+  .play { animation: play 0.9s steps(var(--frames)) infinite; }
+  @keyframes play { to { transform: translateY(-100%); } }
 
-  /* ---------- Flames and shadow: two drawings that take turns ---------- */
-  .a { animation: turns 0.7s steps(1) infinite; }
-  .b { opacity: 0; animation: turns 0.7s steps(1) -0.35s infinite; }
-  .shadow .sheet { --most: 0.85; opacity: 0.85; }
-  .shadow .b { opacity: 0; }
-  .shadow .a { animation: breathe 3.2s ease-in-out infinite; }
-  .shadow .b { animation: breathe 3.2s ease-in-out -1.6s infinite; }
-  @keyframes turns { 0% { opacity: 1; } 50%, 100% { opacity: 0; } }
-  @keyframes breathe { 0%, 100% { opacity: 0.85; } 50% { opacity: 0.1; } }
+  /* ---------- Shadow: a slow, thick liquid ---------- */
+  .ooze { animation: play 3.6s steps(var(--frames)) infinite; }
 
   /* ---------- Frost and lightning ---------- */
   .shine { animation: shine 4s ease-in-out infinite; }
   @keyframes shine { 50% { opacity: 0.65; } }
-  .flash { animation: flash 2.6s steps(1) infinite; }
-  .later { animation-delay: -1.1s; animation-duration: 3.4s; }
-  @keyframes flash { 0% { opacity: 1; } 4% { opacity: 0.2; } 7% { opacity: 1; } 12%, 60% { opacity: 0; } 63% { opacity: 0.8; } 67%, 100% { opacity: 0; } }
+  /* Three strikes, each a flash, a dimmer moment and darkness. */
+  .strikes { animation: play 2.6s steps(var(--frames)) infinite; }
 
   /* ---------- Small things ---------- */
   .bit { z-index: 1; }
@@ -151,34 +153,16 @@
   }
 
   /* ---------- Ink ---------- */
-  /* A box that hides what is outside slides over the stroke, which slides the other way:
-     the stroke stays still and appears from the left, as if it were being painted. */
-  .reveal { overflow: hidden; animation: uncover 7s cubic-bezier(0.3, 0, 0.4, 1) infinite; }
-  .reveal .sheet-in { animation: steady 7s cubic-bezier(0.3, 0, 0.4, 1) infinite; }
-  .second, .second .sheet-in { animation-delay: 0.8s; animation-fill-mode: backwards; }
-  @keyframes uncover {
-    0% { transform: translateX(-100%); opacity: 1; }
-    28%, 72% { transform: none; opacity: 1; }
-    92%, 100% { transform: none; opacity: 0; }
+  /* The brush writes for 4 s, one picture at a time (20 steps, as INK_STEPS says), the
+     writing stays a while and fades away, and it all starts again. */
+  .writing { animation: dry 8s linear infinite; }
+  .writing .frames { animation: write 8s infinite; }
+  @keyframes write {
+    0% { transform: translateY(calc(-100% / var(--frames))); animation-timing-function: steps(20, jump-none); }
+    50%, 100% { transform: translateY(calc(-100% + 100% / var(--frames))); }
   }
-  @keyframes steady {
-    0% { transform: translateX(100%); }
-    28%, 100% { transform: none; }
-  }
-
-  .ink .bit {
-    top: calc(var(--i) * var(--h) * 0.68 - 8px);
-    left: calc(var(--at) * var(--w) - 5px);
-    z-index: calc(var(--i) * 2 - 1);
-    width: 11px;
-    height: 11px;
-    animation: spread 7s ease-out calc(var(--i) * 0.9s + 1.2s) infinite backwards;
-  }
-  .ink .bit:last-child { top: calc(var(--h) * 0.62); left: calc(var(--w) - 5px); }
-  @keyframes spread {
-    0% { transform: scale(0.15); opacity: 0; }
-    5% { opacity: 1; }
-    30% { transform: scale(1); opacity: 1; }
-    70%, 100% { transform: scale(1.5); opacity: 0; }
+  @keyframes dry {
+    0%, 80% { opacity: 1; }
+    95%, 100% { opacity: 0; }
   }
 </style>
