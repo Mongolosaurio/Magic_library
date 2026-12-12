@@ -5,7 +5,7 @@
 <script lang="ts">
   import { dragging } from '../drag/drag.svelte';
   import { inView } from '../onScreen';
-  import { effectPictures, RISE, SIDE, type DrawnEffect } from '../theme/effectArt';
+  import { effectPictures, FRAME_GAP, RISE, SIDE, type DrawnEffect } from '../theme/effectArt';
   import { FLAME_FRAMES } from '../theme/flameArt';
   import { INK_STEPS } from '../theme/inkArt';
   import { LIGHTNING_FRAMES } from '../theme/lightningArt';
@@ -29,7 +29,7 @@
   <i class="sheet {name}" style:background-image={pictures[picture]}></i>
 {/snippet}
 
-<div class="effect {effect}" class:held={dragging() !== null} aria-hidden="true" use:inView={(now) => (visible = now)} style:--color={color} style:--w="{width}px" style:--h="{height}px" style:--side="{SIDE}px" style:--rise="{RISE}px">
+<div class="effect {effect}" class:held={dragging() !== null} aria-hidden="true" use:inView={(now) => (visible = now)} style:--color={color} style:--w="{width}px" style:--h="{height}px" style:--side="{SIDE}px" style:--rise="{RISE}px" style:--gap="{FRAME_GAP}px">
   {#if visible}
     {#if effect === 'flames'}
       <i class="sheet back film" style:--frames={FLAME_FRAMES}><i class="frames play" style:background-image={pictures.back}></i></i>
@@ -75,9 +75,10 @@
   }
   .back { z-index: -1; }
   /* A tall picture with several drawings, one under the other. The box hides all but one;
-     moving the picture up shows the next. Without animations the first one stays. */
+     moving the picture up shows the next. Empty rows (--gap) keep them apart.
+     Without animations the first one stays. */
   .film { overflow: hidden; }
-  .frames { top: 0; left: 0; width: 100%; height: calc(100% * var(--frames)); }
+  .frames { top: 0; left: 0; width: 100%; height: calc((100% + var(--gap)) * var(--frames)); }
   /* Shows the drawings one after another, over and over. */
   .play { animation: play 0.9s steps(var(--frames)) infinite; }
   @keyframes play { to { transform: translateY(-100%); } }

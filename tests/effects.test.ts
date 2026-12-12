@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { EFFECTS } from '../src/lib/data/types';
 import type { Grid } from '../src/lib/paint/art';
-import { drawEffect, DRAWN_EFFECTS, EFFECT_COLORS, effectPictures, RISE, SIDE } from '../src/lib/theme/effectArt';
+import { drawEffect, DRAWN_EFFECTS, EFFECT_COLORS, effectPictures, FRAME_GAP, RISE, SIDE } from '../src/lib/theme/effectArt';
 import { INK_STEPS } from '../src/lib/theme/inkArt';
 import source from '../src/lib/components/BookEffect.svelte?raw';
 
@@ -12,11 +12,14 @@ const IN_FRONT = ['frost', 'front'];
 const SEE_THROUGH: string[] = ['flames', 'lightning', 'shadow'];
 const SHEET = { width: size.width + SIDE * 2, height: size.height + RISE };
 
+/** From the top of one picture in a strip to the top of the next. */
+const STEP = SHEET.height + FRAME_GAP;
+
 /** The pictures in a grid: one, or several one under the other (a strip). */
 function framesOf(grid: Grid): Grid[] {
-  if (grid.width !== SHEET.width || grid.height % SHEET.height) return [grid];
+  if (grid.width !== SHEET.width || grid.height % STEP) return [grid];
   const cells = SHEET.width * SHEET.height;
-  return Array.from({ length: grid.height / SHEET.height }, (_, i) => ({ ...SHEET, cells: grid.cells.slice(i * cells, (i + 1) * cells) }));
+  return Array.from({ length: grid.height / STEP }, (_, i) => ({ ...SHEET, cells: grid.cells.slice(i * STEP * SHEET.width, i * STEP * SHEET.width + cells) }));
 }
 
 it('every effect but glow and sparkles is drawn', () => {
@@ -80,4 +83,16 @@ it('every moving strip on the screen knows how many pictures it has', () => {
   const strips = source.match(/<i class="sheet[^"]*\bfilm\b[^"]*"[^>]*>/g) ?? [];
   expect(strips.length).toBeGreaterThanOrEqual(6);
   for (const strip of strips) expect(strip).toContain('style:--frames=');
+});
+
+it.each(['flames', 'shadow', 'lightning', 'ink'] as const)('%s: empty rows keep each picture apart from the next', (effect) => {
+  // On a scaled shelf a sliver of the picture before may show at the top. It must be
+  // empty, or a thin line blinks over the book (the pool of the shadow did this).
+  expect(FRAME_GAP).toBeGreaterThan(0);
+  for (const [name, grid] of Object.entries(drawEffect(effect, size, '#8a1030'))) {
+    expect(grid.height % STEP, name).toBe(0);
+    const between = grid.cells.filter((_, i) => Math.floor(i / grid.width) % STEP >= SHEET.height);
+    expect(between.length, name).toBeGreaterThan(0);
+    expect(between.every((cell) => cell === ''), name).toBe(true);
+  }
 });

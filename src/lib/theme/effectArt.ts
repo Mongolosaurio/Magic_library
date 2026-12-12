@@ -14,6 +14,9 @@ import type { TitleArea } from './spine';
 /** How far an effect may stick out of the book, in shelf units. */
 export const SIDE = 8;
 export const RISE = 12;
+/** Empty rows under each picture of a strip. On a scaled shelf a sliver of the picture
+ *  before can show at the top; with these rows that sliver is empty. */
+export const FRAME_GAP = 2;
 
 /** The color an effect starts with. Those left out use the book's second color. */
 export const EFFECT_COLORS: Partial<Record<Effect, string>> = {
@@ -47,7 +50,8 @@ function clearTitle(grid: Grid, { width, height, area }: EffectSize): Grid {
 /** Several pictures of the same size, one under the other: the screen shows one at a time. */
 export function strip(frames: Grid[]): Grid {
   const { width, height } = frames[0];
-  return { width, height: height * frames.length, cells: frames.flatMap((frame) => frame.cells) };
+  const gap: string[] = Array(width * FRAME_GAP).fill('');
+  return { width, height: (height + FRAME_GAP) * frames.length, cells: frames.flatMap((frame) => [...frame.cells, ...gap]) };
 }
 
 /** Feathers of ice that grow from the corners along the edges. */
