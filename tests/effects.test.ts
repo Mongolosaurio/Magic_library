@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { EFFECTS } from '../src/lib/data/types';
 import type { Grid } from '../src/lib/paint/art';
-import { drawEffect, DRAWN_EFFECTS, EFFECT_COLORS, effectPictures, FRAME_GAP, RISE, SIDE } from '../src/lib/theme/effectArt';
+import { drawEffect, DRAWN_EFFECTS, EFFECT_COLORS, effectPictures, RISE, SIDE } from '../src/lib/theme/effectArt';
+import { framesOf, makeFilm } from '../src/lib/theme/film';
 import { INK_STEPS } from '../src/lib/theme/inkArt';
-import source from '../src/lib/components/BookEffect.svelte?raw';
 
 const size = { width: 36, height: 120, area: { top: 12, bottom: 14, left: 4, right: 4 } };
 /** Pictures drawn over the book, which must leave the title free. */
@@ -11,23 +11,16 @@ const IN_FRONT = ['frost', 'front'];
 /** Effects that may cross the title, leaving every other pixel free. */
 const SEE_THROUGH: string[] = ['flames', 'lightning', 'shadow'];
 const SHEET = { width: size.width + SIDE * 2, height: size.height + RISE };
-
-/** From the top of one picture in a strip to the top of the next. */
-const STEP = SHEET.height + FRAME_GAP;
-
-/** The pictures in a grid: one, or several one under the other (a strip). */
-function framesOf(grid: Grid): Grid[] {
-  if (grid.width !== SHEET.width || grid.height % STEP) return [grid];
-  const cells = SHEET.width * SHEET.height;
-  return Array.from({ length: grid.height / STEP }, (_, i) => ({ ...SHEET, cells: grid.cells.slice(i * STEP * SHEET.width, i * STEP * SHEET.width + cells) }));
-}
+/** The effects that are films, and how long a turn takes. */
+const FILMS = { flames: 0.9, shadow: 3.6, lightning: 2.6, ink: 8 } as const;
 
 it('every effect but glow and sparkles is drawn', () => {
   expect([...DRAWN_EFFECTS].sort()).toEqual(EFFECTS.filter((e) => e !== 'glow' && e !== 'sparkles').sort());
 });
 
 describe.each(DRAWN_EFFECTS)('%s', (effect) => {
-  const grids = Object.entries(drawEffect(effect, size, EFFECT_COLORS[effect] ?? '#f4c95d'));
+  const { pictures, film } = drawEffect(effect, size, EFFECT_COLORS[effect] ?? '#f4c95d');
+  const grids = Object.entries(pictures);
 
   it('draws something, in real colors', () => {
     for (const [name, grid] of grids) {
@@ -38,7 +31,7 @@ describe.each(DRAWN_EFFECTS)('%s', (effect) => {
   });
 
   it('leaves the title readable', () => {
-    for (const [name, grid] of grids.filter(([key]) => IN_FRONT.includes(key)).flatMap(([key, g]) => framesOf(g).map((f) => [key, f] as const))) {
+    for (const [name, grid] of grids.filter(([key]) => IN_FRONT.includes(key)).flatMap(([key, g]) => (film ? framesOf(g, film) : [g]).map((f) => [key, f] as const))) {
       const over = new Set<number>();
       grid.cells.forEach((cell, i) => {
         const x = (i % grid.width) - SIDE;
@@ -60,8 +53,8 @@ describe.each(DRAWN_EFFECTS)('%s', (effect) => {
 });
 
 describe('ink', () => {
-  const grids = drawEffect('ink', size, EFFECT_COLORS.ink!);
-  const layers = [grids.back, grids.front].map(framesOf);
+  const { pictures, film } = drawEffect('ink', size, EFFECT_COLORS.ink!);
+  const layers = [pictures.back, pictures.front].map((strip) => framesOf(strip, film!));
   const inked = (frame: Grid) => frame.cells.filter(Boolean).length;
 
   it('has the finished writing first, then the brush at work', () => {
@@ -78,21 +71,37 @@ describe('ink', () => {
   });
 });
 
-it('every moving strip on the screen knows how many pictures it has', () => {
-  // Without it the strip has no height and the effect is invisible.
-  const strips = source.match(/<i class="sheet[^"]*\bfilm\b[^"]*"[^>]*>/g) ?? [];
-  expect(strips.length).toBeGreaterThanOrEqual(6);
-  for (const strip of strips) expect(strip).toContain('style:--frames=');
+it('only these effects are films', () => {
+  const films = DRAWN_EFFECTS.filter((effect) => drawEffect(effect, size, '#8a1030').film);
+  expect(films.sort()).toEqual(Object.keys(FILMS).sort());
 });
 
-it.each(['flames', 'shadow', 'lightning', 'ink'] as const)('%s: empty rows keep each picture apart from the next', (effect) => {
-  // On a scaled shelf a sliver of the picture before may show at the top. It must be
-  // empty, or a thin line blinks over the book (the pool of the shadow did this).
-  expect(FRAME_GAP).toBeGreaterThan(0);
-  for (const [name, grid] of Object.entries(drawEffect(effect, size, '#8a1030'))) {
-    expect(grid.height % STEP, name).toBe(0);
-    const between = grid.cells.filter((_, i) => Math.floor(i / grid.width) % STEP >= SHEET.height);
-    expect(between.length, name).toBeGreaterThan(0);
-    expect(between.every((cell) => cell === ''), name).toBe(true);
-  }
+describe.each(Object.keys(FILMS) as (keyof typeof FILMS)[])('the film of %s', (effect) => {
+  const { pictures, film } = drawEffect(effect, size, '#8a1030');
+
+  it('has a label that matches its strips', () => {
+    expect(film).toMatchObject({ seconds: FILMS[effect], motion: effect === 'ink' ? 'writing' : 'loop' });
+    expect(effectPictures(effect, size, '#8a1030').film).toEqual(film);
+    expect(Object.keys(pictures).every((name) => name === 'back' || name === 'front')).toBe(true);
+    for (const strip of Object.values(pictures)) {
+      expect(strip.height).toBe(film!.tall);
+      for (const frame of framesOf(strip, film!)) expect(frame).toMatchObject(SHEET);
+    }
+  });
+
+  it('keeps each picture apart from the next with empty rows', () => {
+    // On a scaled shelf a sliver of the picture before may show at the top. It must be
+    // empty, or a thin line blinks over the book (the pool of the shadow did this).
+    const step = film!.tall / film!.frames;
+    for (const strip of Object.values(pictures)) {
+      const between = strip.cells.filter((_, i) => Math.floor(i / strip.width) % step >= SHEET.height);
+      expect(between.length).toBeGreaterThan(0);
+      expect(between.every((cell) => cell === '')).toBe(true);
+    }
+  });
+});
+
+it('a film needs the same number of pictures in every layer', () => {
+  const picture: Grid = { width: 1, height: 1, cells: ['#000000'] };
+  expect(() => makeFilm({ back: [picture], front: [picture, picture] }, 1)).toThrow();
 });

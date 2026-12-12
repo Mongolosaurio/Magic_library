@@ -8,9 +8,6 @@ import type { TitleArea } from './spine';
 
 type Point = [number, number];
 
-/** The pictures of one turn: three strikes, each a flash, a dimmer moment and darkness. */
-export const LIGHTNING_FRAMES = 12;
-
 interface Bolt {
   path: Point[];
   /** Whether each part of the path (from point i to i + 1) passes in front of the book. */

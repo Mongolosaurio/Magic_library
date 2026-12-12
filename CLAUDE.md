@@ -24,7 +24,7 @@ Each address (5173, 4173, 4321) has its own browser database, so trials never to
 - **Layout** (`src/lib/layout/`): pure functions (no screen, no database) for positions on a row. Rows are 640 units wide; items have an `x` spot. `migrate.ts` turns old ordered data into `x` spots.
 - **Drag** (`src/lib/drag/`): custom drag, touch and keyboard moves; uses layout to place items.
 - **UI state** (`src/lib/ui.svelte.ts`): one shared `$state` object with the open dialog (a tagged union `Dialog`), questions and the editing switch. Components open windows by setting `ui.dialog`.
-- **Drawing** (`src/lib/theme/`): pixel art is drawn in code. `theme/spine/` draws book spines (`draw.ts`, plus `scroll.ts`, `printed.ts`, `grimoire.ts` for other kinds) and caches pictures by look in `index.ts`. `effectArt.ts`/`inkArt.ts` draw magic effects; `room/` and `furniture.ts` draw the room per theme.
+- **Drawing** (`src/lib/theme/`): pixel art is drawn in code. `theme/spine/` draws book spines (`draw.ts`, plus `scroll.ts`, `printed.ts`, `grimoire.ts` for other kinds) and caches pictures by look in `index.ts`. `effectArt.ts` lists the magic effects, some drawn in their own files (`inkArt.ts`, `flameArt.ts`...). Effects shown picture by picture are made with `makeFilm` (`film.ts`), whose label (pictures, size, time) tells `BookEffect.svelte` how to play them; `room/` and `furniture.ts` draw the room per theme.
 - **Texts** (`src/lib/i18n/`): every visible text is a key in both `en.ts` and `es.ts`.
 - **Security**: the built app has a Content Security Policy in `vite.config.ts`. A new online service must be added to `connect-src` there, or its requests are blocked.
 

@@ -5,11 +5,8 @@
 <script lang="ts">
   import { dragging } from '../drag/drag.svelte';
   import { inView } from '../onScreen';
-  import { effectPictures, FRAME_GAP, RISE, SIDE, type DrawnEffect } from '../theme/effectArt';
-  import { FLAME_FRAMES } from '../theme/flameArt';
-  import { INK_STEPS } from '../theme/inkArt';
-  import { LIGHTNING_FRAMES } from '../theme/lightningArt';
-  import { SHADOW_FRAMES } from '../theme/shadowArt';
+  import { effectPictures, RISE, SIDE, type DrawnEffect } from '../theme/effectArt';
+  import { LAYERS } from '../theme/film';
   import type { TitleArea } from '../theme/spine';
 
   let { effect, color, width, height, area }: {
@@ -18,32 +15,21 @@
 
   /** Off the screen there is nothing to draw or move: big libraries stay fast. */
   let visible = $state(false);
-  const pictures = $derived(effectPictures(effect, { width, height, area }, color));
+  const { pictures, film } = $derived(effectPictures(effect, { width, height, area }, color));
   /** Where each small thing starts across the book (0 to 1) and how far into its turn. */
   const BITS = [[0.1, 0], [0.75, 0.45], [0.42, 0.75], [0.95, 0.2], [0.25, 0.6], [0.6, 0.3]];
   const counts: Partial<Record<DrawnEffect, number>> = { frost: 3, mist: 4, runes: 6, petals: 5, bubbles: 6 };
   const bits = $derived(BITS.slice(0, counts[effect] ?? 0));
 </script>
 
-{#snippet sheet(picture: string, name: string)}
-  <i class="sheet {name}" style:background-image={pictures[picture]}></i>
-{/snippet}
-
-<div class="effect {effect}" class:held={dragging() !== null} aria-hidden="true" use:inView={(now) => (visible = now)} style:--color={color} style:--w="{width}px" style:--h="{height}px" style:--side="{SIDE}px" style:--rise="{RISE}px" style:--gap="{FRAME_GAP}px">
+<div class="effect {effect}" class:held={dragging() !== null} aria-hidden="true" use:inView={(now) => (visible = now)} style:--color={color} style:--w="{width}px" style:--h="{height}px" style:--side="{SIDE}px" style:--rise="{RISE}px">
   {#if visible}
-    {#if effect === 'flames'}
-      <i class="sheet back film" style:--frames={FLAME_FRAMES}><i class="frames play" style:background-image={pictures.back}></i></i>
-      <i class="sheet film" style:--frames={FLAME_FRAMES}><i class="frames play" style:background-image={pictures.front}></i></i>
-    {:else if effect === 'shadow'}
-      <i class="sheet film" style:--frames={SHADOW_FRAMES}><i class="frames ooze" style:background-image={pictures.front}></i></i>
-    {:else if effect === 'lightning'}
-      <i class="sheet back film" style:--frames={LIGHTNING_FRAMES}><i class="frames strikes" style:background-image={pictures.back}></i></i>
-      <i class="sheet film" style:--frames={LIGHTNING_FRAMES}><i class="frames strikes" style:background-image={pictures.front}></i></i>
+    {#if film}
+      {#each LAYERS.filter((name) => pictures[name]) as layer (layer)}
+        <i class="sheet film {film.motion}" class:back={layer === 'back'} style:--frames={film.frames} style:--turns={film.frames - 1} style:--tall="{film.tall}px" style:--time="{film.seconds}s"><i class="strip" style:background-image={pictures[layer]}></i></i>
+      {/each}
     {:else if effect === 'frost'}
-      {@render sheet('frost', 'shine')}
-    {:else if effect === 'ink'}
-      <i class="sheet back film writing" style:--frames={INK_STEPS + 1}><i class="frames" style:background-image={pictures.back}></i></i>
-      <i class="sheet film writing" style:--frames={INK_STEPS + 1}><i class="frames" style:background-image={pictures.front}></i></i>
+      <i class="sheet shine" style:background-image={pictures.frost}></i>
     {/if}
     {#each bits as [at, turn], i (i)}
       <i
@@ -74,23 +60,29 @@
     height: calc(var(--h) + var(--rise));
   }
   .back { z-index: -1; }
-  /* A tall picture with several drawings, one under the other. The box hides all but one;
-     moving the picture up shows the next. Empty rows (--gap) keep them apart.
-     Without animations the first one stays. */
+  /* A tall strip with several pictures, one under the other (see film.ts). The box hides
+     all but one; moving the strip up shows the next. Without animations the first one stays. */
   .film { overflow: hidden; }
-  .frames { top: 0; left: 0; width: 100%; height: calc((100% + var(--gap)) * var(--frames)); }
-  /* Shows the drawings one after another, over and over. */
-  .play { animation: play 0.9s steps(var(--frames)) infinite; }
+  .strip { top: 0; left: 0; width: 100%; height: var(--tall); }
+  /* Shows the pictures one after another, over and over. */
+  .loop .strip { animation: play var(--time) steps(var(--frames)) infinite; }
   @keyframes play { to { transform: translateY(-100%); } }
+  /* Skips the first picture, the finished one. Half the time it writes, one picture at a
+     time; the writing stays a while and fades away, and it all starts again. */
+  .writing { animation: dry var(--time) linear infinite; }
+  .writing .strip { animation: write var(--time) steps(var(--turns), jump-none) infinite; }
+  @keyframes write {
+    0% { transform: translateY(calc(-100% / var(--frames))); }
+    50%, 100% { transform: translateY(calc(-100% + 100% / var(--frames))); }
+  }
+  @keyframes dry {
+    0%, 80% { opacity: 1; }
+    95%, 100% { opacity: 0; }
+  }
 
-  /* ---------- Shadow: a slow, thick liquid ---------- */
-  .ooze { animation: play 3.6s steps(var(--frames)) infinite; }
-
-  /* ---------- Frost and lightning ---------- */
+  /* ---------- Frost ---------- */
   .shine { animation: shine 4s ease-in-out infinite; }
   @keyframes shine { 50% { opacity: 0.65; } }
-  /* Three strikes, each a flash, a dimmer moment and darkness. */
-  .strikes { animation: play 2.6s steps(var(--frames)) infinite; }
 
   /* ---------- Small things ---------- */
   .bit { z-index: 1; }
@@ -151,19 +143,5 @@
     12% { transform: translate(var(--right), 0); }
     50% { transform: translate(var(--right), var(--low)); }
     62% { transform: translate(0, var(--low)); }
-  }
-
-  /* ---------- Ink ---------- */
-  /* The brush writes for 4 s, one picture at a time (20 steps, as INK_STEPS says), the
-     writing stays a while and fades away, and it all starts again. */
-  .writing { animation: dry 8s linear infinite; }
-  .writing .frames { animation: write 8s infinite; }
-  @keyframes write {
-    0% { transform: translateY(calc(-100% / var(--frames))); animation-timing-function: steps(20, jump-none); }
-    50%, 100% { transform: translateY(calc(-100% + 100% / var(--frames))); }
-  }
-  @keyframes dry {
-    0%, 80% { opacity: 1; }
-    95%, 100% { opacity: 0; }
   }
 </style>

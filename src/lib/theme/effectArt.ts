@@ -4,6 +4,7 @@ import type { Effect } from '../data/types';
 import { artUrl, blank, toArt, type Grid } from '../paint/art';
 import { mix, shade } from '../paint/color';
 import { pngUrl } from '../paint/canvas';
+import { makeFilm, type FilmLabel } from './film';
 import { flameFrames } from './flameArt';
 import { inkWriting } from './inkArt';
 import { lightningFrames } from './lightningArt';
@@ -14,9 +15,6 @@ import type { TitleArea } from './spine';
 /** How far an effect may stick out of the book, in shelf units. */
 export const SIDE = 8;
 export const RISE = 12;
-/** Empty rows under each picture of a strip. On a scaled shelf a sliver of the picture
- *  before can show at the top; with these rows that sliver is empty. */
-export const FRAME_GAP = 2;
 
 /** The color an effect starts with. Those left out use the book's second color. */
 export const EFFECT_COLORS: Partial<Record<Effect, string>> = {
@@ -45,13 +43,6 @@ function clearTitle(grid: Grid, { width, height, area }: EffectSize): Grid {
     for (let x = area.left; x < width - area.right; x++) grid.cells[(y + RISE) * grid.width + x + SIDE] = '';
   }
   return grid;
-}
-
-/** Several pictures of the same size, one under the other: the screen shows one at a time. */
-export function strip(frames: Grid[]): Grid {
-  const { width, height } = frames[0];
-  const gap: string[] = Array(width * FRAME_GAP).fill('');
-  return { width, height: (height + FRAME_GAP) * frames.length, cells: frames.flatMap((frame) => [...frame.cells, ...gap]) };
 }
 
 /** Feathers of ice that grow from the corners along the edges. */
@@ -97,49 +88,50 @@ const PETAL = ['.xx..', 'xwxx.', 'xxxxs', '.xxs.', '..s..'];
 const BUBBLE = ['..xxx..', '.x...x.', 'x.w...x', 'x.....x', 'x.....x', '.x...x.', '..xxx..'];
 const FLAKE = ['..x..', 'x.x.x', '.xwx.', 'x.x.x', '..x..'];
 
-/** Everything the screen needs of an effect: pictures by name. */
+/** Everything the screen needs of an effect: pictures by name, and how to play them if they are a film. */
+export interface Drawing<Picture> {
+  pictures: Record<string, Picture>;
+  film?: FilmLabel;
+}
+
 const DRAW = {
-  flames: (s: EffectSize, c: string) => {
-    const { back, front } = flameFrames(s.width, s.height, SIDE, RISE, s.area, c);
-    return { back: strip(back), front: strip(front) };
-  },
-  shadow: (s: EffectSize, c: string) => ({ front: strip(shadowFrames(s.width, s.height, SIDE, RISE, s.area, c)) }),
-  frost: (s: EffectSize, c: string) => ({ frost: frost(s, c), bit: small(FLAKE, { x: mix(c, '#ffffff', 0.4), w: '#ffffff' }) }),
-  lightning: (s: EffectSize, c: string) => {
-    const { back, front } = lightningFrames(s.width, s.height, SIDE, RISE, s.area, c);
-    return { back: strip(back), front: strip(front) };
-  },
-  mist: (_: EffectSize, c: string) => ({ bit: puff(c) }),
-  runes: (_: EffectSize, c: string) => ({ bit: small(RUNE_A, { x: mix(c, '#ffffff', 0.35) }), other: small(RUNE_B, { x: mix(c, '#ffffff', 0.35) }) }),
-  petals: (_: EffectSize, c: string) => ({ bit: small(PETAL, { x: c, w: mix(c, '#ffffff', 0.6), s: shade(c, -0.25) }) }),
-  bubbles: (_: EffectSize, c: string) => ({ bit: small(BUBBLE, { x: c, w: '#ffffff' }) }),
+  flames: (s: EffectSize, c: string) => makeFilm(flameFrames(s.width, s.height, SIDE, RISE, s.area, c), 0.9),
+  shadow: (s: EffectSize, c: string) => makeFilm({ front: shadowFrames(s.width, s.height, SIDE, RISE, s.area, c) }, 3.6),
+  frost: (s: EffectSize, c: string) => ({ pictures: { frost: frost(s, c), bit: small(FLAKE, { x: mix(c, '#ffffff', 0.4), w: '#ffffff' }) } }),
+  // Three strikes, each a flash, a dimmer moment and darkness.
+  lightning: (s: EffectSize, c: string) => makeFilm(lightningFrames(s.width, s.height, SIDE, RISE, s.area, c), 2.6),
+  mist: (_: EffectSize, c: string) => ({ pictures: { bit: puff(c) } }),
+  runes: (_: EffectSize, c: string) => ({ pictures: { bit: small(RUNE_A, { x: mix(c, '#ffffff', 0.35) }), other: small(RUNE_B, { x: mix(c, '#ffffff', 0.35) }) } }),
+  petals: (_: EffectSize, c: string) => ({ pictures: { bit: small(PETAL, { x: c, w: mix(c, '#ffffff', 0.6), s: shade(c, -0.25) }) } }),
+  bubbles: (_: EffectSize, c: string) => ({ pictures: { bit: small(BUBBLE, { x: c, w: '#ffffff' }) } }),
   ink: (s: EffectSize, c: string) => {
     const { back, front } = inkWriting(s.width, s.height, SIDE, RISE, c);
-    return { back: strip(back), front: strip(front.map((frame) => clearTitle(frame, s))) };
+    return makeFilm({ back, front: front.map((frame) => clearTitle(frame, s)) }, 8, 'writing');
   },
-} satisfies Partial<Record<Effect, (size: EffectSize, color: string) => Record<string, Grid>>>;
+} satisfies Partial<Record<Effect, (size: EffectSize, color: string) => Drawing<Grid>>>;
 
 export type DrawnEffect = keyof typeof DRAW;
 export const DRAWN_EFFECTS = Object.keys(DRAW) as DrawnEffect[];
 
 /** The drawings of an effect, before they become pictures. */
-export function drawEffect(effect: DrawnEffect, size: EffectSize, color: string): Record<string, Grid> {
+export function drawEffect(effect: DrawnEffect, size: EffectSize, color: string): Drawing<Grid> {
   return DRAW[effect](size, color);
 }
 
-const made = new Map<string, Record<string, string>>();
+const made = new Map<string, Drawing<string>>();
 const KEEP = 500;
 
 /** The pictures of an effect, usable in CSS. */
-export function effectPictures(effect: DrawnEffect, size: EffectSize, color: string): Record<string, string> {
+export function effectPictures(effect: DrawnEffect, size: EffectSize, color: string): Drawing<string> {
   const { width, height, area } = size;
   const key = [effect, color, width, height, area.top, area.bottom, area.left, area.right].join();
-  let pictures = made.get(key);
-  if (!pictures) {
-    const grids = Object.entries(drawEffect(effect, size, color));
-    pictures = Object.fromEntries(grids.map(([name, grid]) => [name, pngUrl(grid) ?? artUrl(toArt(grid))]));
-    made.set(key, pictures);
+  let ready = made.get(key);
+  if (!ready) {
+    const { pictures, film } = drawEffect(effect, size, color);
+    const urls = Object.fromEntries(Object.entries(pictures).map(([name, grid]) => [name, pngUrl(grid) ?? artUrl(toArt(grid))]));
+    ready = { pictures: urls, film };
+    made.set(key, ready);
     if (made.size > KEEP) made.delete(made.keys().next().value!);
   }
-  return pictures;
+  return ready;
 }

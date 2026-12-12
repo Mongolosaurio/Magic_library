@@ -6,7 +6,7 @@ import { noise } from './spine/canvas';
 import type { TitleArea } from './spine';
 
 /** How many pictures one turn of the fire takes. */
-export const FLAME_FRAMES = 8;
+const FLAME_FRAMES = 8;
 
 interface Tongue {
   /** Where the flame stands, in book pixels (0, 0 is the book's top left corner). */

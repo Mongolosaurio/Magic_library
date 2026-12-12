@@ -6,7 +6,7 @@ import { noise } from './spine/canvas';
 import type { TitleArea } from './spine';
 
 /** How many pictures one turn of the liquid takes. */
-export const SHADOW_FRAMES = 12;
+const SHADOW_FRAMES = 12;
 
 type Point = [number, number];
 
