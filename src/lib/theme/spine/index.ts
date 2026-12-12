@@ -1,4 +1,5 @@
 // Spine pictures for the screen, kept once made: many books share a look.
+import { BOOK_FIELDS } from '../../data/bookFields';
 import { patternsOf, shapesOf, type BookDetails } from '../../data/types';
 import { artUrl, toArt } from '../../paint/art';
 import { pngUrl } from '../../paint/canvas';
@@ -14,9 +15,9 @@ export function spineLook(book: BookDetails): SpineLook {
   return {
     width: book.spineWidth,
     height: book.spineHeight,
-    kind: book.kind ?? 'book',
+    kind: book.kind ?? BOOK_FIELDS.kind.normal,
     pattern: book.spinePattern,
-    shape: book.shape ?? 'straight',
+    shape: book.shape ?? BOOK_FIELDS.shape.normal,
     color: book.spineColor,
     accent: book.accentColor,
     kindShape: own(shapesOf(book.kind), book.kindShape),

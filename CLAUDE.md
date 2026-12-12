@@ -19,7 +19,8 @@ Each address (5173, 4173, 4321) has its own browser database, so trials never to
 
 ## Architecture
 - **Data** (`src/lib/data/`): the only code that touches IndexedDB, through Dexie (`db.ts`). Tables: bookcases, rows, vidrieras (display cases), books, settings, fonts. Only indexed fields are listed in `db.version(...).stores()`; a schema change needs a new `db.version(n)` with an upgrade, never an edit of an old one. Multi-table writes go through `transaction()`. `library.ts` exposes the whole library as a Svelte store via Dexie `liveQuery`, so the screen updates by itself after any write.
-- **Backups** (`data/backup.ts`): export/import JSON. Version 1 files must keep importing; new book fields need handling in `parseBackup`.
+- **Backups** (`data/backup.ts`): export/import JSON. Version 1 files must keep importing. `check.ts` has the checks for values from a file.
+- **Book fields** (`data/bookFields.ts`): one entry for each detail of a book, with its normal value, its check for backups and when it is saved. The form, backups and drawings use it. A new field in `BookDetails` needs an entry there (the type check fails without it), and its control in `BookForm.svelte`, also added to the `tidyBook({...})` list there.
 - **Layout** (`src/lib/layout/`): pure functions (no screen, no database) for positions on a row. Rows are 640 units wide; items have an `x` spot. `migrate.ts` turns old ordered data into `x` spots.
 - **Drag** (`src/lib/drag/`): custom drag, touch and keyboard moves; uses layout to place items.
 - **UI state** (`src/lib/ui.svelte.ts`): one shared `$state` object with the open dialog (a tagged union `Dialog`), questions and the editing switch. Components open windows by setting `ui.dialog`.

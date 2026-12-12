@@ -1,5 +1,6 @@
 <script lang="ts">
   import { untrack } from 'svelte';
+  import { BOOK_FIELDS, fieldApplies, tidyBook } from '../data/bookFields';
   import { createBook, updateBook } from '../data/books';
   import { keepStorage } from '../data/persist';
   import {
@@ -80,8 +81,8 @@
   let dateRead = $state(start.dateRead ?? '');
   let rating = $state(start.rating ?? 0);
   let notes = $state(start.notes ?? '');
-  let format = $state<Format>(start.format ?? 'book');
-  let unit = $state<Unit>(start.unit ?? 'page');
+  let format = $state<Format>(start.format ?? BOOK_FIELDS.format.normal);
+  let unit = $state<Unit>(start.unit ?? BOOK_FIELDS.unit.normal);
   let total = $state<number | null | undefined>(start.total);
   let cover = $state.raw(start.cover);
   let spineColor = $state(start.spineColor);
@@ -93,68 +94,37 @@
   let hideSpineTitle = $state(start.hideSpineTitle ?? false);
   let coverArt = $state.raw(start.coverArt);
   let titleFont = $state(start.titleFont ?? '');
-  let titleSize = $state<number>(start.titleSize ?? TITLE_SIZE.normal);
+  let titleSize = $state<number>(start.titleSize ?? BOOK_FIELDS.titleSize.normal);
   let titleColor = $state(start.titleColor ?? '');
-  let kind = $state<BookKind>(start.kind ?? 'book');
-  let shape = $state<Shape>(start.shape ?? 'straight');
+  let kind = $state<BookKind>(start.kind ?? BOOK_FIELDS.kind.normal);
+  let shape = $state<Shape>(start.shape ?? BOOK_FIELDS.shape.normal);
   let kindShape = $state<KindShape | undefined>(start.kindShape);
   let kindPattern = $state<KindPattern | undefined>(start.kindPattern);
   let emblem = $state<Emblem | ''>(start.emblem ?? '');
   let effect = $state<Effect | ''>(start.effect ?? '');
   let effectColor = $state(start.effectColor ?? start.accentColor);
   let spineText = $state(start.spineText ?? '');
-  let titleDirection = $state<TitleDirection>(start.titleDirection ?? 'auto');
+  let titleDirection = $state<TitleDirection>(start.titleDirection ?? BOOK_FIELDS.titleDirection.normal);
   let titleCapitals = $state(start.titleCapitals ?? false);
   let titleSpaced = $state(start.titleSpaced ?? false);
-  let titleFinish = $state<TitleFinish>(start.titleFinish ?? 'ink');
+  let titleFinish = $state<TitleFinish>(start.titleFinish ?? BOOK_FIELDS.titleFinish.normal);
   let metal = $state<Metal | ''>(start.metal ?? '');
-  let fittings = $state<Fittings>(start.fittings ?? 'corners');
+  let fittings = $state<Fittings>(start.fittings ?? BOOK_FIELDS.fittings.normal);
   let volume = $state<number | null | undefined>(start.volume);
-  let ribbon = $state<Ribbon>(start.ribbon ?? 'auto');
-  const RIBBON_COLOR = '#c0392b';
-  let ribbonColor = $state(start.ribbonColor ?? RIBBON_COLOR);
-  /** Metal parts fit bound books; printed covers and scrolls have none. */
-  const metalFits = $derived(kind === 'book' || kind === 'worn' || kind === 'grimoire');
+  let ribbon = $state<Ribbon>(start.ribbon ?? BOOK_FIELDS.ribbon.normal);
+  let ribbonColor = $state<string>(start.ribbonColor ?? BOOK_FIELDS.ribbonColor.normal);
+  const metalFits = $derived(fieldApplies('metal', { kind }));
+  const shapeFits = $derived(fieldApplies('shape', { kind }));
   let painting = $state<'spine' | 'cover'>();
   let saving = $state(false);
 
-  const draft = $derived.by((): BookDetails => ({
-    title: title.trim(),
-    author: author.trim(),
-    spineColor,
-    accentColor,
-    spineHeight,
-    spineWidth,
-    spinePattern,
-    ...(typeof year === 'number' && { year: Math.trunc(year) }),
-    ...(dateRead && { dateRead }),
-    ...(rating && { rating }),
-    ...(notes.trim() && { notes: notes.trim() }),
-    ...(format !== 'book' && { format }),
-    ...(unit !== 'page' && { unit }),
-    ...(typeof total === 'number' && total >= 1 && { total: Math.trunc(total) }),
-    ...(cover && { cover }),
-    ...(coverArt && { coverArt }),
-    ...(effect && { effect, effectColor }),
-    ...(kind !== 'book' && { kind }),
-    ...((kind === 'book' || kind === 'worn') && shape !== 'straight' && { shape }),
-    ...(kindShape && shapesOf(kind).indexOf(kindShape) > 0 && { kindShape }),
-    ...(kindPattern && patternsOf(kind).indexOf(kindPattern) > 0 && { kindPattern }),
-    ...(emblem && { emblem }),
-    ...(titleFont && { titleFont }),
-    ...(titleSize !== TITLE_SIZE.normal && { titleSize }),
-    ...(titleColor && { titleColor }),
-    ...(spineArt && { spineArt }),
-    ...(spineArt && hideSpineTitle && { hideSpineTitle }),
-    ...(spineText.trim() && { spineText: spineText.trim() }),
-    ...(titleDirection !== 'auto' && { titleDirection }),
-    ...(titleCapitals && { titleCapitals }),
-    ...(titleSpaced && { titleSpaced }),
-    ...(titleFinish !== 'ink' && { titleFinish }),
-    ...(metal && metalFits && { metal, fittings }),
-    ...(typeof volume === 'number' && volume >= VOLUME.min && { volume: Math.min(VOLUME.max, Math.trunc(volume)) }),
-    ...(ribbon !== 'auto' && { ribbon }),
-    ...(ribbon !== 'off' && ribbonColor !== RIBBON_COLOR && { ribbonColor }),
+  /** What will be saved. Reading progress is not here: it is noted in the book's window. */
+  const draft = $derived(tidyBook({
+    title, author, year, dateRead, rating, notes, format, unit, total, cover, coverArt,
+    spineColor, accentColor, spineHeight, spineWidth, spinePattern, spineArt, hideSpineTitle,
+    kind, shape, kindShape, kindPattern, emblem, metal, fittings, volume, ribbon, ribbonColor,
+    effect, effectColor, spineText, titleFont, titleSize, titleColor, titleDirection,
+    titleCapitals, titleSpaced, titleFinish,
   }));
 
   /** Comics and web novels are usually counted in chapters. */
@@ -275,7 +245,7 @@
               {/each}
             </select>
           </label>
-          {#if kind === 'book' || kind === 'worn'}
+          {#if shapeFits}
             <label>
               {$t('shape')}
               <select bind:value={shape}>
@@ -285,7 +255,7 @@
               </select>
             </label>
           {/if}
-          {#if kind === 'book' || kind === 'worn'}
+          {#if shapeFits}
             <label>
               {$t('pattern')}
               <select bind:value={spinePattern}>

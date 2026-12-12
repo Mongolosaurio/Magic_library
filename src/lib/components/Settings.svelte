@@ -53,7 +53,9 @@
     try {
       const backup = await parseBackup(await file.text());
       const date = backup.exportedAt ? formatDate(backup.exportedAt, $language) : $t('unknownDay');
-      if (!(await confirmAction($t('confirmImport', { count: backup.books.length, date })))) return;
+      const question = $t('confirmImport', { count: backup.books.length, date });
+      const warning = backup.incomplete ? `${$t('importIncomplete', { count: backup.incomplete })} ` : '';
+      if (!(await confirmAction(warning + question))) return;
       // A copy of what is replaced, in case the file was the wrong one.
       await download(true);
       await importBackup(backup);

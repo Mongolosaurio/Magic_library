@@ -3,6 +3,7 @@
   in the lines and size that fit. Used on the shelf, the timeline, windows and the form.
 -->
 <script lang="ts">
+  import { BOOK_FIELDS } from '../data/bookFields';
   import type { BookDetails } from '../data/types';
   import { fontFamily } from '../fonts/fonts';
   import { fontsLoaded, measurer } from '../fonts/measure';
@@ -42,12 +43,12 @@
       thickness: book.spineWidth - area.left - area.right,
     };
     return fitTitle(text, room, measurer(family, spacing), {
-      preferred: book.titleSize ?? 12,
-      direction: book.titleDirection ?? 'auto',
+      preferred: book.titleSize ?? BOOK_FIELDS.titleSize.normal,
+      direction: book.titleDirection ?? BOOK_FIELDS.titleDirection.normal,
     });
   });
 
-  const finish = $derived(book.titleFinish ?? 'ink');
+  const finish = $derived(book.titleFinish ?? BOOK_FIELDS.titleFinish.normal);
   const ink = $derived.by(() => {
     if (book.titleColor) return book.titleColor;
     if (book.spineArt) return '#ffffff';
@@ -60,7 +61,7 @@
   /** The bookmark: chosen, or by itself while the book is being read. */
   const ribbon = $derived(
     book.ribbon === 'on' ||
-      ((book.ribbon ?? 'auto') === 'auto' && !!book.progress?.length && !book.dateRead),
+      ((book.ribbon ?? BOOK_FIELDS.ribbon.normal) === 'auto' && !!book.progress?.length && !book.dateRead),
   );
 </script>
 
@@ -107,7 +108,7 @@
   <BookEffect effect={book.effect} color={book.effectColor ?? book.accentColor} width={book.spineWidth} height={book.spineHeight} {area} />
 {/if}
 {#if ribbon}
-  <span class="ribbon" style:--ribbon={book.ribbonColor ?? '#c0392b'} style:left="{Math.round(book.spineWidth * 0.62)}px" aria-hidden="true"></span>
+  <span class="ribbon" style:--ribbon={book.ribbonColor ?? BOOK_FIELDS.ribbonColor.normal} style:left="{Math.round(book.spineWidth * 0.62)}px" aria-hidden="true"></span>
 {/if}
 </div>
 
