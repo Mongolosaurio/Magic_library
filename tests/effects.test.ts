@@ -71,6 +71,21 @@ describe('ink', () => {
   });
 });
 
+it('flames take every tone from the chosen color', () => {
+  const tones = (color: string) => {
+    const { back, front } = drawEffect('flames', size, color).pictures;
+    return new Set([...back.cells, ...front.cells].filter(Boolean));
+  };
+  const blue = tones('#2a6cff');
+  expect(blue.size).toBeGreaterThanOrEqual(6);
+  for (const tone of blue) {
+    const [r, , b] = [1, 3, 5].map((at) => parseInt(tone.slice(at, at + 2), 16));
+    expect(b, tone).toBeGreaterThanOrEqual(r);
+  }
+  // Also from colors with no room for darker or lighter ones.
+  for (const color of ['#000000', '#ffffff', '#808080']) expect(tones(color).size, color).toBe(blue.size);
+});
+
 it('only these effects are films', () => {
   const films = DRAWN_EFFECTS.filter((effect) => drawEffect(effect, size, '#8a1030').film);
   expect(films.sort()).toEqual(Object.keys(FILMS).sort());

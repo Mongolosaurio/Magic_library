@@ -282,6 +282,8 @@ export const es: Messages = {
   pattern_vines: 'Enredaderas',
   pattern_chains: 'Cadenas',
   pattern_checkers: 'Damero',
+  pattern_lattice: 'Rombos dorados',
+  pattern_feathers: 'Plumas',
   kind_paperback: 'Bolsillo / tomo de manga',
   kind_grimoire: 'Grimorio',
   kind_jacket: 'Tapa dura con sobrecubierta',

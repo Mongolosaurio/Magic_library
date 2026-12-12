@@ -1,7 +1,7 @@
 // The flames effect: separate tongues of fire of many sizes, each one growing, swaying
 // and dying at its own pace, with a dark outline so every flame has its own shape.
 import { blank, type Grid } from '../paint/art';
-import { mix, shade } from '../paint/color';
+import { glowTones } from '../paint/color';
 import { noise } from './spine/canvas';
 import type { TitleArea } from './spine';
 
@@ -77,24 +77,13 @@ function heat(t: Tongue, life: number, x: number, y: number): number {
   return (1 - d / (width + 0.6)) * (1 - up * 0.55);
 }
 
-/** The colors from the outline to the core. */
-function palette(color: string) {
-  return {
-    outline: shade(mix(color, '#8a1004', 0.5), -0.45),
-    edge: shade(mix(color, '#c41a08', 0.45), -0.1),
-    body: color,
-    bright: mix(color, '#ffd23a', 0.65),
-    core: mix(color, '#fff7d0', 0.85),
-  };
-}
-
 /**
  * The pictures of the fire: for each moment, one behind the book and one in front of it.
  * Over the title the front flames are see-through (every other pixel left out).
  */
 export function flameFrames(w: number, h: number, side: number, rise: number, area: TitleArea, color: string): { back: Grid[]; front: Grid[] } {
   const all = tongues(w, h);
-  const tones = palette(color);
+  const tones = glowTones(color);
   const W = w + side * 2;
   const H = h + rise;
   const back: Grid[] = [];
@@ -134,7 +123,8 @@ export function flameFrames(w: number, h: number, side: number, rise: number, ar
           const ny = py + dy;
           return nx < 0 || ny < 0 || nx >= W || ny >= H || !hot[ny * W + nx];
         });
-        grid.cells[i] = rim ? tones.outline : value > 0.62 ? tones.core : value > 0.42 ? tones.bright : value > 0.18 ? tones.body : tones.edge;
+        grid.cells[i] = rim ? tones.outline : value > 0.7 ? tones.core : value > 0.54 ? tones.bright
+          : value > 0.36 ? tones.glow : value > 0.18 ? tones.body : tones.edge;
       }
       // Embers: single sparks that float up from the fire.
       if (layer === back) {

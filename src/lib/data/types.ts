@@ -8,6 +8,7 @@ import type { ThemeId } from '../theme/definitions';
 
 export const SPINE_PATTERNS = [
   'plain', 'bands', 'runes', 'gems', 'stars', 'scales', 'vines', 'chains', 'checkers',
+  'lattice', 'waves', 'feathers',
 ] as const;
 export type SpinePattern = (typeof SPINE_PATTERNS)[number];
 

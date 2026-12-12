@@ -2,12 +2,12 @@
 // The drawing also says where the title goes, so it sits between the decorations.
 import type { Shape } from '../../data/types';
 import { mix } from '../../paint/color';
-import { gemArt, runeArt } from '../pixel';
 import {
-  Canvas, corners, extras, headband, leather, METAL_COLORS, noise, OUTLINE, roundness, tint,
+  Canvas, corners, extras, headband, leather, METAL_COLORS, noise, OUTLINE, tint,
   type SpineDrawing, type SpineLook,
 } from './canvas';
 import { grimoire } from './grimoire';
+import { panel, pattern, ridge } from './patterns';
 import { printed } from './printed';
 import { scroll } from './scroll';
 
@@ -45,128 +45,6 @@ function shapeTop(c: Canvas, shape: Shape, accent: string): number {
     return 12;
   }
   return 1;
-}
-
-/** Raised bands: a light top, the band, a dark shadow under it. */
-function band(c: Canvas, y: number, color: string) {
-  for (let x = 1; x < c.width - 1; x++) {
-    const round = roundness(x - 1, c.width - 2);
-    c.paint(x, y, tint(color, 0.3 + round));
-    c.paint(x, y + 1, tint(color, 0.05 + round));
-    c.paint(x, y + 2, tint(color, -0.55));
-  }
-}
-
-function giltLines(c: Canvas, y: number, accent: string, down: boolean) {
-  for (let x = 2; x < c.width - 2; x++) {
-    const round = roundness(x - 2, c.width - 4) * 0.8;
-    c.paint(x, y, tint(accent, round));
-    c.paint(x, y + 1, tint(accent, round - 0.2));
-    c.paint(x, down ? y + 3 : y - 2, tint(accent, round - 0.1));
-  }
-}
-
-/** A darker sunken panel with a thin gilded frame, for the title. */
-function panel(c: Canvas, top: number, bottom: number, color: string, accent: string) {
-  for (let y = top; y <= bottom; y++) {
-    for (let x = 3; x < c.width - 3; x++) {
-      const frame = y === top || y === bottom || x === 3 || x === c.width - 4;
-      c.paint(x, y, frame ? accent : tint(color, -0.18 + roundness(x - 1, c.width - 2) * 0.6));
-    }
-  }
-}
-
-/** Decorations of a pattern on a bound book. Returns the room they take at each end. */
-function pattern(c: Canvas, look: SpineLook, top: number, bottom: number): { top: number; bottom: number; panel: boolean } {
-  const { pattern, color, accent } = look;
-  const w = c.width;
-  const mid = Math.floor(w / 2);
-  switch (pattern) {
-    case 'plain':
-      giltLines(c, top + 2, accent, true);
-      giltLines(c, bottom - 3, accent, false);
-      return { top: 8, bottom: 8, panel: true };
-    case 'bands':
-      for (const y of [top + 2, top + 8, bottom - 4, bottom - 10]) band(c, y, color);
-      return { top: 13, bottom: 13, panel: false };
-    case 'runes': {
-      const left = mid - 2;
-      c.sprite(runeArt, left, top + 3, { x: accent });
-      giltLines(c, top + 16, accent, false);
-      giltLines(c, bottom - 3, accent, false);
-      return { top: 19, bottom: 7, panel: false };
-    }
-    case 'gems': {
-      const colors = { x: accent, w: '#ffffff' };
-      c.sprite(gemArt, mid - 3, top + 2, colors);
-      c.sprite(gemArt, mid - 3, bottom - 9, colors);
-      return { top: 10, bottom: 10, panel: false };
-    }
-    case 'stars':
-      for (let y = top + 2; y < bottom - 2; y += 1) {
-        for (let x = 2; x < w - 2; x++) {
-          const n = noise(x, y, 7);
-          if (n < 0.012) {
-            c.paint(x, y, '#ffffff');
-            for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) c.paint(x + dx, y + dy, accent);
-          } else if (n < 0.03) c.paint(x, y, tint(accent, 0.2));
-        }
-      }
-      return { top: 3, bottom: 3, panel: true };
-    case 'scales':
-      for (let y = top + 1; y < bottom; y++) {
-        for (let x = 1; x < w - 1; x++) {
-          const row = Math.floor((y - top) / 4);
-          const sx = (x + (row % 2) * 3) % 6;
-          const sy = (y - top) % 4;
-          // The lower rim of each scale, a curve of darker leather with a light edge.
-          const rim = (sy === 3 && sx > 0 && sx < 5) || (sy === 2 && (sx === 0 || sx === 5));
-          if (rim) c.paint(x, y, tint(c.get(x, y) || color, -0.35));
-          else if (sy === 0 && sx === 2) c.paint(x, y, tint(c.get(x, y) || color, 0.2));
-        }
-      }
-      return { top: 3, bottom: 3, panel: true };
-    case 'vines':
-      for (let y = top + 1; y < bottom; y++) {
-        for (const side of [0, 1]) {
-          const wave = Math.round(Math.sin((y + side * 6) / 4) * 1.4);
-          const x = side ? w - 4 + wave : 3 + wave;
-          c.paint(x, y, tint(accent, -0.15));
-          if ((y + side * 3) % 7 === 0) {
-            const out = side ? -1 : 1;
-            c.paint(x + out, y, accent);
-            c.paint(x + out, y - 1, tint(accent, 0.25));
-          }
-        }
-      }
-      return { top: 3, bottom: 3, panel: false };
-    case 'chains': {
-      const metal = METAL_COLORS[look.metal ?? 'silver'];
-      for (let y = top + 1; y < bottom - 1; y++) {
-        const link = (y - top) % 6;
-        for (const x0 of [2, w - 5]) {
-          if (link === 0 || link === 4) c.paint(x0 + 1, y, tint(metal, 0.1));
-          else if (link < 4) {
-            c.paint(x0, y, tint(metal, 0.3));
-            c.paint(x0 + 2, y, tint(metal, -0.3));
-          } else c.paint(x0 + 1, y, tint(metal, -0.1));
-        }
-      }
-      return { top: 3, bottom: 3, panel: false };
-    }
-    case 'checkers': {
-      const square = 4;
-      for (const [from, to] of [[top + 1, top + 17], [bottom - 16, bottom]]) {
-        for (let y = from; y < to; y++) {
-          for (let x = 1; x < w - 1; x++) {
-            const on = (Math.floor((x - 1) / square) + Math.floor((y - from) / square)) % 2 === 0;
-            if (on) c.paint(x, y, tint(accent, roundness(x - 1, w - 2) * 0.8 - 0.05));
-          }
-        }
-      }
-      return { top: 19, bottom: 18, panel: false };
-    }
-  }
 }
 
 const faded = new Map<string, string>();
@@ -222,7 +100,7 @@ function boundBook(look: SpineLook): SpineDrawing {
   let reserved = pattern(c, look, top, bottom);
   // Raised ridges for that shape go in the decorated ends.
   if (look.shape === 'raised') {
-    for (const y of [top + reserved.top, bottom - reserved.bottom - 3]) band(c, y, color);
+    for (const y of [top + reserved.top, bottom - reserved.bottom - 3]) ridge(c, y, color);
     reserved = { ...reserved, top: reserved.top + 4, bottom: reserved.bottom + 4 };
   }
   top += reserved.top;
