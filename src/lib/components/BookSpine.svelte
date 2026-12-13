@@ -54,8 +54,8 @@
     if (book.spineArt) return '#ffffff';
     return area.light ? '#2c1c0b' : readableOn(book.spineColor);
   });
-  /** A thin edge around the letters, so they stand out on patterns. */
-  const edge = $derived(area.light ? 'transparent' : readableOn(ink));
+  /** A thin edge around the letters, so they stand out on patterns. Paper needs it only under calligraphy. */
+  const edge = $derived(area.light && book.effect !== 'ink' ? 'transparent' : area.light && !book.titleColor ? '#f6ebcf' : readableOn(ink));
 
   const shown = $derived(near && !(book.spineArt && book.hideSpineTitle) && fit.lines.length > 0);
   /** The bookmark: chosen, or by itself while the book is being read. */

@@ -60,6 +60,9 @@
     height: calc(var(--h) + var(--rise));
   }
   .back { z-index: -1; }
+  /* Written on the cover: over the spine but under its title, and a little faded. */
+  .ink .sheet { z-index: 0; }
+  .ink .strip { opacity: 0.72; }
   /* A tall strip with several pictures, one under the other (see film.ts). The box hides
      all but one; moving the strip up shows the next. Without animations the first one stays. */
   .film { overflow: hidden; }
