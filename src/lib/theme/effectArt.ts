@@ -4,13 +4,17 @@ import type { Effect } from '../data/types';
 import { artUrl, blank, toArt, type Grid } from '../paint/art';
 import { mix, shade } from '../paint/color';
 import { pngUrl } from '../paint/canvas';
+import { circleFrames } from './circleArt';
 import { makeFilm, type FilmLabel } from './film';
 import { flameFrames } from './flameArt';
+import { galaxyFrames } from './galaxyArt';
 import { inkWriting } from './inkArt';
 import { lightningFrames } from './lightningArt';
 import { shadowFrames } from './shadowArt';
 import { noise } from './spine/canvas';
 import type { TitleArea } from './spine';
+import { vineFrames } from './vinesArt';
+import { wispFrames } from './wispsArt';
 
 /** How far an effect may stick out of the book, in shelf units. */
 export const SIDE = 8;
@@ -19,7 +23,8 @@ export const RISE = 12;
 /** The color an effect starts with. Those left out use the book's second color. */
 export const EFFECT_COLORS: Partial<Record<Effect, string>> = {
   flames: '#ff7a1a', frost: '#a8e4ff', lightning: '#ffe45c', mist: '#c9d3e6', petals: '#f4a6c0',
-  bubbles: '#8fd8e8', shadow: '#2a1440', ink: '#15131a',
+  bubbles: '#8fd8e8', shadow: '#2a1440', ink: '#15131a', galaxy: '#7a48e0', circle: '#3fb6f5',
+  vines: '#4f9e36', wisps: '#4fdcb4',
 };
 
 export interface EffectSize {
@@ -44,6 +49,10 @@ function clearTitle(grid: Grid, { width, height, area }: EffectSize): Grid {
   }
   return grid;
 }
+
+/** Both layers of a film, with the title left free in the front one. */
+const freeTitle = ({ back, front }: { back: Grid[]; front: Grid[] }, size: EffectSize) =>
+  ({ back, front: front.map((frame) => clearTitle(frame, size)) });
 
 /** Feathers of ice that grow from the corners along the edges. */
 function frost(size: EffectSize, color: string): Grid {
@@ -104,10 +113,11 @@ const DRAW = {
   runes: (_: EffectSize, c: string) => ({ pictures: { bit: small(RUNE_A, { x: mix(c, '#ffffff', 0.35) }), other: small(RUNE_B, { x: mix(c, '#ffffff', 0.35) }) } }),
   petals: (_: EffectSize, c: string) => ({ pictures: { bit: small(PETAL, { x: c, w: mix(c, '#ffffff', 0.6), s: shade(c, -0.25) }) } }),
   bubbles: (_: EffectSize, c: string) => ({ pictures: { bit: small(BUBBLE, { x: c, w: '#ffffff' }) } }),
-  ink: (s: EffectSize, c: string) => {
-    const { back, front } = inkWriting(s.width, s.height, SIDE, RISE, c);
-    return makeFilm({ back, front: front.map((frame) => clearTitle(frame, s)) }, 8, 'writing');
-  },
+  ink: (s: EffectSize, c: string) => makeFilm(freeTitle(inkWriting(s.width, s.height, SIDE, RISE, c), s), 8, 'writing'),
+  galaxy: (s: EffectSize, c: string) => makeFilm(freeTitle(galaxyFrames(s.width, s.height, SIDE, RISE, c), s), 2.8),
+  circle: (s: EffectSize, c: string) => makeFilm(freeTitle(circleFrames(s.width, s.height, SIDE, RISE, c), s), 2.4),
+  vines: (s: EffectSize, c: string) => makeFilm(freeTitle(vineFrames(s.width, s.height, SIDE, RISE, c), s), 4.8),
+  wisps: (s: EffectSize, c: string) => makeFilm(wispFrames(s.width, s.height, SIDE, RISE, s.area, c), 3.2),
 } satisfies Partial<Record<Effect, (size: EffectSize, color: string) => Drawing<Grid>>>;
 
 export type DrawnEffect = keyof typeof DRAW;

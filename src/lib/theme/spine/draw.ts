@@ -6,10 +6,14 @@ import {
   Canvas, corners, extras, headband, leather, METAL_COLORS, noise, OUTLINE, tint,
   type SpineDrawing, type SpineLook,
 } from './canvas';
+import { crystal } from './crystal';
 import { grimoire } from './grimoire';
+import { journal } from './journal';
 import { panel, pattern, ridge } from './patterns';
 import { printed } from './printed';
 import { scroll } from './scroll';
+import { dragonHide, wood } from './surfaces';
+import { tablet } from './tablet';
 
 export type { SpineDrawing, SpineLook, TitleArea } from './canvas';
 
@@ -80,10 +84,24 @@ function wear(c: Canvas) {
   for (let y = Math.floor(c.height * 0.55); y < Math.floor(c.height * 0.62); y++) c.clear(c.width - 2, y);
 }
 
+function cover(c: Canvas, { binding, color }: SpineLook) {
+  if (binding === 'wood') wood(c, color);
+  else if (binding === 'dragonHide') dragonHide(c, color);
+  else leather(c, color);
+}
+
+/** The bare material again, to show it inside the panel of the title. Leather has a smooth panel. */
+function bareCover(look: SpineLook): Canvas | undefined {
+  if (!look.binding || look.binding === 'leather') return undefined;
+  const bare = new Canvas(look.width, look.height);
+  cover(bare, look);
+  return bare;
+}
+
 function boundBook(look: SpineLook): SpineDrawing {
   const c = new Canvas(look.width, look.height);
   const { color, accent } = look;
-  leather(c, color);
+  cover(c, look);
   let top = shapeTop(c, look.shape, accent);
   let bottom = c.height - 2;
   if (look.shape !== 'ornate') {
@@ -106,7 +124,7 @@ function boundBook(look: SpineLook): SpineDrawing {
   top += reserved.top;
   bottom = extras(c, look, top, bottom - reserved.bottom, metal);
 
-  if (reserved.panel) panel(c, top, bottom, color, accent);
+  if (reserved.panel) panel(c, top, bottom, color, accent, bareCover(look));
   if (look.kind === 'worn') wear(c);
   c.outline();
   const inset = reserved.panel ? 5 : 4;
@@ -124,6 +142,12 @@ export function drawSpine(look: SpineLook): SpineDrawing {
       return printed(look);
     case 'grimoire':
       return grimoire(look);
+    case 'tablet':
+      return tablet(look);
+    case 'crystal':
+      return crystal(look);
+    case 'journal':
+      return journal(look);
     default:
       return boundBook(look);
   }

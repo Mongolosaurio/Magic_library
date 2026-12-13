@@ -9,10 +9,10 @@ const size = { width: 36, height: 120, area: { top: 12, bottom: 14, left: 4, rig
 /** Pictures drawn over the book, which must leave the title free. */
 const IN_FRONT = ['frost', 'front'];
 /** Effects that may cross the title, leaving every other pixel free. */
-const SEE_THROUGH: string[] = ['flames', 'lightning', 'shadow'];
+const SEE_THROUGH: string[] = ['flames', 'lightning', 'shadow', 'wisps'];
 const SHEET = { width: size.width + SIDE * 2, height: size.height + RISE };
 /** The effects that are films, and how long a turn takes. */
-const FILMS = { flames: 0.9, shadow: 3.6, lightning: 2.6, ink: 8 } as const;
+const FILMS = { flames: 0.9, shadow: 3.6, lightning: 2.6, ink: 8, galaxy: 2.8, circle: 2.4, vines: 4.8, wisps: 3.2 } as const;
 
 it('every effect but glow and sparkles is drawn', () => {
   expect([...DRAWN_EFFECTS].sort()).toEqual(EFFECTS.filter((e) => e !== 'glow' && e !== 'sparkles').sort());
@@ -40,7 +40,7 @@ describe.each(DRAWN_EFFECTS)('%s', (effect) => {
         if (cell && x >= area.left && x < width - area.right && y >= area.top && y < height - area.bottom) over.add(i);
       });
       if (!SEE_THROUGH.includes(effect)) expect([...over], name).toEqual([]);
-      // Flames, lightning and shadow may pass over the title, but see-through: never two pixels side by side.
+      // Some effects may pass over the title, but see-through: never two pixels side by side.
       else expect([...over].filter((i) => over.has(i + 1) || over.has(i + grid.width)), name).toEqual([]);
     }
   });

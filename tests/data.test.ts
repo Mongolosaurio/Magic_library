@@ -211,6 +211,14 @@ describe('magic effects', () => {
   });
 });
 
+it('the material of a cover is kept in backups, and unknown ones are refused', async () => {
+  const { id } = await createBook({ ...details('oak'), binding: 'wood' });
+  const file = await exportLibrary();
+  await importLibrary(file);
+  expect(await getBook(id)).toMatchObject({ binding: 'wood' });
+  await expect(importLibrary(file.replace('"wood"', '"cheese"'))).rejects.toThrow(InvalidBackupError);
+});
+
 describe('shapes and patterns of each form', () => {
   it('are saved, edited and kept in backups', async () => {
     const own = { kind: 'paper', kindShape: 'sealed', kindPattern: 'waves' } as const;
@@ -564,7 +572,7 @@ describe('backup', () => {
       return JSON.stringify(file);
     }],
     ['an unknown kind of book', (file: any) => {
-      file.books[0].kind = 'tablet';
+      file.books[0].kind = 'teapot';
       return JSON.stringify(file);
     }],
     ['a font that is not a font', (file: any) => {

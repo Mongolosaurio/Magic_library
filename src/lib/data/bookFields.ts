@@ -7,7 +7,7 @@ import {
   art, color, day, flag, fontId, image, list, number, oneOf, text, whole, type Fields,
 } from './check';
 import {
-  BOOK_KINDS, EFFECTS, EMBLEMS, FITTINGS, FORMATS, METALS, patternsOf, RIBBONS, SHAPES, shapesOf,
+  BINDINGS, BOOK_KINDS, EFFECTS, EMBLEMS, FITTINGS, FORMATS, METALS, patternsOf, RIBBONS, SHAPES, shapesOf,
   SPINE_HEIGHT, SPINE_PATTERNS, SPINE_WIDTH, TITLE_DIRECTIONS, TITLE_FINISHES, UNITS, VOLUME,
   type BookDetails, type ProgressNote,
 } from './types';
@@ -72,6 +72,7 @@ export const BOOK_FIELDS = {
 
   kind: { normal: 'book', read: choice(BOOK_KINDS) },
   shape: { normal: 'straight', read: choice(SHAPES), applies: isBound },
+  binding: { normal: 'leather', read: choice(BINDINGS), applies: isBound },
   kindShape: {
     read: (value, { kind }) => oneOf(shapesOf(kind), value),
     tidy: (value, { kind }) => unlessFirst(shapesOf(kind || undefined), value),

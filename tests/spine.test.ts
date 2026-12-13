@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BOOK_KINDS, KIND_PATTERNS, KIND_SHAPES, SHAPES, SPINE_HEIGHT, SPINE_PATTERNS, SPINE_WIDTH, type SpecialKind } from '../src/lib/data/types';
+import { BINDINGS, BOOK_KINDS, KIND_PATTERNS, KIND_SHAPES, SHAPES, SPINE_HEIGHT, SPINE_PATTERNS, SPINE_WIDTH, type SpecialKind } from '../src/lib/data/types';
 import { drawSpine, type SpineLook } from '../src/lib/theme/spine/draw';
 import { spineLook, spinePicture } from '../src/lib/theme/spine';
 
@@ -100,6 +100,24 @@ it('draws each kind differently', () => {
 it('draws each pattern differently', () => {
   const drawings = SPINE_PATTERNS.map((pattern) => drawSpine(look({ pattern })).grid.cells.join());
   expect(new Set(drawings).size).toBe(SPINE_PATTERNS.length);
+});
+
+describe.each(BINDINGS)('a cover of %s', (binding) => {
+  it.each(SPINE_PATTERNS)('keeps room for the title with the %s pattern', (pattern) => {
+    for (const [width, height] of sizes) {
+      const { grid, area } = drawSpine(look({ binding, pattern, width, height, shape: 'raised' }));
+      expect(grid.cells.every((cell) => cell === '' || /^#[0-9a-f]{6}$/i.test(cell))).toBe(true);
+      expect(height - area.top - area.bottom).toBeGreaterThanOrEqual(24);
+    }
+  });
+});
+
+it('draws each material differently, and leather like no choice', () => {
+  for (const pattern of SPINE_PATTERNS) {
+    const drawings = BINDINGS.map((binding) => drawSpine(look({ binding, pattern })).grid.cells.join());
+    expect(new Set(drawings).size, pattern).toBe(BINDINGS.length);
+  }
+  expect(drawSpine(look({ binding: 'leather' }))).toEqual(drawSpine(look({})));
 });
 
 it('keeps pictures once made', () => {

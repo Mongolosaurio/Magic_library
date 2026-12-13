@@ -1,9 +1,10 @@
 <script lang="ts">
-  import { untrack } from 'svelte';
+  import { flushSync, untrack } from 'svelte';
   import { BOOK_FIELDS, fieldApplies, tidyBook } from '../data/bookFields';
   import { createBook, updateBook } from '../data/books';
   import { keepStorage } from '../data/persist';
   import {
+    BINDINGS,
     BOOK_KINDS,
     EFFECTS,
     EMBLEMS,
@@ -14,6 +15,7 @@
     TITLE_DIRECTIONS,
     TITLE_FINISHES,
     VOLUME,
+    type Binding,
     type Fittings,
     type Metal,
     type Ribbon,
@@ -51,6 +53,7 @@
   import FontPicker from './FontPicker.svelte';
   import Modal from './Modal.svelte';
   import PixelEditor from './PixelEditor.svelte';
+  import Tabs from './Tabs.svelte';
 
   let {
     data,
@@ -98,6 +101,7 @@
   let titleColor = $state(start.titleColor ?? '');
   let kind = $state<BookKind>(start.kind ?? BOOK_FIELDS.kind.normal);
   let shape = $state<Shape>(start.shape ?? BOOK_FIELDS.shape.normal);
+  let binding = $state<Binding>(start.binding ?? BOOK_FIELDS.binding.normal);
   let kindShape = $state<KindShape | undefined>(start.kindShape);
   let kindPattern = $state<KindPattern | undefined>(start.kindPattern);
   let emblem = $state<Emblem | ''>(start.emblem ?? '');
@@ -118,11 +122,27 @@
   let painting = $state<'spine' | 'cover'>();
   let saving = $state(false);
 
+  let tab = $state('book');
+  const tabs = $derived([
+    { id: 'book', name: $t('tabBook') }, { id: 'spine', name: $t('tabSpine') },
+    { id: 'title', name: $t('tabTitle') }, { id: 'magic', name: $t('tabMagic') },
+  ]);
+
+  /**
+   * Before saving: opens the tab of the first wrong value. The browser cannot point at
+   * something hidden, so it would refuse to save without saying why.
+   */
+  function showWrong(event: MouseEvent & { currentTarget: HTMLButtonElement }) {
+    const wrong = event.currentTarget.form?.querySelector('input:invalid, select:invalid, textarea:invalid');
+    const panel = wrong?.closest('[role="tabpanel"]');
+    if (panel) flushSync(() => (tab = panel.id.replace('panel-', '')));
+  }
+
   /** What will be saved. Reading progress is not here: it is noted in the book's window. */
   const draft = $derived(tidyBook({
     title, author, year, dateRead, rating, notes, format, unit, total, cover, coverArt,
     spineColor, accentColor, spineHeight, spineWidth, spinePattern, spineArt, hideSpineTitle,
-    kind, shape, kindShape, kindPattern, emblem, metal, fittings, volume, ribbon, ribbonColor,
+    kind, shape, binding, kindShape, kindPattern, emblem, metal, fittings, volume, ribbon, ribbonColor,
     effect, effectColor, spineText, titleFont, titleSize, titleColor, titleDirection,
     titleCapitals, titleSpaced, titleFinish,
   }));
@@ -149,6 +169,7 @@
     const look = randomSpine(true);
     ({ spineColor, accentColor, spineHeight, spineWidth, spinePattern } = look);
     kind = look.kind ?? 'book';
+    binding = look.binding ?? 'leather';
     ({ kindShape, kindPattern } = look);
     fitKind();
   }
@@ -177,61 +198,64 @@
 </script>
 
 <Modal title={$t(bookId ? 'editBook' : 'newBook')} onclose={cancel}>
-  <form class="stack" onsubmit={save}>
-    <label>{$t('title')}<input bind:value={title} required pattern=".*\S.*" maxlength="300" /></label>
-    <label>{$t('author')}<input bind:value={author} maxlength="300" /></label>
-    <div class="pair">
-      <label>{$t('year')}<input type="number" bind:value={year} min="-9999" max="9999" step="1" /></label>
-      <label>{$t('dateRead')}<input type="date" bind:value={dateRead} /></label>
-    </div>
-    <div class="pair">
-      <label>
-        {$t('format')}
-        <select bind:value={format} onchange={chooseFormat}>
-          {#each FORMATS as option}
-            <option value={option}>{$t(`format_${option}`)}</option>
-          {/each}
-        </select>
-      </label>
-      <label>
-        {$t('countIn')}
-        <select bind:value={unit}>
-          {#each UNITS as option}
-            <option value={option}>{$t(`unit_${option}`)}</option>
-          {/each}
-        </select>
-      </label>
-      <label>{$t('total')}<input type="number" bind:value={total} min="1" max="1000000" step="1" /></label>
-    </div>
-    <label>
-      {$t('rating')}
-      <select bind:value={rating}>
-        <option value={0}>{$t('noRating')}</option>
-        {#each [1, 2, 3, 4, 5] as stars}
-          <option value={stars}>{'★'.repeat(stars)}</option>
-        {/each}
-      </select>
-    </label>
-    <label>{$t('notes')}<textarea bind:value={notes} rows="3" maxlength="10000"></textarea></label>
-
-    {#if cover || coverArt}
-      <div class="actions"><Cover book={draft} /></div>
-    {:else if coverMissing}
-      <p class="muted">{$t('coverUnavailable')}</p>
-    {/if}
-    <div class="actions">
-      <button type="button" onclick={() => (painting = 'cover')}>{$t('paintCover')}</button>
-      {#if coverArt}
-        <button type="button" onclick={() => (coverArt = undefined)}>{$t('removeArt')}</button>
-      {:else if cover}
-        <button type="button" onclick={() => (cover = undefined)}>{$t('removeCover')}</button>
-      {/if}
-    </div>
-
-    <fieldset>
-      <legend>{$t('spine')}</legend>
+  <form class="layout" onsubmit={save}>
+    <div class="side">
       <div class="preview"><BookSpine book={{ ...draft, title: draft.title || $t('title') }} /></div>
-      <div class="stack options">
+    </div>
+    <div class="stack main">
+      <Tabs {tabs} bind:value={tab} label={$t(bookId ? 'editBook' : 'newBook')} />
+      <div class="stack" role="tabpanel" id="panel-book" aria-labelledby="tab-book" hidden={tab !== 'book'}>
+        <label>{$t('title')}<input bind:value={title} required pattern=".*\S.*" maxlength="300" /></label>
+        <label>{$t('author')}<input bind:value={author} maxlength="300" /></label>
+        <div class="pair">
+          <label>{$t('year')}<input type="number" bind:value={year} min="-9999" max="9999" step="1" /></label>
+          <label>{$t('dateRead')}<input type="date" bind:value={dateRead} /></label>
+        </div>
+        <div class="pair">
+          <label>
+            {$t('format')}
+            <select bind:value={format} onchange={chooseFormat}>
+              {#each FORMATS as option}
+                <option value={option}>{$t(`format_${option}`)}</option>
+              {/each}
+            </select>
+          </label>
+          <label>
+            {$t('countIn')}
+            <select bind:value={unit}>
+              {#each UNITS as option}
+                <option value={option}>{$t(`unit_${option}`)}</option>
+              {/each}
+            </select>
+          </label>
+          <label>{$t('total')}<input type="number" bind:value={total} min="1" max="1000000" step="1" /></label>
+        </div>
+        <label>
+          {$t('rating')}
+          <select bind:value={rating}>
+            <option value={0}>{$t('noRating')}</option>
+            {#each [1, 2, 3, 4, 5] as stars}
+              <option value={stars}>{'★'.repeat(stars)}</option>
+            {/each}
+          </select>
+        </label>
+        <label>{$t('notes')}<textarea bind:value={notes} rows="3" maxlength="10000"></textarea></label>
+
+        {#if cover || coverArt}
+          <div class="actions"><Cover book={draft} /></div>
+        {:else if coverMissing}
+          <p class="muted">{$t('coverUnavailable')}</p>
+        {/if}
+        <div class="actions">
+          <button type="button" onclick={() => (painting = 'cover')}>{$t('paintCover')}</button>
+          {#if coverArt}
+            <button type="button" onclick={() => (coverArt = undefined)}>{$t('removeArt')}</button>
+          {:else if cover}
+            <button type="button" onclick={() => (cover = undefined)}>{$t('removeCover')}</button>
+          {/if}
+        </div>
+      </div>
+      <div class="stack" role="tabpanel" id="panel-spine" aria-labelledby="tab-spine" hidden={tab !== 'spine'}>
         <div class="pair">
           <label>{$t('spineColor')}<input type="color" bind:value={spineColor} /></label>
           <label>{$t('accentColor')}<input type="color" bind:value={accentColor} /></label>
@@ -256,6 +280,14 @@
             </label>
           {/if}
           {#if shapeFits}
+            <label>
+              {$t('binding')}
+              <select bind:value={binding}>
+                {#each BINDINGS as option}
+                  <option value={option}>{$t(`binding_${option}`)}</option>
+                {/each}
+              </select>
+            </label>
             <label>
               {$t('pattern')}
               <select bind:value={spinePattern}>
@@ -297,11 +329,7 @@
           </div>
         {/if}
       </div>
-    </fieldset>
-
-    <fieldset class="stack">
-      <legend>{$t('titleStyle')}</legend>
-      <div class="options stack">
+      <div class="stack" role="tabpanel" id="panel-title" aria-labelledby="tab-title" hidden={tab !== 'title'}>
         <label>
           {$t('spineText')}
           <input bind:value={spineText} maxlength="120" placeholder={title} aria-describedby="spine-text-hint" />
@@ -338,11 +366,21 @@
           <ColorChoice bind:value={titleColor} label={$t('ownColor')} />
         {/if}
       </div>
-    </fieldset>
-
-    <fieldset class="stack">
-      <legend>{$t('extras')}</legend>
-      <div class="options stack">
+      <div class="stack" role="tabpanel" id="panel-magic" aria-labelledby="tab-magic" hidden={tab !== 'magic'}>
+        <div class="pair">
+          <label>
+            {$t('effect')}
+            <select bind:value={effect} onchange={chooseEffect}>
+              <option value="">{$t('effect_none')}</option>
+              {#each EFFECTS as option}
+                <option value={option}>{$t(`effect_${option}`)}</option>
+              {/each}
+            </select>
+          </label>
+          {#if effect}
+            <label>{$t('effectColor')}<input type="color" bind:value={effectColor} oninput={() => (ownEffectColor = true)} /></label>
+          {/if}
+        </div>
         <div class="pair">
           <label>
             {$t('emblem')}
@@ -394,26 +432,11 @@
             <label>{$t('ribbonColor')}<input type="color" bind:value={ribbonColor} /></label>
           {/if}
         </div>
-        <div class="pair">
-          <label>
-            {$t('effect')}
-            <select bind:value={effect} onchange={chooseEffect}>
-              <option value="">{$t('effect_none')}</option>
-              {#each EFFECTS as option}
-                <option value={option}>{$t(`effect_${option}`)}</option>
-              {/each}
-            </select>
-          </label>
-          {#if effect}
-            <label>{$t('effectColor')}<input type="color" bind:value={effectColor} oninput={() => (ownEffectColor = true)} /></label>
-          {/if}
-        </div>
       </div>
-    </fieldset>
-
-    <div class="actions end">
+    </div>
+    <div class="actions end save">
       <button type="button" onclick={cancel}>{$t('cancel')}</button>
-      <button class="primary" disabled={saving}>{$t('save')}</button>
+      <button class="primary" disabled={saving} onclick={showWrong}>{$t('save')}</button>
     </div>
   </form>
 </Modal>
@@ -451,26 +474,58 @@
     gap: 12px;
   }
 
-  fieldset {
-    display: flex;
-    flex-wrap: wrap;
+  [hidden] { display: none; }
+
+  /* The book stays in view at the side, and the buttons at the bottom, while the rest scrolls. */
+  .layout {
+    display: grid;
+    grid-template-columns: 96px minmax(0, 1fr);
     gap: 16px;
-    min-width: 0;
-    margin: 0;
-    border: 3px solid var(--wood-dark);
   }
 
+  /* Tall enough for most tabs, so the window keeps its size when you change tab. */
+  .main { align-content: start; min-height: min(640px, 100dvh - 190px); }
+
+  .side { position: sticky; top: 0; align-self: start; }
+
+  /* Room around the book, for effects that stick out of it. */
   .preview {
     display: flex;
-    flex: none;
     align-items: flex-end;
     justify-content: center;
-    width: 80px;
-    min-height: 160px;
-    padding-bottom: 6px;
+    height: 180px;
+    overflow: hidden;
     border-bottom: 10px solid var(--wood-light);
     background: var(--back);
   }
 
-  .options { flex: 1; min-width: 200px; }
+  .save {
+    position: sticky;
+    z-index: 3;
+    bottom: -16px;
+    grid-column: 1 / -1;
+    margin: 0 -16px -16px;
+    padding: 12px 16px;
+    background: var(--panel);
+    box-shadow: 0 -4px 0 var(--wood-dark);
+  }
+
+  /* On phones the book goes on top. */
+  @media (max-width: 560px) {
+    .layout { grid-template-columns: minmax(0, 1fr); }
+    .main { min-height: max(0px, 100dvh - 400px); }
+    .side {
+      z-index: 3;
+      top: -16px;
+      margin: 0 -16px;
+      padding: 8px 16px;
+      background: var(--panel);
+    }
+    .preview { height: 168px; }
+  }
+
+  /* With very little height (a phone on its side, or its keyboard open) nothing is pinned. */
+  @media (max-height: 480px) {
+    .side, .save { position: static; }
+  }
 </style>

@@ -37,6 +37,13 @@ describe('saving the form', () => {
     expect(fieldApplies('metal', { kind: 'paper' })).toBe(false);
   });
 
+  it('keeps the material only on bound books, and leather is not written down', () => {
+    expect(tidyBook({ ...untouched, binding: 'wood' })).toEqual({ ...plain, binding: 'wood' });
+    expect(tidyBook({ ...untouched, binding: 'wood', kind: 'worn' })).toEqual({ ...plain, binding: 'wood', kind: 'worn' });
+    expect(tidyBook({ ...untouched, binding: 'wood', kind: 'crystal' })).toEqual({ ...plain, kind: 'crystal' });
+    expect(tidyBook({ ...untouched, binding: 'leather' })).toEqual(plain);
+  });
+
   it('forgets choices that no longer fit', () => {
     expect(tidyBook({ ...untouched, kind: 'paper', shape: 'ornate', kindShape: 'crowned' })).toEqual({ ...plain, kind: 'paper' });
     expect(tidyBook({ ...untouched, kind: 'paper', kindShape: 'sealed' }).kindShape).toBe('sealed');

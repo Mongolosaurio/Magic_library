@@ -1,5 +1,5 @@
 // What every spine is drawn with: the canvas, light, and parts shared by several forms.
-import type { BookKind, Emblem, Fittings, KindPattern, KindShape, Metal, Shape, SpinePattern } from '../../data/types';
+import type { Binding, BookKind, Emblem, Fittings, KindPattern, KindShape, Metal, Shape, SpinePattern } from '../../data/types';
 import { blank, type Grid } from '../../paint/art';
 import { shade } from '../../paint/color';
 import { emblemArt } from '../emblems';
@@ -13,6 +13,8 @@ export interface SpineLook {
   shape: Shape;
   color: string;
   accent: string;
+  /** Left out for leather. */
+  binding?: Binding;
   kindShape?: KindShape;
   kindPattern?: KindPattern;
   emblem?: Emblem;

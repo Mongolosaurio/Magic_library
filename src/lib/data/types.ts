@@ -13,7 +13,9 @@ export const SPINE_PATTERNS = [
 export type SpinePattern = (typeof SPINE_PATTERNS)[number];
 
 /** What stands on the shelf. `paper` and `bamboo` are scrolls; `jacket` has a dust jacket. */
-export const BOOK_KINDS = ['book', 'worn', 'paper', 'bamboo', 'paperback', 'grimoire', 'jacket'] as const;
+export const BOOK_KINDS = [
+  'book', 'worn', 'paper', 'bamboo', 'paperback', 'grimoire', 'jacket', 'tablet', 'crystal', 'journal',
+] as const;
 export type BookKind = (typeof BOOK_KINDS)[number];
 
 /** Forms with shapes and patterns of their own, which `shape` and `spinePattern` do not touch. */
@@ -25,6 +27,9 @@ export const KIND_SHAPES = {
   paperback: ['softcover', 'softCorners', 'creased', 'slipcase'],
   grimoire: ['locked', 'spiked', 'clawed', 'crowned'],
   jacket: ['fullJacket', 'tornEdge', 'halfJacket', 'bellyBand'],
+  tablet: ['slab', 'arched', 'broken', 'stepped'],
+  crystal: ['faceted', 'pointed', 'cluster', 'framed'],
+  journal: ['wrappedCord', 'strapped', 'stuffed', 'patched'],
 } as const satisfies Record<SpecialKind, readonly string[]>;
 export type KindShape = (typeof KIND_SHAPES)[SpecialKind][number];
 /** Patterns of each of those forms. The first one is the normal one. */
@@ -34,6 +39,9 @@ export const KIND_PATTERNS = {
   paperback: ['solid', 'stripes', 'halftone', 'speedLines', 'twoColor'],
   grimoire: ['bare', 'runicCircle', 'eye', 'thorns', 'constellations'],
   jacket: ['smooth', 'artDeco', 'pinstripes', 'flowers', 'nightSky'],
+  tablet: ['smoothStone', 'glyphs', 'mossy', 'glowingCracks'],
+  crystal: ['clear', 'innerLight', 'frozenStars', 'veins'],
+  journal: ['unmarked', 'map', 'stamps', 'pressedLeaves'],
 } as const satisfies Record<SpecialKind, readonly string[]>;
 export type KindPattern = (typeof KIND_PATTERNS)[SpecialKind][number];
 
@@ -59,11 +67,15 @@ export interface ProgressNote {
 /** Outline of the spine, for the normal kind of book. */
 export const SHAPES = ['straight', 'rounded', 'raised', 'ornate'] as const;
 export type Shape = (typeof SHAPES)[number];
+/** What the cover of a bound book is made of. The first one is the normal one. */
+export const BINDINGS = ['leather', 'wood', 'dragonHide'] as const;
+export type Binding = (typeof BINDINGS)[number];
 export const EMBLEMS = ['moon', 'sword', 'crown', 'leaf', 'star', 'dragon', 'lotus'] as const;
 export type Emblem = (typeof EMBLEMS)[number];
 
 export const EFFECTS = [
   'glow', 'sparkles', 'flames', 'frost', 'lightning', 'mist', 'runes', 'petals', 'bubbles', 'shadow', 'ink',
+  'galaxy', 'circle', 'vines', 'wisps',
 ] as const;
 export type Effect = (typeof EFFECTS)[number];
 
@@ -176,6 +188,8 @@ export interface BookDetails {
   kind?: BookKind;
   /** Left out for a straight one. */
   shape?: Shape;
+  /** Left out for leather. Only for bound books. */
+  binding?: Binding;
   /** For the forms with their own shapes and patterns. Left out for the normal ones. */
   kindShape?: KindShape;
   kindPattern?: KindPattern;

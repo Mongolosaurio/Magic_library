@@ -20,6 +20,7 @@ export function spineLook(book: BookDetails): SpineLook {
     shape: book.shape ?? BOOK_FIELDS.shape.normal,
     color: book.spineColor,
     accent: book.accentColor,
+    binding: book.binding,
     kindShape: own(shapesOf(book.kind), book.kindShape),
     kindPattern: own(patternsOf(book.kind), book.kindPattern),
     emblem: book.emblem,

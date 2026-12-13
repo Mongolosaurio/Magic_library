@@ -48,12 +48,13 @@ function giltLines(c: Canvas, y: number, accent: string, down: boolean) {
   }
 }
 
-/** A darker sunken panel with a thin gilded frame, for the title. */
-export function panel(c: Canvas, top: number, bottom: number, color: string, accent: string) {
+/** A darker sunken panel with a thin gilded frame, for the title. `bare` is the material seen in it. */
+export function panel(c: Canvas, top: number, bottom: number, color: string, accent: string, bare?: Canvas) {
   for (let y = top; y <= bottom; y++) {
     for (let x = 3; x < c.width - 3; x++) {
       const frame = y === top || y === bottom || x === 3 || x === c.width - 4;
-      c.paint(x, y, frame ? accent : tint(color, -0.18 + roundness(x - 1, c.width - 2) * 0.6));
+      const inside = bare ? tint(bare.get(x, y), -0.22) : tint(color, -0.18 + roundness(x - 1, c.width - 2) * 0.6);
+      c.paint(x, y, frame ? accent : inside);
     }
   }
 }
@@ -156,7 +157,10 @@ function stars({ c, look, top, bottom, end }: Space): Reserved {
     for (let x = 1; x < c.width - 1; x++) {
       // Two tones of sky joined by a checkered row or two.
       const at = low + ((x + y) % 2 ? 0.02 : -0.02);
-      c.paint(x, y, tint(at > 0.8 ? dusk : at > 0.62 ? mix(night, dusk, 0.5) : night, roundness(x - 1, c.width - 2) * 0.55));
+      const sky = at > 0.8 ? dusk : at > 0.62 ? mix(night, dusk, 0.5) : night;
+      // Wood and dragon hide still show a little under the sky.
+      const under = look.binding && look.binding !== 'leather' ? mix(sky, c.get(x, y) || sky, 0.22) : sky;
+      c.paint(x, y, tint(under, roundness(x - 1, c.width - 2) * 0.55));
     }
   }
   for (let y = top + 1; y < bottom; y += 5) {

@@ -47,12 +47,13 @@ saved with your library and included in backups.
 - **Lettering:** font, size and color of each title; font and color of bookcase, row and
   display case names ("Name and style"). Upload your own fonts, up to 2 MB each.
 - **Each book:** type (book, worn-out book, paper or bamboo scroll, paperback or manga
-  volume, grimoire, hardcover with dust jacket), shape, pattern (plain, bands, runes, gems,
-  stars, scales, vines, chains, checkers; scrolls, paperbacks, grimoires and dust jackets have
-  four shapes and five patterns of their own), colors and size of the spine, emblem, volume
+  volume, grimoire, hardcover with dust jacket, stone tablet, crystal book, travel journal),
+  shape, material (leather, carved wood, dragon hide), pattern (plain, bands, runes, gems,
+  stars, scales, vines, chains, checkers, gilt lattice, waves, feathers; the types other than
+  books have shapes and patterns of their own), colors and size of the spine, emblem, volume
   number, metal corners or clasp, bookmark ribbon (by itself while you are reading), one
   magic effect (glow, sparkles, flames, frost, lightning, mist, orbiting runes, petals, bubbles,
-  shadow or calligraphy ink), paintings.
+  shadow, calligraphy ink, galaxy, arcane circle, growing vines or spirit wisps), paintings.
 - **Title on the spine:** it is fitted by itself: one to three lines, broken between words,
   smaller letters before anything is cut; short titles go across. You can choose a shorter
   text for the spine, the direction (top to bottom, bottom to top, across), capitals, spaced

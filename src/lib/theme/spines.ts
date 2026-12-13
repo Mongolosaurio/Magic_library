@@ -1,4 +1,4 @@
-import { BOOK_KINDS, patternsOf, shapesOf, SPINE_HEIGHT, SPINE_PATTERNS, SPINE_WIDTH, type BookDetails } from '../data/types';
+import { BINDINGS, BOOK_KINDS, patternsOf, shapesOf, SPINE_HEIGHT, SPINE_PATTERNS, SPINE_WIDTH, type BookDetails } from '../data/types';
 
 const palette = [
   ['#8e2f3c', '#f4c95d'],
@@ -17,7 +17,7 @@ const pick = <T>(items: readonly T[]) => items[between(0, items.length - 1)];
 /** A random look for a new book. `anyKind` also picks scrolls, grimoires and others. */
 export function randomSpine(anyKind = false): Pick<
   BookDetails,
-  'spineColor' | 'accentColor' | 'spineHeight' | 'spineWidth' | 'spinePattern' | 'kind' | 'kindShape' | 'kindPattern'
+  'spineColor' | 'accentColor' | 'spineHeight' | 'spineWidth' | 'spinePattern' | 'kind' | 'kindShape' | 'kindPattern' | 'binding'
 > {
   const [spineColor, accentColor] = pick(palette);
   // Mostly bound books; now and then another kind, for surprise.
@@ -29,6 +29,7 @@ export function randomSpine(anyKind = false): Pick<
     spineWidth: between(SPINE_WIDTH.min + 4, SPINE_WIDTH.max - 8),
     spinePattern: pick(SPINE_PATTERNS),
     ...(kind !== 'book' && { kind }),
+    ...(anyKind && !shapesOf(kind).length && Math.random() < 0.4 && { binding: pick(BINDINGS) }),
     ...(shapesOf(kind).length && { kindShape: pick(shapesOf(kind)), kindPattern: pick(patternsOf(kind)) }),
   };
 }
