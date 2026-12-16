@@ -1,16 +1,20 @@
 // What is open on screen. Shared by all components.
-import type { BookDetails, Format, ItemKind, Place } from './data/types';
+import type { BookDetails, Format, ItemKind, Place, WantedDetails } from './data/types';
 import { readPref, writePref } from './prefs';
 
 export type Dialog =
-  | { type: 'bookForm'; bookId?: string; place?: Place; prefill?: Partial<BookDetails>; coverMissing?: boolean }
+  /** `wantedId`: the book comes from the "want to read" list, and leaves it when saved. */
+  | { type: 'bookForm'; bookId?: string; place?: Place; prefill?: Partial<BookDetails>; coverMissing?: boolean; wantedId?: string }
   /** `back` is the window to return to when the book is closed. */
   | { type: 'bookDetail'; bookId: string; back?: Dialog }
   /** The rest says where you were, to come back to the same place. */
   | { type: 'statistics'; bookcaseId?: string; format?: Format; year?: number; tab?: string; calendarYear?: number; day?: string; focus?: string }
   | { type: 'vidriera'; id: string }
   | { type: 'move'; kind: ItemKind; id: string }
-  | { type: 'search'; place: Place }
+  /** Without a place, what you pick goes on the "want to read" list. */
+  | { type: 'search'; place?: Place }
+  | { type: 'wanted' }
+  | { type: 'wantedForm'; id?: string; prefill?: Partial<WantedDetails>; coverMissing?: boolean }
   | { type: 'appearance'; bookcaseId: string }
   | { type: 'nameStyle'; kind: 'bookcase' | 'row' | 'vidriera'; id: string }
   | { type: 'settings' };

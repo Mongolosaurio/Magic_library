@@ -26,7 +26,11 @@ export function formatDate(value: string, locale: string): string {
 
 /** Today on this device, written as YYYY-MM-DD. */
 export function today(): string {
-  const now = new Date();
+  return dayOf(new Date());
+}
+
+/** The day of a moment on this device, written as YYYY-MM-DD. */
+export function dayOf(moment: Date): string {
   const two = (n: number) => String(n).padStart(2, '0');
-  return `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}`;
+  return `${moment.getFullYear()}-${two(moment.getMonth() + 1)}-${two(moment.getDate())}`;
 }

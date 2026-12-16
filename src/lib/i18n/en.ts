@@ -428,6 +428,18 @@ export const en = {
   ribbon_on: 'Always',
   ribbon_off: 'Never',
   ribbonColor: 'Ribbon color',
+  wanted: 'Want to read',
+  wantedHint: 'Books you want to read but have not started. When you start one, it goes on a shelf.',
+  wantedEmpty: 'Nothing here yet. Add the books you want to read next.',
+  addWanted: 'Add to the list',
+  newWanted: 'New book to read',
+  editWanted: 'Edit book to read',
+  wantedNote: 'Note (who recommended it, why…)',
+  wantedAdded: 'Added on {date}',
+  startReading: 'Start reading',
+  confirmDeleteWanted: 'Remove “{name}” from the list?',
+  wantedPlace: 'Where it goes',
+  backToList: 'Back to the list',
 };
 
 export type Messages = typeof en;

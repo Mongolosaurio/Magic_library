@@ -233,6 +233,17 @@ export interface Book extends BookDetails {
   x: number;
 }
 
+/** The details a book on the "want to read" list can have. */
+export const WANTED_FIELDS = ['title', 'author', 'year', 'cover', 'notes', 'format', 'unit', 'total'] as const;
+export type WantedDetails = Pick<BookDetails, (typeof WANTED_FIELDS)[number]>;
+
+/** A book you want to read but have not started: it is not on a shelf yet. */
+export interface WantedBook extends WantedDetails {
+  id: string;
+  /** When it was put on the list, as an ISO time: 2026-12-16T10:30:00.000Z */
+  added: string;
+}
+
 export type ItemKind = 'book' | 'vidriera';
 
 /** Where a book can be: loose on a row, or inside one of its vidrieras. */
@@ -264,4 +275,6 @@ export interface LibraryData {
   wall?: PixelArt;
   /** Fonts you uploaded. */
   fonts?: CustomFont[];
+  /** Books you want to read. Left out when there are none. */
+  wanted?: WantedBook[];
 }

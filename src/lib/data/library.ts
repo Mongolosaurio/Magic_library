@@ -19,6 +19,7 @@ export function replaceLibrary(data: LibraryData): Promise<void> {
     if (data.name) await db.settings.add({ id: 'name', name: data.name });
     if (data.menu) await db.settings.add({ id: 'menu', look: data.menu });
     await db.fonts.bulkAdd(data.fonts ?? []);
+    await db.wanted.bulkAdd(data.wanted ?? []);
   });
 }
 

@@ -70,6 +70,12 @@ In the details of a book, "Add progress" notes a date and the page or chapter yo
 In the book form choose whether it counts pages or chapters and, if you know it, the total:
 the details then show a progress bar, and "Mark as finished" when you reach the end.
 
+## Want to read ("Pendientes")
+The "Want to read" button at the top keeps the books you plan to read but have not started:
+add them by hand or with the online search, with an optional note. "Start reading" opens the
+book form already filled in; choose its bookcase and row, and when you save it the book goes
+on the shelf and leaves the list. The list travels in backups.
+
 ## Running it
 
 You need [Node.js](https://nodejs.org). In a terminal, inside this folder:

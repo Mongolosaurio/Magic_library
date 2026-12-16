@@ -119,23 +119,43 @@ const isEmpty = (value: unknown) => value === undefined || value === null || val
 
 /** What is saved of a filled-in form: without empty or normal values, or ones that do not fit the book. */
 export function tidyBook(form: LooseDetails): BookDetails {
+  return tidyFields(form, entries) as unknown as BookDetails;
+}
+
+/** Like `tidyBook`, for only some details: those a book on the "want to read" list has. */
+export function tidySome<K extends keyof BookDetails>(form: LooseDetails, names: readonly K[]): Pick<BookDetails, K> {
+  return tidyFields(form, only(names)) as Pick<BookDetails, K>;
+}
+
+const only = (names: readonly (keyof BookDetails)[]) => entries.filter(([name]) => names.includes(name));
+
+function tidyFields(form: LooseDetails, fields: typeof entries): Record<string, unknown> {
   const book: Record<string, unknown> = {};
-  for (const [name, { required, normal, keepNormal, tidy }] of entries) {
+  for (const [name, { required, normal, keepNormal, tidy }] of fields) {
     let value: unknown = form[name];
     if (!required && (isEmpty(value) || !fieldApplies(name, form))) continue;
     if (tidy) value = tidy(value, form);
     if (required || (!isEmpty(value) && (keepNormal || value !== normal))) book[name] = value;
   }
-  return book as unknown as BookDetails;
+  return book;
 }
 
 /** The details of a book from a file. Anything wrong refuses the whole file. */
 export function readDetails(raw: Fields): BookDetails {
+  return readFields(raw, entries) as BookDetails;
+}
+
+/** Like `readDetails`, for only some details. */
+export function readSome<K extends keyof BookDetails>(raw: Fields, names: readonly K[]): Pick<BookDetails, K> {
+  return readFields(raw, only(names)) as Pick<BookDetails, K>;
+}
+
+function readFields(raw: Fields, fields: typeof entries): Partial<BookDetails> {
   const book: Partial<Record<keyof BookDetails, unknown>> = {};
-  for (const [name, { required, read }] of entries) {
+  for (const [name, { required, read }] of fields) {
     if (required || raw[name] !== undefined) book[name] = read(raw[name], book as Partial<BookDetails>);
   }
-  return book as BookDetails;
+  return book as Partial<BookDetails>;
 }
 
 /** Where a book is, which is not one of its details. `position` is from version 1. */

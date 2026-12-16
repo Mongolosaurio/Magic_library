@@ -8,7 +8,17 @@
   import { close, open } from '../ui.svelte';
   import Modal from './Modal.svelte';
 
-  let { place }: { place: Place } = $props();
+  /** Without a place, what you pick goes on the "want to read" list instead of a shelf. */
+  let { place }: { place?: Place } = $props();
+
+  /** Opens the form for what was found. */
+  function fill(prefill: Partial<BookDetails>, coverMissing: boolean) {
+    if (place) open({ type: 'bookForm', place, prefill, coverMissing });
+    else {
+      const { title, author, year, cover, format, unit, total } = prefill;
+      open({ type: 'wantedForm', prefill: { title, author, year, cover, format, unit, total }, coverMissing });
+    }
+  }
 
   // Where to search: Open Library for books, AniList for manga and manhwa, Kitsu for web novels.
   type Source = 'books' | 'comics' | 'novels';
@@ -72,12 +82,10 @@
     // The dialog may have been closed while the cover was downloading.
     if (closed) return;
     const { title, author, year } = result;
-    open({
-      type: 'bookForm',
-      place,
-      prefill: { title, author, ...(year !== undefined && { year }), ...(cover && { cover }) },
-      coverMissing: result.coverId !== undefined && !cover,
-    });
+    fill(
+      { title, author, ...(year !== undefined && { year }), ...(cover && { cover }) },
+      result.coverId !== undefined && !cover,
+    );
   }
 
   async function pickComic(result: Comic) {
@@ -95,16 +103,11 @@
       ...(chapters !== undefined && { total: chapters }),
       ...(cover && { cover }),
     };
-    open({
-      type: 'bookForm',
-      place,
-      prefill,
-      coverMissing: result.coverUrl !== undefined && !cover,
-    });
+    fill(prefill, result.coverUrl !== undefined && !cover);
   }
 </script>
 
-<Modal title={$t('searchOnline')} onclose={close}>
+<Modal title={$t('searchOnline')} onclose={place ? close : () => open({ type: 'wanted' })}>
   <div class="stack">
     <fieldset>
       <legend>{$t('searchSource')}</legend>
@@ -154,7 +157,11 @@
       {/each}
     </ul>
     <div class="actions">
-      <button onclick={() => open({ type: 'bookForm', place })}>+ {$t('addBook')}</button>
+      {#if place}
+        <button onclick={() => open({ type: 'bookForm', place })}>+ {$t('addBook')}</button>
+      {:else}
+        <button onclick={() => open({ type: 'wantedForm' })}>+ {$t('addWanted')}</button>
+      {/if}
     </div>
   </div>
 </Modal>

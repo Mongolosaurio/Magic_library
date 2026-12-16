@@ -3,6 +3,7 @@
   import { BOOK_FIELDS, fieldApplies, tidyBook } from '../data/bookFields';
   import { createBook, updateBook } from '../data/books';
   import { keepStorage } from '../data/persist';
+  import { startReading } from '../data/wanted';
   import {
     BINDINGS,
     BOOK_KINDS,
@@ -39,6 +40,7 @@
     type BookDetails,
     type LibraryData,
     type Place,
+    DEFAULT_ROW_ID,
   } from '../data/types';
   import { TITLE_SIZE } from '../fonts/fonts';
   import { t } from '../i18n';
@@ -46,7 +48,7 @@
   import { coverStarter, spineStarter } from '../paint/starters';
   import { EFFECT_COLORS } from '../theme/effectArt';
   import { randomSpine } from '../theme/spines';
-  import { close, notify, open } from '../ui.svelte';
+  import { close, notify, open, ui } from '../ui.svelte';
   import BookSpine from './BookSpine.svelte';
   import ColorChoice from './ColorChoice.svelte';
   import Cover from './Cover.svelte';
@@ -61,13 +63,26 @@
     place,
     prefill,
     coverMissing = false,
+    wantedId,
   }: {
     data: LibraryData;
     bookId?: string;
     place?: Place;
     prefill?: Partial<BookDetails>;
     coverMissing?: boolean;
+    /** The book comes from the "want to read" list: you choose its row, and it leaves the list. */
+    wantedId?: string;
   } = $props();
+
+  // A book from the list starts on the first row of the bookcase you are looking at.
+  const rowsOf = (bookcaseId: string) => data.rows.filter((row) => row.bookcaseId === bookcaseId);
+  let shelfBookcase = $state(
+    untrack(() => (data.bookcases.some((item) => item.id === ui.bookcaseId) ? ui.bookcaseId : data.bookcases[0].id)),
+  );
+  let shelfRow = $state(untrack(() => rowsOf(shelfBookcase)[0]?.id ?? DEFAULT_ROW_ID));
+  function chooseBookcase() {
+    shelfRow = rowsOf(shelfBookcase)[0]?.id ?? DEFAULT_ROW_ID;
+  }
 
   // The form works on a copy; later changes in the library do not overwrite what you type.
   const start = untrack((): BookDetails => {
@@ -176,6 +191,7 @@
 
   function cancel() {
     if (bookId) open({ type: 'bookDetail', bookId });
+    else if (wantedId) open({ type: 'wanted' });
     else close();
   }
 
@@ -186,11 +202,14 @@
     try {
       const relocated = bookId
         ? await updateBook(bookId, draft)
-        : (await createBook(draft, place)).relocated;
+        : wantedId
+          ? (await startReading(wantedId, draft, { rowId: shelfRow, vidrieraId: '' })).relocated
+          : (await createBook(draft, place)).relocated;
       if (relocated) notify('relocated');
       // With the first book there is something to keep: ask the browser not to delete it.
       if (!bookId && data.books.length === 0) keepStorage();
-      cancel();
+      if (wantedId) close();
+      else cancel();
     } finally {
       saving = false;
     }
@@ -208,6 +227,27 @@
     <div class="stack main">
       <Tabs {tabs} bind:value={tab} label={$t(bookId ? 'editBook' : 'newBook')} />
       <div class="stack" role="tabpanel" id="panel-book" aria-labelledby="tab-book" hidden={tab !== 'book'}>
+        {#if wantedId}
+          <fieldset class="pair">
+            <legend>{$t('wantedPlace')}</legend>
+            <label>
+              {$t('bookcase')}
+              <select bind:value={shelfBookcase} onchange={chooseBookcase}>
+                {#each data.bookcases as item (item.id)}
+                  <option value={item.id}>{item.name || $t('defaultBookcase')}</option>
+                {/each}
+              </select>
+            </label>
+            <label>
+              {$t('row')}
+              <select bind:value={shelfRow}>
+                {#each rowsOf(shelfBookcase) as item (item.id)}
+                  <option value={item.id}>{item.name || $t(item.id === DEFAULT_ROW_ID ? 'defaultRow' : 'untitledRow')}</option>
+                {/each}
+              </select>
+            </label>
+          </fieldset>
+        {/if}
         <label>{$t('title')}<input bind:value={title} required pattern=".*\S.*" maxlength="300" /></label>
         <label>{$t('author')}<input bind:value={author} maxlength="300" /></label>
         <div class="pair">
@@ -476,6 +516,8 @@
     grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
     gap: 12px;
   }
+
+  fieldset.pair { margin: 0; border: 3px solid var(--wood-dark); }
 
   [hidden] { display: none; }
 

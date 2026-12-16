@@ -6,7 +6,7 @@ import { CASE_WIDTH, insideWidth, ROW_WIDTH } from '../layout/sizes';
 import { GAP, type Span } from '../layout/placement';
 import { isDay } from '../dates';
 import { themeIds } from '../theme/definitions';
-import { hasUnknownFields, readDetails } from './bookFields';
+import { hasUnknownFields, readDetails, readSome } from './bookFields';
 import {
   art, bytesOf, color, fail, fontId, id, InvalidBackupError, list, number, object, oneOf, optional, text, type Fields,
 } from './check';
@@ -26,6 +26,8 @@ import {
   type LibraryData,
   type MenuLook,
   type Row,
+  type WantedBook,
+  WANTED_FIELDS,
 } from './types';
 
 const APP = 'libreria-recuerdos';
@@ -50,11 +52,10 @@ export async function exportLibrary(): Promise<string> {
     (await Promise.all(
       data.fonts.map(async (font) => ({ ...font, data: await toDataUrl(font.data) })),
     ));
-  const books = await Promise.all(
-    data.books.map(async ({ cover, ...book }) =>
-      cover ? { ...book, cover: await toDataUrl(cover) } : book,
-    ),
-  );
+  const withCover = <T extends { cover?: Blob }>({ cover, ...item }: T) =>
+    cover ? toDataUrl(cover).then((url) => ({ ...item, cover: url })) : item;
+  const books = await Promise.all(data.books.map(withCover));
+  const wanted = data.wanted && (await Promise.all(data.wanted.map(withCover)));
   return JSON.stringify({
     app: APP,
     version: VERSION,
@@ -62,6 +63,7 @@ export async function exportLibrary(): Promise<string> {
     ...data,
     books,
     ...(fonts && { fonts }),
+    ...(wanted && { wanted }),
   });
 }
 
@@ -100,6 +102,13 @@ function nameStyle(raw: Fields) {
     nameFont: optional(raw.nameFont, fontId),
     nameColor: optional(raw.nameColor, color),
   });
+}
+
+/** A book on the "want to read" list. */
+function wantedBook(raw: Fields): WantedBook {
+  const added = text(raw.added, 40);
+  if (Number.isNaN(Date.parse(added))) fail('bad time');
+  return { ...readSome(raw, WANTED_FIELDS), id: id(raw.id), added };
 }
 
 /** Everything about a book except its spot. */
@@ -207,11 +216,14 @@ async function parseFile(file: Fields): Promise<LibraryData> {
   const wall = optional(file.wall, art);
   const name = optional(file.name, (value) => text(value, 80));
   const menu = optional(file.menu, menuLook);
+  const wanted = file.wanted === undefined ? [] : list(file.wanted).map(wantedBook);
+  byId(wanted);
   const data: LibraryData = {
     ...(wall && { wall }),
     ...(name && { name }),
     ...(menu && { menu }),
     ...(fonts.length && { fonts }),
+    ...(wanted.length && { wanted }),
     bookcases,
     rows,
     vidrieras: rawVidrieras.map((raw) => ({

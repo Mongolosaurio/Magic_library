@@ -10,6 +10,7 @@ import {
   type MenuLook,
   type Row,
   type Vidriera,
+  type WantedBook,
 } from './types';
 
 /** Things about the whole library: the painted wall, its name and the look of the menus. */
@@ -26,6 +27,7 @@ export const db = new Dexie('libreria-recuerdos') as Dexie & {
   books: EntityTable<Book, 'id'>;
   settings: Table<Setting, Setting['id']>;
   fonts: EntityTable<CustomFont, 'id'>;
+  wanted: EntityTable<WantedBook, 'id'>;
 };
 
 // Only the fields we search by are listed here; every other field is stored too.
@@ -51,6 +53,8 @@ db.version(2).upgrade(async (tx) => {
 
 db.version(3).stores({ settings: 'id' });
 db.version(4).stores({ fonts: 'id' });
+// Version 5: the list of books you want to read.
+db.version(5).stores({ wanted: 'id' });
 
 /** Runs several changes as one: either all are saved or none. */
 export function transaction<T>(work: () => Promise<T>): Promise<T> {

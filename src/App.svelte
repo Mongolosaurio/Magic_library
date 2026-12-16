@@ -13,6 +13,8 @@
   import StatsDialog from './lib/components/StatsDialog.svelte';
   import UpdateNotice from './lib/components/UpdateNotice.svelte';
   import VidrieraDialog from './lib/components/VidrieraDialog.svelte';
+  import WantedDialog from './lib/components/WantedDialog.svelte';
+  import WantedForm from './lib/components/WantedForm.svelte';
   import Walls from './lib/components/Walls.svelte';
   import { library } from './lib/data/library';
   import { syncFonts } from './lib/fonts/load';
@@ -66,6 +68,9 @@
       title={$t('statisticsButton')}
       onclick={() => open({ type: 'statistics' })}
     ><Icon name="stats" /><span class="label">{$t('statisticsButton')}</span></button>
+    <button title={$t('wanted')} onclick={() => open({ type: 'wanted' })}>
+      <Icon name="wanted" /><span class="label">{$t('wanted')}</span>
+    </button>
     <button title={$t('settings')} onclick={() => open({ type: 'settings' })}>
       <Icon name="settings" /><span class="label">{$t('settings')}</span>
     </button>
@@ -109,6 +114,10 @@
         <NameStyleDialog {data} kind={ui.dialog.kind} id={ui.dialog.id} />
       {:else if ui.dialog?.type === 'search'}
         <SearchDialog place={ui.dialog.place} />
+      {:else if ui.dialog?.type === 'wanted'}
+        <WantedDialog {data} />
+      {:else if ui.dialog?.type === 'wantedForm'}
+        <WantedForm {data} id={ui.dialog.id} prefill={ui.dialog.prefill} coverMissing={ui.dialog.coverMissing} />
       {/if}
     {/key}
   {/if}
