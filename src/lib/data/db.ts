@@ -1,4 +1,4 @@
-import Dexie, { type EntityTable } from 'dexie';
+import Dexie, { type EntityTable, type Table } from 'dexie';
 import type { CustomFont } from '../fonts/fonts';
 import { upgradeLibrary } from '../layout/migrate';
 import type { PixelArt } from '../paint/art';
@@ -7,15 +7,16 @@ import {
   DEFAULT_ROW_ID,
   type Book,
   type Bookcase,
+  type MenuLook,
   type Row,
   type Vidriera,
 } from './types';
 
-/** Things about the whole library. For now only the painted wall. */
-export interface Setting {
-  id: 'wall';
-  art: PixelArt;
-}
+/** Things about the whole library: the painted wall, its name and the look of the menus. */
+export type Setting =
+  | { id: 'wall'; art: PixelArt }
+  | { id: 'name'; name: string }
+  | { id: 'menu'; look: MenuLook };
 
 /** The database lives in the browser, on this device only (IndexedDB). */
 export const db = new Dexie('libreria-recuerdos') as Dexie & {
@@ -23,7 +24,7 @@ export const db = new Dexie('libreria-recuerdos') as Dexie & {
   rows: EntityTable<Row, 'id'>;
   vidrieras: EntityTable<Vidriera, 'id'>;
   books: EntityTable<Book, 'id'>;
-  settings: EntityTable<Setting, 'id'>;
+  settings: Table<Setting, Setting['id']>;
   fonts: EntityTable<CustomFont, 'id'>;
 };
 

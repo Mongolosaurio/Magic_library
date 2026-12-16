@@ -242,7 +242,20 @@ export interface Place {
   vidrieraId: string;
 }
 
+/** How the menus look. What is left out follows the theme. */
+export interface MenuLook {
+  background?: string;
+  /** Titles, main buttons and what is selected. */
+  accent?: string;
+  border?: string;
+  /** See `lib/fonts`. */
+  font?: string;
+}
+
 export interface LibraryData {
+  /** What you called your library. Left out for the name of the app. */
+  name?: string;
+  menu?: MenuLook;
   bookcases: Bookcase[];
   rows: Row[];
   vidrieras: Vidriera[];

@@ -19,7 +19,14 @@
   import { artUrl } from './lib/paint/art';
   import { ambience } from './lib/theme/ambience';
   import { ownStyle } from './lib/theme/themes';
+  import { fontFamily } from './lib/fonts/fonts';
+  import { menus } from './lib/theme/menuStyle';
   import { open, ui } from './lib/ui.svelte';
+
+  const name = $derived($library.data?.name || $t('appName'));
+  $effect(() => {
+    document.title = name;
+  });
 
   $effect(() => {
     if ($library.data) void syncFonts($library.data.fonts ?? []);
@@ -35,12 +42,16 @@
 <svelte:window onunhandledrejection={() => (ui.error = true)} />
 
 <header>
-  <h1>
-    {$t('appName')}
+  <!-- The title is on the wall, not on a menu: it only takes the font and a chosen highlight. -->
+  <h1
+    style:font-family={fontFamily($library.data?.menu?.font)}
+    style:color={$library.data?.menu?.accent}
+  >
+    {name}
     <!-- Only in the development server, so trials are never confused with your library. -->
     {#if import.meta.env.DEV}<span class="trial">{$t('trialMode')}</span>{/if}
   </h1>
-  <div class="actions">
+  <div class="actions" style={$menus}>
     <button
       class:primary={ui.editing}
       aria-pressed={ui.editing}
@@ -98,7 +109,7 @@
   {/if}
 
   {#if ui.dialog?.type === 'settings'}
-    <Settings wall={$library.data?.wall} fonts={$library.data?.fonts ?? []} />
+    <Settings data={$library.data} />
   {/if}
 </main>
 

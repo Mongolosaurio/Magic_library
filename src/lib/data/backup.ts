@@ -24,6 +24,7 @@ import {
   type Book,
   type Bookcase,
   type LibraryData,
+  type MenuLook,
   type Row,
 } from './types';
 
@@ -65,6 +66,16 @@ export async function exportLibrary(): Promise<string> {
 }
 
 // ---------- Reading a file: nothing is trusted until it has been checked. ----------
+
+function menuLook(value: unknown): MenuLook {
+  const raw = object(value);
+  return present({
+    background: optional(raw.background, color),
+    accent: optional(raw.accent, color),
+    border: optional(raw.border, color),
+    font: optional(raw.font, fontId),
+  });
+}
 
 function fontData(value: unknown): Blob {
   const match = /^data:[a-z0-9.+\/-]*;base64,([a-z0-9+/]*={0,2})$/i.exec(text(value, Infinity));
@@ -194,8 +205,12 @@ async function parseFile(file: Fields): Promise<LibraryData> {
   }
 
   const wall = optional(file.wall, art);
+  const name = optional(file.name, (value) => text(value, 80));
+  const menu = optional(file.menu, menuLook);
   const data: LibraryData = {
     ...(wall && { wall }),
+    ...(name && { name }),
+    ...(menu && { menu }),
     ...(fonts.length && { fonts }),
     bookcases,
     rows,

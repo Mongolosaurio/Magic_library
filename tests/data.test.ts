@@ -2,7 +2,7 @@ import Dexie from 'dexie';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { exportLibrary, importLibrary, InvalidBackupError, parseBackup } from '../src/lib/data/backup';
 import { MAX_COVER_BYTES } from '../src/lib/search/common';
-import { setLook, setWallArt } from '../src/lib/data/appearance';
+import { setLibraryName, setLook, setMenuLook, setWallArt } from '../src/lib/data/appearance';
 import { addFont, deleteFont } from '../src/lib/data/fonts';
 import {
   addProgress, createBook, deleteBook, finishOn, moveBook, removeProgress, updateBook,
@@ -479,6 +479,42 @@ describe('looks', () => {
     expect(styles).toEqual([undefined, 'divine']);
     const wrong = file.replace('"divine"', '"disco"');
     await expect(importLibrary(wrong)).rejects.toThrow(InvalidBackupError);
+  });
+});
+
+describe('library name and menu look', () => {
+  it('are saved, and removed again when emptied', async () => {
+    await setLibraryName('  My tower  ');
+    await setMenuLook({ background: '#112233', font: 'cinzel' });
+    await setMenuLook({ accent: '#445566', font: '' });
+    expect(await readLibrary()).toMatchObject({ name: 'My tower' });
+    expect((await readLibrary()).menu).toEqual({ background: '#112233', accent: '#445566' });
+    await setLibraryName('   ');
+    await setMenuLook({ background: '', accent: '' });
+    const data = await readLibrary();
+    expect(data).not.toHaveProperty('name');
+    expect(data).not.toHaveProperty('menu');
+  });
+
+  it('travel in backups, and older backups without them still import', async () => {
+    const old = await exportLibrary();
+    await setLibraryName('My tower');
+    await setMenuLook({ border: '#778899' });
+    const file = await exportLibrary();
+    await importLibrary(old);
+    expect(await readLibrary()).not.toHaveProperty('name');
+    await importLibrary(file);
+    expect(await readLibrary()).toMatchObject({ name: 'My tower', menu: { border: '#778899' } });
+  });
+
+  it('are checked when they come from a file', async () => {
+    const file = JSON.parse(await exportLibrary());
+    for (const wrong of [
+      { name: 5 }, { name: 'x'.repeat(81) },
+      { menu: { background: 'url(https://example.com)' } }, { menu: { font: 'x; color: red' } },
+    ]) {
+      await expect(importLibrary(JSON.stringify({ ...file, ...wrong }))).rejects.toThrow(InvalidBackupError);
+    }
   });
 });
 

@@ -20,7 +20,6 @@ export const language = writable<Language>(initialLanguage());
 language.subscribe((value) => {
   writePref('language', value);
   document.documentElement.lang = value;
-  document.title = messages[value].appName;
   setAriaStrings({ zoneActiveInstruction: messages[value].dragInstructions });
 });
 

@@ -46,5 +46,5 @@
 
   button { flex: 1 1 auto; color: var(--muted); }
 
-  button[aria-selected='true'] { background: var(--wood); color: var(--text); }
+  button[aria-selected='true'] { background: var(--wood); color: var(--wood-text, var(--text)); }
 </style>

@@ -44,6 +44,8 @@
   .painted { background: #666 center / 100% 100%; }
 
   .drawn {
+    /* Not the font of the window around it. */
+    font-family: 'Pixelify Sans', system-ui, sans-serif;
     display: flex;
     flex-direction: column;
     justify-content: space-between;

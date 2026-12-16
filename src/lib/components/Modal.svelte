@@ -1,5 +1,6 @@
 <script module lang="ts">
   import { dragging } from '../drag/drag.svelte';
+  import { menus } from '../theme/menuStyle';
 
   /** The open windows, the one on top last, each with what its ✕ does. */
   const stack: { close: () => void }[] = [];
@@ -45,6 +46,7 @@
 <dialog
   use:show
   class:wide
+  style={$menus}
   aria-label={title}
   oncancel={(event) => {
     event.preventDefault();

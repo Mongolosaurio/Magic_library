@@ -2,7 +2,10 @@
 <script lang="ts">
   import { t } from '../i18n';
 
-  let { value = $bindable(), label }: { value: string; label: string } = $props();
+  /** `initial` is the color it starts with when switched on. */
+  let { value = $bindable(), label, initial = '#f4c95d' }: {
+    value: string; label: string; initial?: string;
+  } = $props();
 </script>
 
 <div class="choice">
@@ -10,7 +13,7 @@
     <input
       type="checkbox"
       checked={value !== ''}
-      onchange={(event) => (value = event.currentTarget.checked ? '#f4c95d' : '')}
+      onchange={(event) => (value = event.currentTarget.checked ? initial : '')}
     />{label}
   </label>
   {#if value}
