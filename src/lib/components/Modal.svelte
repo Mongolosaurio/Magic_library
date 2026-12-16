@@ -1,17 +1,21 @@
 <script module lang="ts">
+  import { dragging } from '../drag/drag.svelte';
+
   /** The open windows, the one on top last, each with what its ✕ does. */
   const stack: { close: () => void }[] = [];
 
   // Esc does the same as the ✕. The browser closes a <dialog> with Esc by itself, but it
-  // can skip asking us, or close two windows at once, so we take the key over.
+  // can skip asking us, or close two windows at once, so we take the key over. We hear it
+  // before the rest of the page, and even if something else (like a browser extension)
+  // marked it as handled. Only during a drag Esc is left alone: there it cancels the drag.
   function escape(event: KeyboardEvent) {
     const top = stack.at(-1);
-    if (event.key !== 'Escape' || !top || event.defaultPrevented || event.isComposing) return;
+    if (event.key !== 'Escape' || !top || dragging() || event.isComposing) return;
     event.preventDefault();
     if (!event.repeat) top.close();
   }
 
-  if (typeof window !== 'undefined') window.addEventListener('keydown', escape);
+  if (typeof window !== 'undefined') window.addEventListener('keydown', escape, { capture: true });
 </script>
 
 <script lang="ts">
