@@ -88,7 +88,7 @@
     view.focus?.startsWith(`${part}:`) ? view.focus.slice(part.length + 1) : undefined;
 </script>
 
-<Modal title={$t('statistics')} onclose={close} wide>
+<Modal title={$t('statistics')} onclose={close} size="full">
   <div class="stack">
     {#if data.bookcases.length > 1}
       <label>

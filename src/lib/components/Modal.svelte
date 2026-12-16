@@ -26,9 +26,15 @@
   let {
     title,
     onclose,
-    wide = false,
+    size = 'normal',
     children,
-  }: { title: string; onclose: () => void; wide?: boolean; children: Snippet } = $props();
+  }: {
+    title: string;
+    onclose: () => void;
+    /** `full` is almost the whole screen. */
+    size?: 'normal' | 'large' | 'full';
+    children: Snippet;
+  } = $props();
 
   function show(dialog: HTMLDialogElement) {
     const entry = { close: () => onclose() };
@@ -45,10 +51,12 @@
 
 <dialog
   use:show
-  class:wide
+  class={size}
   style={$menus}
   aria-label={title}
   oncancel={(event) => {
+    // A file picker inside the window also sends "cancel" when you leave it.
+    if (event.target !== event.currentTarget) return;
     event.preventDefault();
     onclose();
   }}
@@ -72,8 +80,10 @@
     box-shadow: 0 0 0 4px var(--wood-dark), 0 16px 40px #000;
   }
 
+  dialog.large { width: min(1040px, calc(100vw - 24px)); }
+
   /* Almost the whole screen, and the same size whatever is inside. */
-  dialog.wide {
+  dialog.full {
     --margin: 24px;
     width: calc(100vw - 2 * var(--margin));
     max-width: none;
@@ -82,7 +92,7 @@
   }
 
   @media (max-width: 600px) {
-    dialog.wide { --margin: 12px; }
+    dialog.full { --margin: 12px; }
   }
 
   dialog::backdrop {

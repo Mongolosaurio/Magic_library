@@ -6,6 +6,7 @@ export const es: Messages = {
   libraryNameHint: 'Déjalo vacío para volver a "{name}".',
   nameSaved: 'Nombre guardado.',
   settingsGeneral: 'General',
+  tabDetails: 'Detalles',
   settingsMenus: 'Menús',
   settingsRoom: 'Habitación',
   settingsFonts: 'Fuentes',

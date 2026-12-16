@@ -4,6 +4,7 @@ export const en = {
   libraryNameHint: 'Leave it empty to go back to "{name}".',
   nameSaved: 'Name saved.',
   settingsGeneral: 'General',
+  tabDetails: 'Details',
   settingsMenus: 'Menus',
   settingsRoom: 'Room',
   settingsFonts: 'Fonts',

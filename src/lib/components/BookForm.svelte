@@ -197,10 +197,13 @@
   }
 </script>
 
-<Modal title={$t(bookId ? 'editBook' : 'newBook')} onclose={cancel}>
+<Modal title={$t(bookId ? 'editBook' : 'newBook')} onclose={cancel} size="large">
   <form class="layout" onsubmit={save}>
     <div class="side">
-      <div class="preview"><BookSpine book={{ ...draft, title: draft.title || $t('title') }} /></div>
+      <div class="preview">
+        <div class="spine"><BookSpine book={{ ...draft, title: draft.title || $t('title') }} /></div>
+        <div class="front"><Cover book={{ ...draft, title: draft.title || $t('title') }} /></div>
+      </div>
     </div>
     <div class="stack main">
       <Tabs {tabs} bind:value={tab} label={$t(bookId ? 'editBook' : 'newBook')} />
@@ -242,7 +245,7 @@
         <label>{$t('notes')}<textarea bind:value={notes} rows="3" maxlength="10000"></textarea></label>
 
         {#if cover || coverArt}
-          <div class="actions"><Cover book={draft} /></div>
+          <div class="actions in-tab"><Cover book={draft} /></div>
         {:else if coverMissing}
           <p class="muted">{$t('coverUnavailable')}</p>
         {/if}
@@ -497,6 +500,18 @@
     overflow: hidden;
     border-bottom: 10px solid var(--wood-light);
     background: var(--back);
+  }
+
+  /* The cover is shown beside the spine only where there is room for both. */
+  .front { display: none; }
+
+  @media (min-width: 900px) {
+    .layout { grid-template-columns: 340px minmax(0, 1fr); }
+    .preview { gap: 24px; height: 340px; }
+    /* Twice as big: whole numbers keep the pixels square. */
+    .spine { zoom: 2; }
+    .front { --cover-width: 180px; display: block; align-self: center; }
+    .in-tab { display: none; }
   }
 
   .save {

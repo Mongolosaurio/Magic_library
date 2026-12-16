@@ -3,6 +3,7 @@
   import BookDetail from './lib/components/BookDetail.svelte';
   import BookForm from './lib/components/BookForm.svelte';
   import Decor from './lib/components/Decor.svelte';
+  import Icon from './lib/components/Icon.svelte';
   import Library from './lib/components/Library.svelte';
   import MoveDialog from './lib/components/MoveDialog.svelte';
   import NameStyleDialog from './lib/components/NameStyleDialog.svelte';
@@ -55,15 +56,19 @@
     <button
       class:primary={ui.editing}
       aria-pressed={ui.editing}
+      title={$t(ui.editing ? 'editingOn' : 'editingOff')}
       onclick={() => (ui.editing = !ui.editing)}
-    >{$t(ui.editing ? 'editingOn' : 'editingOff')}</button>
+    ><Icon name={ui.editing ? 'unlocked' : 'locked'} /><span class="label">{$t(ui.editing ? 'editingOn' : 'editingOff')}</span></button>
     <!-- Wide windows have the magic object in the room instead, unless it is switched off. -->
     <button
       class="statistics"
       class:in-room={$ambience.room.stats}
+      title={$t('statisticsButton')}
       onclick={() => open({ type: 'statistics' })}
-    >{$t('statisticsButton')}</button>
-    <button onclick={() => open({ type: 'settings' })}>{$t('settings')}</button>
+    ><Icon name="stats" /><span class="label">{$t('statisticsButton')}</span></button>
+    <button title={$t('settings')} onclick={() => open({ type: 'settings' })}>
+      <Icon name="settings" /><span class="label">{$t('settings')}</span>
+    </button>
   </div>
 </header>
 
@@ -147,7 +152,29 @@
     padding: max(12px, env(safe-area-inset-top)) 16px 8px;
   }
 
+  .actions { flex: none; flex-wrap: nowrap; }
+  .actions button { display: flex; align-items: center; gap: 8px; }
+
+  /* On phones only the icons show. The words stay for screen readers. */
+  @media (max-width: 700px) {
+    header { gap: 8px; padding-inline: 10px; }
+    .actions { gap: 6px; }
+    .actions button { justify-content: center; min-width: 40px; min-height: 40px; padding: 4px 8px; }
+    .label {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
+
+  .actions button { position: relative; }
+
   h1 {
+    min-width: 0;
+    overflow-wrap: anywhere;
     color: var(--accent);
     font-size: clamp(1.3rem, 5vw, 2.2rem);
     text-shadow: 3px 3px 0 #000;

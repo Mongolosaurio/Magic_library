@@ -35,8 +35,8 @@
 
 <style>
   img, .drawn, .painted {
-    width: 140px;
-    height: 200px;
+    width: var(--cover-width, 140px);
+    height: calc(var(--cover-width, 140px) * 10 / 7);
     object-fit: cover;
     box-shadow: 4px 4px 0 #0008;
   }

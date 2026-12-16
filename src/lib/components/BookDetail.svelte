@@ -7,11 +7,17 @@
   import Cover from './Cover.svelte';
   import Modal from './Modal.svelte';
   import ProgressNotes from './ProgressNotes.svelte';
+  import Tabs from './Tabs.svelte';
 
   /** `back` is the window to return to when this one closes, if any. */
   let { data, bookId, back }: { data: LibraryData; bookId: string; back?: Dialog } = $props();
 
   const book = $derived(data.books.find((item) => item.id === bookId));
+
+  let tab = $state('details');
+  const tabs = $derived([
+    { id: 'details', name: $t('tabDetails') }, { id: 'progress', name: $t('progress') },
+  ]);
 
   function leave() {
     if (back) open(back);
@@ -27,52 +33,65 @@
 </script>
 
 {#if book}
-  <Modal title={book.title} onclose={leave}>
-    <div class="stack">
+  <Modal title={book.title} onclose={leave} size="large">
+    <div class="layout">
       <div class="pages">
         <div class="cover"><Cover {book} /></div>
-        <dl>
-          {#if book.author}<dt>{$t('author')}</dt><dd>{book.author}</dd>{/if}
-          {#if book.format && book.format !== 'book'}<dt>{$t('format')}</dt><dd>{$t(`format_${book.format}`)}</dd>{/if}
-          {#if book.year !== undefined}<dt>{$t('year')}</dt><dd>{book.year}</dd>{/if}
-          {#if book.dateRead}<dt>{$t('dateRead')}</dt><dd>{formatDate(book.dateRead, $language)}</dd>{/if}
-          <dt>{$t('rating')}</dt>
-          <dd>
-            {#if book.rating}
-              <span class="stars" aria-label="{book.rating}/5">{'★'.repeat(book.rating)}{'☆'.repeat(5 - book.rating)}</span>
-            {:else}
-              {$t('noRating')}
-            {/if}
-          </dd>
-          {#if book.notes}<dt>{$t('notes')}</dt><dd class="notes">{book.notes}</dd>{/if}
-        </dl>
         <!-- The front cover opens and a few pages turn after it. -->
         {#each [3, 2, 1] as page}
           <div class="turning leaf" style:--order={page} aria-hidden="true"></div>
         {/each}
         <div class="turning flap" style:background={book.spineColor} style:border-color={book.accentColor} aria-hidden="true"></div>
       </div>
-      <ProgressNotes {book} />
-      <div class="actions">
-        {#if ui.editing}
-          <button class="primary" onclick={() => open({ type: 'bookForm', bookId })}>{$t('edit')}</button>
-          <button onclick={() => open({ type: 'move', kind: 'book', id: bookId })}>{$t('move')}</button>
-          <button onclick={remove}>{$t('delete')}</button>
-        {:else}
-          <button onclick={() => (ui.editing = true)}>{$t('turnOnEditing')}</button>
-        {/if}
+      <div class="stack side">
+        <Tabs {tabs} bind:value={tab} label={book.title} />
+        <div role="tabpanel" id="panel-details" aria-labelledby="tab-details" hidden={tab !== 'details'}>
+          <dl>
+            {#if book.author}<dt>{$t('author')}</dt><dd>{book.author}</dd>{/if}
+            {#if book.format && book.format !== 'book'}<dt>{$t('format')}</dt><dd>{$t(`format_${book.format}`)}</dd>{/if}
+            {#if book.year !== undefined}<dt>{$t('year')}</dt><dd>{book.year}</dd>{/if}
+            {#if book.dateRead}<dt>{$t('dateRead')}</dt><dd>{formatDate(book.dateRead, $language)}</dd>{/if}
+            <dt>{$t('rating')}</dt>
+            <dd>
+              {#if book.rating}
+                <span class="stars" aria-label="{book.rating}/5">{'★'.repeat(book.rating)}{'☆'.repeat(5 - book.rating)}</span>
+              {:else}
+                {$t('noRating')}
+              {/if}
+            </dd>
+            {#if book.notes}<dt>{$t('notes')}</dt><dd class="notes">{book.notes}</dd>{/if}
+          </dl>
+        </div>
+        <div role="tabpanel" id="panel-progress" aria-labelledby="tab-progress" hidden={tab !== 'progress'}>
+          <ProgressNotes {book} />
+        </div>
+        <div class="actions">
+          {#if ui.editing}
+            <button class="primary" onclick={() => open({ type: 'bookForm', bookId })}>{$t('edit')}</button>
+            <button onclick={() => open({ type: 'move', kind: 'book', id: bookId })}>{$t('move')}</button>
+            <button onclick={remove}>{$t('delete')}</button>
+          {:else}
+            <button onclick={() => (ui.editing = true)}>{$t('turnOnEditing')}</button>
+          {/if}
+        </div>
       </div>
     </div>
   </Modal>
 {/if}
 
 <style>
+  .layout {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 20px;
+    align-items: start;
+  }
+
   .pages {
+    --cover-width: min(320px, 32vw);
     position: relative;
     display: flex;
-    flex-wrap: wrap;
     justify-content: center;
-    gap: 16px;
     padding: 16px;
     overflow: hidden;
     background: #f1e4c3;
@@ -80,11 +99,21 @@
     perspective: 900px;
   }
 
-  dl { flex: 1; min-width: 200px; margin: 0; }
-  dt { font-weight: 600; color: #7a5326; }
-  dd { margin: 0 0 8px; overflow-wrap: anywhere; }
+  .side { grid-template-columns: minmax(0, 1fr); align-content: start; }
+  [role='tabpanel'] { min-height: 200px; }
+  [hidden] { display: none; }
+
+  dl { margin: 0; font-size: 1.1rem; }
+  dt { color: var(--muted); font-size: 0.9rem; }
+  dd { margin: 0 0 12px; overflow-wrap: anywhere; }
   .notes { white-space: pre-wrap; }
-  .stars { color: #a4590b; font-size: 1.3rem; }
+  .stars { color: var(--accent); font-size: 1.4rem; }
+
+  @media (max-width: 640px) {
+    .layout { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+    .pages { --cover-width: 160px; }
+    [role='tabpanel'] { min-height: 0; }
+  }
 
   /*
    * Sheets hinged on the left, lying over the page until they turn away. They are
@@ -112,7 +141,7 @@
     animation-delay: calc(var(--order) * 0.16s + 0.15s);
   }
 
-  .cover, dl { animation: appear 0.5s ease-out 0.55s both; }
+  .cover { animation: appear 0.5s ease-out 0.55s both; }
 
   @keyframes turn {
     from { visibility: visible; transform: rotateY(0deg); }
