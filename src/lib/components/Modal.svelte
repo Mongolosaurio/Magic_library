@@ -66,7 +66,18 @@
     box-shadow: 0 0 0 4px var(--wood-dark), 0 16px 40px #000;
   }
 
-  dialog.wide { width: min(900px, calc(100vw - 24px)); }
+  /* Almost the whole screen, and the same size whatever is inside. */
+  dialog.wide {
+    --margin: 24px;
+    width: calc(100vw - 2 * var(--margin));
+    max-width: none;
+    height: calc(100dvh - 2 * var(--margin));
+    max-height: none;
+  }
+
+  @media (max-width: 600px) {
+    dialog.wide { --margin: 12px; }
+  }
 
   dialog::backdrop {
     background: rgb(0 0 0 / 70%);
