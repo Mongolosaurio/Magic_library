@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { Book, LibraryData } from '../src/lib/data/types';
 import {
-  booksOf, entries, formatsOf, perMonth, perYear, ratings, timeline, topRated, withFormat,
+  activity, booksOf, currentlyReading, entries, formatsOf, longestStreak, perFormat, perMonth,
+  perYear, ratings, timeline, topAuthors, topRated, withFormat,
 } from '../src/lib/stats/stats';
 
 const book = (title: string, more: Partial<Book> = {}) => ({ id: title, title, ...more }) as Book;
@@ -97,5 +98,68 @@ describe('formats and progress', () => {
       ['progress:Long:4', 40, 50],
     ]);
     expect(ribbon[3]).toMatchObject({ date: '2026-03-01', month: 3 });
+  });
+});
+
+describe('the new statistics', () => {
+  const note = (date: string, at: number) => ({ date, at });
+
+  it('list the books in progress, the latest note first', () => {
+    const list = currentlyReading([
+      book('Old', { total: 200, progress: [note('2026-01-01', 50)] }),
+      book('New', { progress: [note('2026-01-01', 5), note('2026-03-01', 9)] }),
+      book('Done', { dateRead: '2026-02-01', progress: [note('2026-02-01', 100)] }),
+      book('Untouched'),
+      book('Over', { total: 10, progress: [note('2025-01-01', 15)] }),
+    ]);
+    expect(list.map((item) => [item.book.title, item.latest.at, item.percent])).toEqual([
+      ['New', 9, undefined], ['Old', 50, 25], ['Over', 15, 100],
+    ]);
+  });
+
+  it('count the books of each author, however the name is typed', () => {
+    const list = topAuthors([
+      book('A', { author: 'Le Guin', rating: 5 }),
+      book('B', { author: '  le guin ', rating: 4 }),
+      book('C', { author: 'Borges' }),
+      book('D', { author: '   ' }),
+      book('E', { author: 'Borges', progress: [note('2026-01-01', 1)] }),
+    ]);
+    expect(list).toEqual([
+      { name: 'Le Guin', count: 2, average: 4.5 },
+      { name: 'Borges', count: 1 },
+    ]);
+  });
+
+  it('count the books of each format', () => {
+    expect(perFormat([book('A'), book('B', { format: 'manga' }), book('C')])).toEqual([
+      { format: 'book', count: 2 }, { format: 'manga', count: 1 },
+    ]);
+  });
+
+  it('gather the books of each day, once per book, leaving out unreal dates', () => {
+    const solo = book('Solo', {
+      dateRead: '2026-02-01',
+      progress: [note('2026-01-05', 10), note('2026-02-01', 150), note('2026-02-01', 200), note('someday', 5)],
+    });
+    const other = book('Other', { progress: [note('2026-01-05', 3)], dateRead: '2025-02-30' });
+    expect(activity([solo, other])).toEqual(new Map([
+      ['2026-01-05', [{ book: solo, finished: false }, { book: other, finished: false }]],
+      ['2026-02-01', [{ book: solo, finished: true }]],
+    ]));
+  });
+
+  it('find the most days in a row, also across months and years', () => {
+    expect(longestStreak([])).toBe(0);
+    expect(longestStreak(['2026-01-05'])).toBe(1);
+    expect(longestStreak(['2026-01-01', '2025-12-31', '2025-12-30', '2026-03-05'])).toBe(3);
+    expect(longestStreak(['2024-02-28', '2024-03-01', '2024-02-29', '2024-02-29'])).toBe(3);
+  });
+
+  it('cope with an empty library', () => {
+    expect(currentlyReading([])).toEqual([]);
+    expect(topAuthors([])).toEqual([]);
+    expect(perFormat([])).toEqual([]);
+    expect(activity([]).size).toBe(0);
   });
 });

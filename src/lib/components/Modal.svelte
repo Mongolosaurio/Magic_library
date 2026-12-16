@@ -1,3 +1,19 @@
+<script module lang="ts">
+  /** The open windows, the one on top last, each with what its ✕ does. */
+  const stack: { close: () => void }[] = [];
+
+  // Esc does the same as the ✕. The browser closes a <dialog> with Esc by itself, but it
+  // can skip asking us, or close two windows at once, so we take the key over.
+  function escape(event: KeyboardEvent) {
+    const top = stack.at(-1);
+    if (event.key !== 'Escape' || !top || event.defaultPrevented || event.isComposing) return;
+    event.preventDefault();
+    if (!event.repeat) top.close();
+  }
+
+  if (typeof window !== 'undefined') window.addEventListener('keydown', escape);
+</script>
+
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import { t } from '../i18n';
@@ -10,8 +26,15 @@
   }: { title: string; onclose: () => void; wide?: boolean; children: Snippet } = $props();
 
   function show(dialog: HTMLDialogElement) {
+    const entry = { close: () => onclose() };
+    stack.push(entry);
     dialog.showModal();
-    return { destroy: () => dialog.close() };
+    return {
+      destroy: () => {
+        stack.splice(stack.indexOf(entry), 1);
+        dialog.close();
+      },
+    };
   }
 </script>
 
