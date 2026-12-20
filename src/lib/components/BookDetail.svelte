@@ -7,17 +7,11 @@
   import Cover from './Cover.svelte';
   import Modal from './Modal.svelte';
   import ProgressNotes from './ProgressNotes.svelte';
-  import Tabs from './Tabs.svelte';
 
   /** `back` is the window to return to when this one closes, if any. */
   let { data, bookId, back }: { data: LibraryData; bookId: string; back?: Dialog } = $props();
 
   const book = $derived(data.books.find((item) => item.id === bookId));
-
-  let tab = $state('details');
-  const tabs = $derived([
-    { id: 'details', name: $t('tabDetails') }, { id: 'progress', name: $t('progress') },
-  ]);
 
   function leave() {
     if (back) open(back);
@@ -44,27 +38,24 @@
         <div class="turning flap" style:background={book.spineColor} style:border-color={book.accentColor} aria-hidden="true"></div>
       </div>
       <div class="stack side">
-        <Tabs {tabs} bind:value={tab} label={book.title} />
-        <div role="tabpanel" id="panel-details" aria-labelledby="tab-details" hidden={tab !== 'details'}>
-          <dl>
-            {#if book.author}<dt>{$t('author')}</dt><dd>{book.author}</dd>{/if}
-            {#if book.format && book.format !== 'book'}<dt>{$t('format')}</dt><dd>{$t(`format_${book.format}`)}</dd>{/if}
-            {#if book.year !== undefined}<dt>{$t('year')}</dt><dd>{book.year}</dd>{/if}
-            {#if book.dateRead}<dt>{$t('dateRead')}</dt><dd>{formatDate(book.dateRead, $language)}</dd>{/if}
+        <dl class="facts">
+          {#if book.author}<div><dt>{$t('author')}</dt><dd>{book.author}</dd></div>{/if}
+          {#if book.format && book.format !== 'book'}<div><dt>{$t('format')}</dt><dd>{$t(`format_${book.format}`)}</dd></div>{/if}
+          {#if book.year !== undefined}<div><dt>{$t('year')}</dt><dd>{book.year}</dd></div>{/if}
+          {#if book.dateRead}<div><dt>{$t('dateRead')}</dt><dd>{formatDate(book.dateRead, $language)}</dd></div>{/if}
+          <div>
             <dt>{$t('rating')}</dt>
             <dd>
               {#if book.rating}
-                <span class="stars" aria-label="{book.rating}/5">{'★'.repeat(book.rating)}{'☆'.repeat(5 - book.rating)}</span>
+                <span class="stars" role="img" aria-label="{book.rating}/5">{'★'.repeat(book.rating)}{'☆'.repeat(5 - book.rating)}</span>
               {:else}
                 {$t('noRating')}
               {/if}
             </dd>
-            {#if book.notes}<dt>{$t('notes')}</dt><dd class="notes">{book.notes}</dd>{/if}
-          </dl>
-        </div>
-        <div role="tabpanel" id="panel-progress" aria-labelledby="tab-progress" hidden={tab !== 'progress'}>
-          <ProgressNotes {book} />
-        </div>
+          </div>
+          {#if book.notes}<div class="wide"><dt>{$t('notes')}</dt><dd class="notes">{book.notes}</dd></div>{/if}
+        </dl>
+        <div class="progress"><ProgressNotes {book} /></div>
         <div class="actions">
           {#if ui.editing}
             <button class="primary" onclick={() => open({ type: 'bookForm', bookId })}>{$t('edit')}</button>
@@ -100,19 +91,29 @@
   }
 
   .side { grid-template-columns: minmax(0, 1fr); align-content: start; }
-  [role='tabpanel'] { min-height: 200px; }
-  [hidden] { display: none; }
 
-  dl { margin: 0; font-size: 1.1rem; }
+  /* Short details sit side by side, to leave room for the progress below. */
+  .facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(170px, 100%), 1fr));
+    gap: 12px 20px;
+    margin: 0;
+    font-size: 1.1rem;
+  }
+
+  .wide { grid-column: 1 / -1; }
+  .progress { padding-top: 12px; border-top: 4px solid var(--wood); }
+
   dt { color: var(--muted); font-size: 0.9rem; }
-  dd { margin: 0 0 12px; overflow-wrap: anywhere; }
-  .notes { white-space: pre-wrap; }
+  dd { margin: 0; overflow-wrap: anywhere; }
+  /* Long notes scroll on their own, so the progress stays in view. */
+  .notes { max-height: 180px; overflow-y: auto; white-space: pre-wrap; }
   .stars { color: var(--accent); font-size: 1.4rem; }
 
   @media (max-width: 640px) {
     .layout { grid-template-columns: minmax(0, 1fr); gap: 12px; }
     .pages { --cover-width: 160px; }
-    [role='tabpanel'] { min-height: 0; }
+    .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
 
   /*
