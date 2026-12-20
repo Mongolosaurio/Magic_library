@@ -3,18 +3,19 @@
   import { artUrl, toArt } from '../paint/art';
   import { ladder, LADDER_WIDTH, type LadderColors } from '../theme/room/ladder';
 
-  let { colors }: { colors: LadderColors } = $props();
+  /** `pixel`: screen pixels per drawn pixel. */
+  let { colors, pixel }: { colors: LadderColors; pixel: number } = $props();
 
   let tall = $state(0);
-  const rows = $derived(Math.floor(tall / 2));
+  const rows = $derived(Math.floor(tall / pixel));
   const image = $derived(rows > 20 ? artUrl(toArt(ladder(rows, colors))) : 'none');
 </script>
 
 <div class="space" bind:clientHeight={tall}>
   <div
     class="ladder"
-    style:width="{LADDER_WIDTH * 2}px"
-    style:height="{rows * 2}px"
+    style:width="{LADDER_WIDTH * pixel}px"
+    style:height="{rows * pixel}px"
     style:background-image={image}
   ></div>
 </div>

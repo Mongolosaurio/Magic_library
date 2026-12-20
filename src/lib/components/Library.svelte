@@ -76,7 +76,7 @@
 
 <p class="muted hint">{$t(ui.editing ? 'dragHint' : 'viewHint')}</p>
 
-<Room>
+<Room waiting={data.wanted?.length ?? 0}>
   {#if current}
     {#key current.id}
       <Bookcase {data} bookcase={current} />

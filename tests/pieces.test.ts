@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { blank, toArt, type Grid } from '../src/lib/paint/art';
 import { ellipse, outline, polygon, rect } from '../src/lib/paint/shapes';
 import { themeIds } from '../src/lib/theme/definitions';
+import { bookPile, PILE_LIMIT } from '../src/lib/theme/room/bookPile';
 import { ladder, LADDER_WIDTH } from '../src/lib/theme/room/ladder';
 import { PIECE_LIMIT } from '../src/lib/theme/room/piece';
 import { pieces } from '../src/lib/theme/room/pieces';
@@ -40,7 +41,7 @@ const used = (grid: Grid) => show(grid).flatMap((row, y) => (row.includes('x') ?
 
 describe.each(Object.entries(pieces))('%s candles', (_id, { candle }) => {
   // The wall one fits beside the ladder; the other one on its spot of the table.
-  it.each([['wall', 31, 46], ['table', 11, 22]] as const)('%s: two moments of the flame', (place, width, height) => {
+  it.each([['wall', 46, 69], ['table', 17, 30]] as const)('%s: two moments of the flame', (place, width, height) => {
     const [first, second] = [candle[place](0), candle[place](1)];
     expect(first.width).toBeLessThanOrEqual(width);
     expect(first.height).toBeLessThanOrEqual(height);
@@ -67,12 +68,22 @@ it('gives every theme its furniture', () => {
 
 describe.each(Object.entries(pieces))('%s pieces', (_id, set) => {
   it.each([['seat', set.seat], ['table', set.table]] as const)('%s fits and stands on the floor', (_name, make) => {
-    const { grid, candle } = make();
+    const { grid, candle, books } = make();
     expect(grid.width).toBeLessThanOrEqual(PIECE_LIMIT.width);
     expect(grid.height).toBeLessThanOrEqual(PIECE_LIMIT.height);
     expect(used(grid).at(-1), 'feet touch the bottom').toBe(grid.height - 1);
     expect(toArt(grid).palette.every((color) => /^#[0-9a-f]{6}$/i.test(color))).toBe(true);
     if (candle) expect(grid.cells[candle.y * grid.width + candle.x], 'candle rests on something').not.toBe('');
+    if (books) expect(grid.cells[books.y * grid.width + books.x], 'books rest on something').not.toBe('');
+  });
+
+  it('leaves room on the table for the books to read, apart from the candle', () => {
+    const { grid, candle, books } = set.table();
+    const pile = bookPile(PILE_LIMIT, set.books);
+    expect(books).toBeDefined();
+    expect(books!.x + pile.width / 2).toBeLessThanOrEqual(grid.width);
+    const candleEnd = candle!.x + set.candle.table(0).width / 2;
+    expect(books!.x - pile.width / 2).toBeGreaterThanOrEqual(candleEnd);
   });
 
   it('has a lamp that fits, hanging from the top', () => {
@@ -95,4 +106,11 @@ describe.each(Object.entries(pieces))('%s pieces', (_id, set) => {
     expect([grid.width, grid.height]).toEqual([LADDER_WIDTH, rows]);
     expect(used(grid)).toHaveLength(rows);
   });
+});
+
+it('piles up one book for each on the list, up to a few', () => {
+  const heights = [1, 2, 3, 4, 50].map((count) => bookPile(count, pieces.tower.books).height);
+  expect(heights[0]).toBeLessThan(heights[1]);
+  expect(heights[1]).toBeLessThan(heights[2]);
+  expect(heights.slice(3)).toEqual([heights[2], heights[2]]);
 });

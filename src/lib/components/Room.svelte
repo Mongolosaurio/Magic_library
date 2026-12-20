@@ -1,16 +1,17 @@
 <!--
   The room around the bookcase: floor, rug and furniture in the style of the theme.
-  Decoration, except the magic object that opens the reading statistics. The things
-  at the sides appear on wide screens only, so they never cover books.
+  Decoration, except the magic object that opens the reading statistics and the pile of
+  books on the table, which opens the list of books to read. The things at the sides appear on wide screens only, so they never cover books.
 -->
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import { t } from '../i18n';
-  import { BOOKCASE_FRAME, widestRow } from '../layout/sizes';
+  import { BOOKCASE_FRAME, ROW_WIDTH, widestRow } from '../layout/sizes';
   import { artUrl, toArt, type Grid } from '../paint/art';
   import { ambience } from '../theme/ambience';
   import { furniture } from '../theme/furniture';
-  import type { Piece } from '../theme/room/piece';
+  import { bookPile } from '../theme/room/bookPile';
+  import { PIECE_LIMIT, type Piece } from '../theme/room/piece';
   import { pieces } from '../theme/room/pieces';
   import { activeTheme } from '../theme/themes';
   import { open } from '../ui.svelte';
@@ -18,7 +19,8 @@
   import Floor from './Floor.svelte';
   import Ladder from './Ladder.svelte';
 
-  let { children }: { children: Snippet } = $props();
+  /** `waiting`: how many books are on the "want to read" list. */
+  let { waiting, children }: { waiting: number; children: Snippet } = $props();
 
   let screenHeight = $state(900);
 
@@ -31,15 +33,26 @@
   const lamp = $derived(own.lamp());
   const relic = $derived(own.relic());
 
-  /** Size and picture of a drawing, two screen pixels per drawn pixel. */
+  /**
+   * Screen pixels per drawn pixel: the same as the books on the shelves, so the furniture
+   * keeps its size next to them on any screen (between 1.25 and 2).
+   */
+  const pixel = $derived(widestRow(screenHeight) / ROW_WIDTH);
+
+  /** Size and picture of a drawing. */
   const picture = (grid: Grid) =>
-    `background-image: ${artUrl(toArt(grid))}; width: ${grid.width * 2}px; height: ${grid.height * 2}px`;
+    `background-image: ${artUrl(toArt(grid))}; width: ${grid.width * pixel}px; height: ${grid.height * pixel}px`;
 
   const tableCandle = $derived(own.candle.table(0).width);
 
   /** Where a candle `wide` drawn pixels across stands on a piece: its middle on the spot. */
   const candleOn = ({ grid, candle }: Piece, wide: number) =>
-    candle ? `left: ${candle.x * 2 - wide}px; bottom: ${(grid.height - candle.y) * 2 - 2}px` : '';
+    candle ? `left: ${(candle.x - wide / 2) * pixel}px; bottom: ${(grid.height - candle.y - 1) * pixel}px` : '';
+
+  const pile = $derived(waiting ? bookPile(waiting, own.books) : undefined);
+  /** The same for the pile of books. */
+  const pileOn = ({ grid, books }: Piece, wide: number) =>
+    books ? `left: ${(books.x - wide / 2) * pixel}px; bottom: ${(grid.height - books.y - 1) * pixel}px` : '';
 
   const sides = $derived(
     shown.chair || shown.ladder || shown.table || shown.lamps || shown.stats || $ambience.candles,
@@ -48,7 +61,13 @@
 
 <svelte:window bind:innerHeight={screenHeight} />
 
-<div class="room" class:sides style:--case="{widestRow(screenHeight) + BOOKCASE_FRAME}px">
+<div
+  class="room"
+  class:sides
+  style:--case="{widestRow(screenHeight) + BOOKCASE_FRAME}px"
+  style:--pixel="{pixel}px"
+  style:--piece="{PIECE_LIMIT.width}"
+>
   {#if sides}
     <!-- Beside the bookcase: lamps, and the ladder reaching down to the floor. -->
     <div class="side left" aria-hidden="true">
@@ -56,7 +75,7 @@
         <div class="hanging"><div class="piece" style={picture(lamp)}></div></div>
       {/if}
       {#if shown.ladder}
-        <Ladder colors={own.ladder} />
+        <Ladder colors={own.ladder} {pixel} />
       {/if}
       {#if $ambience.candles}
         <!-- On the empty wall under the lamp, beside the ladder. -->
@@ -106,14 +125,25 @@
         </div>
       {/if}
     </div>
-    <div class="front right" aria-hidden="true">
+    <div class="front right">
       {#if shown.table}
         <div class="standing table">
           <div class="piece" style={picture(table.grid)}></div>
           {#if $ambience.candles}
-            <span class="placed" style={candleOn(table, tableCandle)}>
+            <span class="placed" aria-hidden="true" style={candleOn(table, tableCandle)}>
               <Candle draw={own.candle.table} glow={own.candle.glow} />
             </span>
+          {/if}
+          {#if pile}
+            <button
+              class="pile placed"
+              aria-label={$t('wanted')}
+              title={$t('wanted')}
+              style={pileOn(table, pile.width)}
+              onclick={() => open({ type: 'wanted' })}
+            >
+              <span class="piece" style={picture(pile)}></span>
+            </button>
           {/if}
         </div>
       {/if}
@@ -160,7 +190,8 @@
     .room.sides {
       grid-template-columns:
         minmax(16px, 1fr) var(--side) minmax(0, var(--case)) var(--side) minmax(16px, 1fr);
-      --side: clamp(132px, 10vw, 168px);
+      /* As wide as the widest piece, and a little air. */
+      --side: calc(var(--pixel) * (var(--piece) + 6));
     }
 
     .sides .middle { grid-area: 2 / 3; }
@@ -210,7 +241,8 @@
   .right .hanging { animation-delay: -3s; }
 
   /* Only the drawing is seen. A faint glow says it can be clicked, a strong one that it will be. */
-  .relic {
+  .relic,
+  .pile {
     padding: 4px;
     border: 0;
     background: none;
@@ -220,21 +252,28 @@
     transition: filter 0.2s, translate 0.2s;
   }
 
+  /* The space around the books, easier to click, must not move them from their spot. */
+  .pile { min-width: 0; min-height: 0; margin: -4px; }
+
   .relic:hover,
-  .relic:focus-visible {
+  .relic:focus-visible,
+  .pile:hover,
+  .pile:focus-visible {
     filter: brightness(1.15) drop-shadow(0 0 14px var(--spark));
     translate: 0 -2px;
   }
 
-  .relic:focus-visible { outline: 2px solid var(--accent); }
-  .relic .piece { display: block; }
+  .relic:focus-visible,
+  .pile:focus-visible { outline: 2px solid var(--accent); }
+  .relic .piece,
+  .pile .piece { display: block; }
 
   .standing {
     position: relative;
     display: flex;
     flex-direction: column;
     align-items: center;
-    width: 124px;
+    width: calc(var(--pixel) * var(--piece));
   }
 
   .placed { position: absolute; }
@@ -254,12 +293,13 @@
   /* Fixed to the wall: below the longest lamp, left of the ladder. */
   .wall-candle {
     position: absolute;
-    top: 150px;
-    left: max(0px, calc(50% - 66px));
+    /* Just below the lamp (90 drawn pixels tall, and its margin). */
+    top: calc(var(--pixel) * 92 + 12px);
+    left: max(0px, calc(50% - var(--pixel) * 33));
   }
 
-  .wall-candle.high { top: 24px; }
-  .wall-candle.alone { left: calc(50% - 31px); }
+  .wall-candle.high { top: calc(var(--pixel) * 12); }
+  .wall-candle.alone { left: calc(50% - var(--pixel) * 15.5); }
 
   @keyframes sway {
     50% { transform: rotate(2.5deg); }

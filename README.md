@@ -66,15 +66,25 @@ rating of each book, for the whole library, one bookcase or one format (book, ma
 manhua, light novel, web novel). The timeline also shows your progress notes as bookmarks.
 
 ## Reading progress
-In the details of a book, "Add progress" notes a date and the page or chapter you reached.
+Click a book to see its details and, in the same window, its reading progress: "Add progress"
+notes a date and the page or chapter you reached.
 In the book form choose whether it counts pages or chapters and, if you know it, the total:
-the details then show a progress bar, and "Mark as finished" when you reach the end.
+the window then shows a progress bar, and "Mark as finished" when you reach the end.
 
 ## Want to read ("Pendientes")
 The "Want to read" button at the top keeps the books you plan to read but have not started:
 add them by hand or with the online search, with an optional note. "Start reading" opens the
 book form already filled in; choose its bookcase and row, and when you save it the book goes
 on the shelf and leaves the list. The list travels in backups.
+
+On wide screens the books waiting also lie in a pile on the room's table, one for each up to
+three: click it to open the list.
+
+## The room
+On wide screens (1200 pixels or more) each theme puts its own furniture around the bookcase:
+a seat, a table, lamps, candles, a ladder and the magic object on the wall. Choose what to show
+in Settings. The furniture is drawn with pixels as big as those of the books, so it grows and
+shrinks with the bookcase.
 
 ## Running it
 
@@ -120,7 +130,7 @@ thanks to offline mode. A desktop icon can run it: a `.desktop` file with
 | `src/lib/search/` | Online search: Open Library (books), AniList (manga) and Kitsu (web novels) |
 | `src/lib/stats/` | Counting for the reading statistics |
 | `src/lib/i18n/` | Texts in English (`en.ts`) and Spanish (`es.ts`) |
-| `src/lib/theme/` | Themes, colors and pixel art (`theme/spine/` draws the books) |
+| `src/lib/theme/` | Themes, colors and pixel art (`theme/spine/` draws the books, `theme/room/` the furniture) |
 | `src/lib/ui.svelte.ts` | What is open on screen |
 | `tests/` | Automatic tests |
 | `public/`, `scripts/` | App icons and the script that draws them |

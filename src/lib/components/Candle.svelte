@@ -9,11 +9,11 @@
   const second = $derived(draw(1));
 </script>
 
-<!-- Two screen pixels per drawn pixel, like the rest of the room. -->
+<!-- As many screen pixels per drawn pixel as the rest of the room (its --pixel). -->
 <span
   class="candle"
-  style:width="{first.width * 2}px"
-  style:height="{first.height * 2}px"
+  style:width="calc(var(--pixel, 2px) * {first.width})"
+  style:height="calc(var(--pixel, 2px) * {first.height})"
   style:--first={artUrl(toArt(first))}
   style:--second={artUrl(toArt(second))}
   style:--glow={glow}
