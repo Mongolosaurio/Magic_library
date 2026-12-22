@@ -6,5 +6,7 @@ dev-dist/
 *.log
 .env*
 
-# Temporary copies of the project used by helper agents
-.claude/worktrees/
+# Claude's own files (skills, settings, temporary copies). Only CLAUDE.md is shared.
+.claude/
+.agents/
+skills-lock.json
