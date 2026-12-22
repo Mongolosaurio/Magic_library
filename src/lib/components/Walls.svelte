@@ -5,10 +5,10 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import { artKey, toGrid, type PixelArt } from '../paint/art';
-  import { paintCanvas } from '../paint/canvas';
+  import { paintNumbers } from '../paint/canvas';
   import { ambience } from '../theme/ambience';
   import { sideWidth } from '../theme/room/projection';
-  import { drawSideWall } from '../theme/room/sidewall';
+  import { paintSideWall, sideWallSize } from '../theme/room/sidewall';
   import { activeTheme, themes } from '../theme/themes';
 
   /** The wall painted by the user, if any. */
@@ -25,7 +25,9 @@
   // Drawing is slow on a tall page: the height goes up in steps, so small changes
   // (a new row, editing on or off) do not repaint. The drawing sticks to the bottom.
   const STEP = 600;
-  const drawnHeight = $derived(Math.ceil(tall / STEP) * STEP);
+  // Browsers cannot make longer canvases: above it, only the back wall shows.
+  const LONGEST = 60_000;
+  const drawnHeight = $derived(Math.min(LONGEST, Math.ceil(tall / STEP) * STEP));
   // After every save the painted wall is a new object with the same pixels.
   const wallKey = $derived(wall ? artKey(wall) : '');
 
@@ -41,10 +43,10 @@
       skirting: { wood: colors.wood, light: colors['wood-light'], dark: colors['wood-dark'] },
     };
     for (const [canvas, side] of [[left, 'left'], [right, 'right']] as const) {
-      const grid = drawSideWall(side, scene);
-      paintCanvas(canvas, grid);
-      canvas.style.width = `${grid.width * 2}px`;
-      canvas.style.height = `${grid.height * 2}px`;
+      const { width, height } = sideWallSize(scene);
+      paintNumbers(canvas, width, height, (pixels) => paintSideWall(side, scene, pixels));
+      canvas.style.width = `${width * 2}px`;
+      canvas.style.height = `${height * 2}px`;
     }
   });
 </script>

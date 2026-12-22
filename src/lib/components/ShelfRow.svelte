@@ -5,12 +5,17 @@
   import { draggable, dragging, heldHeight, preview } from '../drag/drag.svelte';
   import { fontFamily } from '../fonts/fonts';
   import { t } from '../i18n';
+  import { looseBooks, vidrierasOn, withHeld } from '../layout/byPlace';
   import { ROW_HEIGHT, ROW_WIDTH } from '../layout/sizes';
+  import { onScreen } from '../onScreen';
   import { askName, confirmAction, notify, open, ui } from '../ui.svelte';
   import ShelfBook from './ShelfBook.svelte';
   import Vidriera from './Vidriera.svelte';
 
   let { data, row }: { data: LibraryData; row: Row } = $props();
+
+  /** What stands on the row is made when it first comes near the screen; its space is always there. */
+  let near = $state(false);
 
   // Rows always fill the bookcase. The room decides how wide the bookcase is.
   let available = $state(ROW_WIDTH);
@@ -34,19 +39,8 @@
 
   // The thing being dragged stays (invisible) where it was, so the browser keeps
   // sending it the finger movements.
-  function here<T extends { id: string; rowId: string }>(now: T[], before: T[]): T[] {
-    return [
-      ...now.filter((item) => item.rowId === row.id && item.id !== held),
-      ...before.filter((item) => item.rowId === row.id && item.id === held),
-    ];
-  }
-  const vidrieras = $derived(here(shown.vidrieras, data.vidrieras));
-  const books = $derived(
-    here(
-      shown.books.filter((book) => !book.vidrieraId || book.id === held),
-      data.books.filter((book) => !book.vidrieraId),
-    ),
-  );
+  const vidrieras = $derived(withHeld(vidrierasOn(shown, row.id), vidrierasOn(data, row.id), held));
+  const books = $derived(withHeld(looseBooks(shown, row.id), looseBooks(data, row.id), held));
 
   async function addVidriera() {
     const vidrieraName = await askName($t('addVidriera'));
@@ -59,7 +53,7 @@
   }
 </script>
 
-<div class="row">
+<div class="row" use:onScreen={() => (near = true)}>
   <div class="plank">
     <div class="space" bind:clientWidth={available}>
     <div class="fit" style:width="{ROW_WIDTH * scale}px" style:height="{ROW_HEIGHT * scale}px">
@@ -75,6 +69,7 @@
         {#if books.length === 0 && vidrieras.length === 0 && !landing}
           <span class="empty">{$t(ui.editing ? 'emptyRow' : 'emptyVidriera')}</span>
         {/if}
+        {#if near}
         {#each vidrieras as vidriera (vidriera.id)}
           <div
             class="item"
@@ -95,6 +90,7 @@
         {#each books as book (book.id)}
           <ShelfBook {data} {book} held={book.id === held} />
         {/each}
+        {/if}
         {#if landing}
           <div class="landing" style:left="{landing.x}px" style:width="{landing.width}px" style:height="{heldHeight()}px"></div>
         {/if}

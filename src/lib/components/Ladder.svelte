@@ -1,14 +1,19 @@
 <!-- A ladder as long as the space it is given. -->
 <script lang="ts">
   import { artUrl, toArt } from '../paint/art';
+  import { LONGEST, pngUrl } from '../paint/canvas';
   import { ladder, LADDER_WIDTH, type LadderColors } from '../theme/room/ladder';
 
   /** `pixel`: screen pixels per drawn pixel. */
   let { colors, pixel }: { colors: LadderColors; pixel: number } = $props();
 
   let tall = $state(0);
-  const rows = $derived(Math.floor(tall / pixel));
-  const image = $derived(rows > 20 ? artUrl(toArt(ladder(rows, colors))) : 'none');
+  const rows = $derived(Math.min(LONGEST, Math.floor(tall / pixel)));
+  const image = $derived.by(() => {
+    if (rows <= 20) return 'none';
+    const grid = ladder(rows, colors);
+    return pngUrl(grid) ?? artUrl(toArt(grid));
+  });
 </script>
 
 <div class="space" bind:clientHeight={tall}>

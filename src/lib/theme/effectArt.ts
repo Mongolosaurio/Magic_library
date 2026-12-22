@@ -5,6 +5,7 @@ import { artUrl, blank, toArt, type Grid } from '../paint/art';
 import { mix, shade } from '../paint/color';
 import { pngUrl } from '../paint/canvas';
 import { circleFrames } from './circleArt';
+import { drawAway } from './drawAway';
 import { makeFilm, type FilmLabel } from './film';
 import { flameFrames } from './flameArt';
 import { galaxyFrames } from './galaxyArt';
@@ -128,20 +129,45 @@ export function drawEffect(effect: DrawnEffect, size: EffectSize, color: string)
   return DRAW[effect](size, color);
 }
 
+/** What has to be drawn. */
+export interface EffectOrder {
+  effect: DrawnEffect;
+  size: EffectSize;
+  color: string;
+}
+
 const made = new Map<string, Drawing<string>>();
 const KEEP = 500;
 
-/** The pictures of an effect, usable in CSS. */
-export function effectPictures(effect: DrawnEffect, size: EffectSize, color: string): Drawing<string> {
+const waiting = new Map<string, Promise<Drawing<string>>>();
+
+/** Draws an effect here and now. The page waits meanwhile: only for browsers without the worker. */
+function drawHere({ effect, size, color }: EffectOrder): Drawing<string> {
+  const { pictures, film } = drawEffect(effect, size, color);
+  const urls = Object.fromEntries(Object.entries(pictures).map(([name, grid]) => [name, pngUrl(grid) ?? artUrl(toArt(grid))]));
+  return { pictures: urls, film };
+}
+
+/**
+ * The pictures of an effect, usable in CSS. If they are already made they come at once;
+ * if not, a promise of them, because they are drawn in the background (see effectWorker.ts).
+ */
+export function effectPictures(effect: DrawnEffect, size: EffectSize, color: string): Drawing<string> | Promise<Drawing<string>> {
   const { width, height, area } = size;
   const key = [effect, color, width, height, area.top, area.bottom, area.left, area.right].join();
-  let ready = made.get(key);
-  if (!ready) {
-    const { pictures, film } = drawEffect(effect, size, color);
-    const urls = Object.fromEntries(Object.entries(pictures).map(([name, grid]) => [name, pngUrl(grid) ?? artUrl(toArt(grid))]));
-    ready = { pictures: urls, film };
-    made.set(key, ready);
-    if (made.size > KEEP) made.delete(made.keys().next().value!);
-  }
-  return ready;
+  const ready = made.get(key) ?? waiting.get(key);
+  if (ready) return ready;
+  // A plain copy: what the screen gives may not travel to the worker.
+  const { top, bottom, left, right } = area;
+  const order: EffectOrder = { effect, size: { width, height, area: { top, bottom, left, right } }, color };
+  const soon = drawAway(order)
+    .catch(() => drawHere(order))
+    .then((drawing) => {
+      waiting.delete(key);
+      made.set(key, drawing);
+      if (made.size > KEEP) made.delete(made.keys().next().value!);
+      return drawing;
+    });
+  waiting.set(key, soon);
+  return soon;
 }

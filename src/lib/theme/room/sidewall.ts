@@ -3,6 +3,7 @@
 // wall is seen there. Both share the same vanishing point, so they fit together.
 // All sizes are art pixels (2 on screen).
 import { blank, type Grid } from '../../paint/art';
+import { pixelNumber } from '../../paint/canvas';
 import { shade } from '../../paint/color';
 import { GROUND_HEIGHT } from './ground';
 import { DEPTH, HORIZON, sideWidth } from './projection';
@@ -41,51 +42,76 @@ export function wallPoint(x: number, y: number, width: number) {
   };
 }
 
-/** One side wall, from the top of the page down to where it meets the floor. */
-export function drawSideWall(side: 'left' | 'right', scene: Scene): Grid {
+/** Size of the drawing of a side wall. */
+export const sideWallSize = ({ width, height }: Scene) => ({ width: sideWidth(width) + SOFT, height: Math.ceil(height) });
+
+/**
+ * Draws one side wall, from the top of the page down to where it meets the floor. `put`
+ * gets the place of each pixel and its color, already translated by `translate`.
+ *
+ * On a tall page there are millions of pixels, but each column of the picture is one
+ * single line of the wall, with the same light from top to bottom: its colors are worked
+ * out once and then only looked up.
+ */
+function eachPixel<T>(side: 'left' | 'right', scene: Scene, translate: (color: string) => T, put: (at: number, color: T) => void) {
   const { width, height, tile, background, skirting } = scene;
-  const columns = sideWidth(width) + SOFT;
-  const rows = Math.ceil(height);
-  const grid = blank(columns, rows);
+  const { width: columns, height: rows } = sideWallSize(scene);
   const corner = width / 2 - sideWidth(width);
-  const cache = new Map<string, string>();
-  const darker = (color: string, amount: number) => {
-    const key = color + amount;
-    if (!cache.has(key)) cache.set(key, shade(color, -amount));
-    return cache.get(key)!;
+  // The walls have few colors and few lights: each pair is worked out once.
+  const cache = new Map<number, Map<string, T>>();
+  const darker = (color: string, light: number) => {
+    const amount = Math.round(light * 100) / 100;
+    let ofLight = cache.get(amount);
+    if (!ofLight) cache.set(amount, (ofLight = new Map()));
+    let result = ofLight.get(color);
+    if (result === undefined) ofLight.set(color, (result = translate(shade(color, -amount))));
+    return result;
   };
   const wrap = (value: number, by: number) => ((Math.floor(value) % by) + by) % by;
-  const pattern = (x: number, y: number) =>
-    tile.cells[wrap(y, tile.height) * tile.width + wrap(x, tile.width)] || background;
 
   // The drawing is placed against the bottom and the side of the page.
   const floorLine = height - GROUND_HEIGHT;
-  for (let row = 0; row < rows; row++) {
-    const y = row + 0.5 - rows + GROUND_HEIGHT;
-    for (let column = 0; column < columns; column++) {
-      const x = (side === 'left' ? 0 : width - columns) + column + 0.5;
-      const aside = Math.abs(x - width / 2);
+  for (let column = 0; column < columns; column++) {
+    const x = (side === 'left' ? 0 : width - columns) + column + 0.5;
+    const aside = Math.abs(x - width / 2);
+    // Next to the corner it is still the back wall: only its shadow.
+    const flat = aside < corner;
+    const { along, depth } = flat ? { along: x, depth: 0 } : wallPoint(x, 0, width);
+    const scale = aside / corner;
+    // How dark the column is. Every other pixel (`jitter`) softens the steps.
+    const darkness = [0, 1].map((jitter) => {
+      if (flat) return corner - aside < 1 + jitter ? 0.22 : 0.1;
+      const near = depth + jitter * 3;
+      return near < 6 ? 0.42 : near < 18 ? 0.3 : 0.2;
+    });
+    // One turn of the pattern in this column, lit in both ways.
+    const line = Array.from({ length: tile.height }, (_, y) => tile.cells[y * tile.width + wrap(along, tile.width)] || background);
+    const lit = darkness.map((amount) => line.map((color) => darker(color, amount)));
+
+    for (let row = 0; row < rows; row++) {
+      const y = row + 0.5 - rows + GROUND_HEIGHT;
+      const up = flat ? y : (y + HORIZON) / scale - HORIZON;
+      // From here down it is all floor.
+      if (up >= 0) break;
       const jitter = (row + column) % 2;
-      let color: string;
-      let up = y;
-      let amount: number;
-      if (aside < corner) {
-        // Still the back wall: only its shadow near the corner.
-        if (y >= 0) continue;
-        color = pattern(x, floorLine + y);
-        amount = corner - aside < 1 + jitter ? 0.22 : 0.1;
-      } else {
-        const point = wallPoint(x, y, width);
-        if (point.up >= 0) continue;
-        up = point.up;
-        color = pattern(point.along, floorLine + up);
-        const near = point.depth + jitter * 3;
-        amount = near < 6 ? 0.42 : near < 18 ? 0.3 : 0.2;
-      }
-      if (up >= -SKIRTING.length) color = skirting[SKIRTING[Math.floor(up) + SKIRTING.length]];
-      else if (up >= -SKIRTING.length - 1) amount += 0.25;
-      grid.cells[row * columns + column] = darker(color, Math.round(amount * 100) / 100);
+      const spot = wrap(floorLine + up, tile.height);
+      let color = lit[jitter][spot];
+      if (up >= -SKIRTING.length) color = darker(skirting[SKIRTING[Math.floor(up) + SKIRTING.length]], darkness[jitter]);
+      else if (up >= -SKIRTING.length - 1) color = darker(line[spot], darkness[jitter] + 0.25);
+      put(row * columns + column, color);
     }
   }
+}
+
+/** One side wall as a drawing. */
+export function drawSideWall(side: 'left' | 'right', scene: Scene): Grid {
+  const { width, height } = sideWallSize(scene);
+  const grid = blank(width, height);
+  eachPixel(side, scene, (color) => color, (at, color) => (grid.cells[at] = color));
   return grid;
+}
+
+/** The same, straight into the pixels of a canvas (see `paintNumbers`): much faster. */
+export function paintSideWall(side: 'left' | 'right', scene: Scene, pixels: Uint32Array): void {
+  eachPixel(side, scene, pixelNumber, (at, color) => (pixels[at] = color));
 }

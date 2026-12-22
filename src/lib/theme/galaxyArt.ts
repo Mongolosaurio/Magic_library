@@ -33,6 +33,8 @@ export function galaxyFrames(w: number, h: number, side: number, rise: number, c
         // Behind: thick next to the book, thinner further out. In front: only the foot and edges.
         const out = Math.max(-x / side, (x - w + 1) / side, -y / rise, 0);
         const rim = Math.min(x, w - 1 - x, (h - 1 - y) * 0.5);
+        // The cloud adds 1.25 at most: deep inside the book it can never be seen.
+        if (out === 0 && rim * 0.2 > 1.21) continue;
         const thick = cloud(x, y, turn) * 1.25 - (out > 0 ? out * 0.72 : rim * 0.2 + 0.12);
         // Between two tones, every other pixel, so the edge looks like dust.
         const level = thick + ((x + y) % 2 ? 0.07 : -0.07);

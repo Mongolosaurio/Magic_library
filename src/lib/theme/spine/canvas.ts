@@ -65,10 +65,20 @@ export function noise(x: number, y: number, salt = 0): number {
 
 /** Light across a rounded spine: bright near the left edge, dark at the right. */
 export function roundness(x: number, width: number, strength = 1): number {
+  // Every row of a spine asks for the same columns: each is worked out once.
+  let columns = rounded.get(width);
+  if (!columns) rounded.set(width, (columns = new Map()));
+  let light = columns.get(x);
+  if (light === undefined) columns.set(x, (light = curve(x, width)));
+  return light * strength;
+}
+const rounded = new Map<number, Map<number, number>>();
+
+function curve(x: number, width: number): number {
   const t = width > 1 ? x / (width - 1) : 0.5;
   const shine = 0.26 * Math.exp(-(((t - 0.16) / 0.13) ** 2));
   const shadow = t > 0.55 ? -0.4 * ((t - 0.55) / 0.45) ** 1.4 : 0;
-  return (shine + shadow + (t < 0.05 ? -0.15 : 0)) * strength;
+  return shine + shadow + (t < 0.05 ? -0.15 : 0);
 }
 
 export class Canvas {

@@ -96,9 +96,9 @@ it('only these effects are films', () => {
 describe.each(Object.keys(FILMS) as (keyof typeof FILMS)[])('the film of %s', (effect) => {
   const { pictures, film } = drawEffect(effect, size, '#8a1030');
 
-  it('has a label that matches its strips', () => {
+  it('has a label that matches its strips', async () => {
     expect(film).toMatchObject({ seconds: FILMS[effect], motion: effect === 'ink' ? 'writing' : 'loop' });
-    expect(effectPictures(effect, size, '#8a1030').film).toEqual(film);
+    expect((await effectPictures(effect, size, '#8a1030')).film).toEqual(film);
     expect(Object.keys(pictures).every((name) => name === 'back' || name === 'front')).toBe(true);
     for (const strip of Object.values(pictures)) {
       expect(strip.height).toBe(film!.tall);

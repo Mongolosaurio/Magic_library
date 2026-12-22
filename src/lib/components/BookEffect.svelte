@@ -5,36 +5,53 @@
 <script lang="ts">
   import { dragging } from '../drag/drag.svelte';
   import { inView } from '../onScreen';
-  import { effectPictures, RISE, SIDE, type DrawnEffect } from '../theme/effectArt';
+  import { effectPictures, RISE, SIDE, type DrawnEffect, type Drawing } from '../theme/effectArt';
   import { LAYERS } from '../theme/film';
   import type { TitleArea } from '../theme/spine';
 
-  let { effect, color, width, height, area }: {
+  let { effect: chosen, color, width, height, area }: {
     effect: DrawnEffect; color: string; width: number; height: number; area: TitleArea;
   } = $props();
 
   /** Off the screen there is nothing to draw or move: big libraries stay fast. */
   let visible = $state(false);
-  const { pictures, film } = $derived(effectPictures(effect, { width, height, area }, color));
+  /** What is on screen. While new pictures are drawn in the background, the old ones stay. */
+  let shown = $state.raw<{ effect: DrawnEffect; drawing: Drawing<string> }>();
+  $effect(() => {
+    if (!visible) return;
+    const name = chosen;
+    const drawing = effectPictures(name, { width, height, area }, color);
+    if (!(drawing instanceof Promise)) {
+      shown = { effect: name, drawing };
+      return;
+    }
+    // If something changes before they arrive, these are no longer wanted.
+    let wanted = true;
+    void drawing.then((ready) => {
+      if (wanted) shown = { effect: name, drawing: ready };
+    });
+    return () => (wanted = false);
+  });
   /** Where each small thing starts across the book (0 to 1) and how far into its turn. */
   const BITS = [[0.1, 0], [0.75, 0.45], [0.42, 0.75], [0.95, 0.2], [0.25, 0.6], [0.6, 0.3]];
   const counts: Partial<Record<DrawnEffect, number>> = { frost: 3, mist: 4, runes: 6, petals: 5, bubbles: 6 };
-  const bits = $derived(BITS.slice(0, counts[effect] ?? 0));
+  const bits = $derived(BITS.slice(0, (shown && counts[shown.effect]) ?? 0));
 </script>
 
-<div class="effect {effect}" class:held={dragging() !== null} aria-hidden="true" use:inView={(now) => (visible = now)} style:--color={color} style:--w="{width}px" style:--h="{height}px" style:--side="{SIDE}px" style:--rise="{RISE}px">
-  {#if visible}
+<div class="effect {shown?.effect ?? chosen}" class:held={dragging() !== null} aria-hidden="true" use:inView={(now) => (visible = now)} style:--color={color} style:--w="{width}px" style:--h="{height}px" style:--side="{SIDE}px" style:--rise="{RISE}px">
+  {#if visible && shown}
+    {@const { pictures, film } = shown.drawing}
     {#if film}
       {#each LAYERS.filter((name) => pictures[name]) as layer (layer)}
         <i class="sheet film {film.motion}" class:back={layer === 'back'} style:--frames={film.frames} style:--turns={film.frames - 1} style:--tall="{film.tall}px" style:--time="{film.seconds}s"><i class="strip" style:background-image={pictures[layer]}></i></i>
       {/each}
-    {:else if effect === 'frost'}
+    {:else if shown.effect === 'frost'}
       <i class="sheet shine" style:background-image={pictures.frost}></i>
     {/if}
     {#each bits as [at, turn], i (i)}
       <i
         class="bit"
-        style:background-image={effect === 'runes' && i % 2 ? pictures.other : pictures.bit}
+        style:background-image={shown.effect === 'runes' && i % 2 ? pictures.other : pictures.bit}
         style:--at={at}
         style:--turn={turn}
         style:--i={i}

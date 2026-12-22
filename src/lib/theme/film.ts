@@ -36,7 +36,9 @@ export interface Film {
 function strip(frames: Grid[]): Grid {
   const { width, height } = frames[0];
   const gap: string[] = Array(width * GAP).fill('');
-  return { width, height: (height + GAP) * frames.length, cells: frames.flatMap((frame) => [...frame.cells, ...gap]) };
+  // `concat` copies whole pictures at once: strips have up to 200,000 pixels.
+  const cells = ([] as string[]).concat(...frames.flatMap((frame) => [frame.cells, gap]));
+  return { width, height: (height + GAP) * frames.length, cells };
 }
 
 /** Makes a film. All its layers need the same number of pictures: they play together. */

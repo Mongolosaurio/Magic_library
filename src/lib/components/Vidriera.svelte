@@ -4,6 +4,7 @@
   import { dragging, heldHeight, preview } from '../drag/drag.svelte';
   import { fontFamily } from '../fonts/fonts';
   import { t } from '../i18n';
+  import { booksInside, withHeld } from '../layout/byPlace';
   import { CASE_FRAME, insideWidth } from '../layout/sizes';
   import { CASE_BASE, caseHeight, casePaint, topSize } from '../theme/case';
   import { bookcaseStyle } from '../theme/materials';
@@ -25,11 +26,8 @@
   const receiving = $derived(dragging()?.target?.place.vidrieraId === vidriera.id);
   const noRoom = $derived(receiving && !dragging()?.target?.changes);
 
-  const books = $derived([
-    ...shown.books.filter((book) => book.vidrieraId === vidriera.id && book.id !== held),
-    // The dragged book stays (invisible) where it was.
-    ...data.books.filter((book) => book.vidrieraId === vidriera.id && book.id === held),
-  ]);
+  // The dragged book stays (invisible) where it was.
+  const books = $derived(withHeld(booksInside(shown, vidriera.id), booksInside(data, vidriera.id), held));
 
   const bookcase = $derived.by(() => {
     const row = data.rows.find((item) => item.id === vidriera.rowId);

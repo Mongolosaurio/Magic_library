@@ -60,21 +60,32 @@ function tongues(w: number, h: number): Tongue[] {
   return list;
 }
 
-/** How hot a point is in one flame (0 = outside), at one moment of its life. */
-function heat(t: Tongue, life: number, x: number, y: number): number {
+/** Adds one flame, at one moment of its life, to how hot each point of the picture is. */
+function burn(hot: Float32Array, W: number, H: number, side: number, rise: number, t: Tongue, life: number): void {
   // Grows fast, burns a while, then sinks back; it never leaves the book.
   const size = Math.sin(Math.PI * Math.min(1, life * 1.4)) ** 0.6;
   const high = t.high * (0.5 + 0.5 * size);
-  const up = (t.y - y) / high;
-  if (up < 0 || up > 1) return 0;
-  // Bends and sways more towards the tip.
   const sway = Math.sin((life + t.phase) * Math.PI * 2 * t.speed) * 1.8;
-  const middle = t.x + (t.lean + sway) * up ** 1.6;
-  // Round at the foot, widest a little above it, ending in a point.
-  const width = t.half * Math.min(1, (up + 0.25) * 2.4) * (1 - up) ** 0.85;
-  const d = Math.abs(x - middle);
-  if (d > width) return 0;
-  return (1 - d / (width + 0.6)) * (1 - up * 0.55);
+  // No further aside than its lean, sway and width.
+  const reach = Math.abs(t.lean) + 1.8 + t.half + 1;
+  const first = Math.max(0, Math.ceil(t.x - reach) + side);
+  const last = Math.min(W - 1, Math.floor(t.x + reach) + side);
+  for (let py = Math.max(0, Math.floor(t.y - high) + rise); py < H; py++) {
+    const up = (t.y - (py - rise)) / high;
+    if (up < 0) break;
+    if (up > 1) continue;
+    // Bends and sways more towards the tip.
+    const middle = t.x + (t.lean + sway) * up ** 1.6;
+    // Round at the foot, widest a little above it, ending in a point.
+    const width = t.half * Math.min(1, (up + 0.25) * 2.4) * (1 - up) ** 0.85;
+    for (let px = first; px <= last; px++) {
+      const d = Math.abs(px - side - middle);
+      if (d > width) continue;
+      const heat = (1 - d / (width + 0.6)) * (1 - up * 0.55);
+      const i = py * W + px;
+      if (heat > hot[i]) hot[i] = heat;
+    }
+  }
 }
 
 /**
@@ -91,26 +102,16 @@ export function flameFrames(w: number, h: number, side: number, rise: number, ar
   for (let f = 0; f < FLAME_FRAMES; f++) {
     for (const [layer, list] of [[back, all.filter((t) => !t.front)], [front, all.filter((t) => t.front)]] as const) {
       const hot = new Float32Array(W * H);
-      for (let py = 0; py < H; py++) {
-        for (let px = 0; px < W; px++) {
-          const x = px - side;
-          const y = py - rise;
-          let most = 0;
-          // A low fire along the edges and the foot of the book joins the flames together.
-          if (layer === front && y >= 2 && y < h && x >= 0 && x < w) {
+      // A low fire along the edges and the foot of the book joins the flames together.
+      if (layer === front) {
+        for (let y = 2; y < h; y++) {
+          for (let x = 0; x < w; x++) {
             const rim = Math.min(x, w - 1 - x, (h - 1 - y) * 0.7);
-            if (rim < 2 + noise(Math.floor(y / 3), f, 31) * 1.5) most = 0.3 - rim * 0.04;
+            if (rim < 3.5 && rim < 2 + noise(Math.floor(y / 3), f, 31) * 1.5) hot[(y + rise) * W + x + side] = 0.3 - rim * 0.04;
           }
-          for (const t of list) {
-            // Skip flames that cannot reach this point: below their foot, above their
-            // tallest tip, or further aside than their lean, sway and width.
-            if (y > t.y || y < t.y - t.high || Math.abs(x - t.x) > Math.abs(t.lean) + 1.8 + t.half + 1) continue;
-            const life = (f / FLAME_FRAMES * t.speed + t.phase) % 1;
-            most = Math.max(most, heat(t, life, x, y));
-          }
-          hot[py * W + px] = most;
         }
       }
+      for (const t of list) burn(hot, W, H, side, rise, t, (f / FLAME_FRAMES * t.speed + t.phase) % 1);
       const grid = blank(W, H);
       for (let i = 0; i < hot.length; i++) {
         const value = hot[i];
@@ -118,11 +119,8 @@ export function flameFrames(w: number, h: number, side: number, rise: number, ar
         const px = i % W;
         const py = Math.floor(i / W);
         // A dark line wherever the fire meets the air: each flame keeps its own shape.
-        const rim = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => {
-          const nx = px + dx;
-          const ny = py + dy;
-          return nx < 0 || ny < 0 || nx >= W || ny >= H || !hot[ny * W + nx];
-        });
+        const rim = px === 0 || py === 0 || px === W - 1 || py === H - 1
+          || !hot[i - 1] || !hot[i + 1] || !hot[i - W] || !hot[i + W];
         grid.cells[i] = rim ? tones.outline : value > 0.7 ? tones.core : value > 0.54 ? tones.bright
           : value > 0.36 ? tones.glow : value > 0.18 ? tones.body : tones.edge;
       }
