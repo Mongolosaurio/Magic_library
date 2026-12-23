@@ -3,6 +3,7 @@
 // window now and then, a still front, and fixtures (things that move in their place).
 import type { Grid } from '../../paint/art';
 import { cavern } from './cavern';
+import { grove } from './grove';
 import { heavens } from './heavens';
 import { space } from './space';
 import type { Sheet } from './tools';
@@ -56,5 +57,5 @@ export interface Scenery {
   edge: () => Grid;
 }
 
-export const sceneries = { heavens, space, cavern } satisfies Record<string, Scenery>;
+export const sceneries = { heavens, space, cavern, grove } satisfies Record<string, Scenery>;
 export type SceneryId = keyof typeof sceneries;

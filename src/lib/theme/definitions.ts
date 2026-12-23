@@ -161,6 +161,7 @@ export const themes = {
       'wood-dark': '#3b3118', back: '#1c2313', glass: '#b8ffd9', spark: '#d6ff8f',
     },
     wallpaper: fromText(leaves.art, leaves.colors),
+    scenery: 'grove',
     texture: 'wood',
     particle: 'spark',
   },
