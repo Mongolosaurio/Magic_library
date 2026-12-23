@@ -4,17 +4,35 @@ import { blank, type Grid } from '../paint/art';
 import { glowTones } from '../paint/color';
 import { noise } from './spine/canvas';
 
-/** How much has grown in each picture. The first one is in full bloom: it is also the still picture. */
-const GROWN = [1, 1, 1, 1, 1, 0.9, 0.6, 0.32, 0.18, 0.28, 0.42, 0.56, 0.69, 0.81, 0.91, 0.97];
+/** How many pictures one turn takes. */
+const VINE_FRAMES = 84;
+
+/** Starts and ends gently, from 0 to 1. */
+const ease = (t: number) => t * t * (3 - 2 * t);
+
+/**
+ * How much has grown at a moment of the turn (0 to 1). It starts in full bloom, which is
+ * also the still picture; then it draws back, and grows again more slowly.
+ */
+function grownAt(turn: number): number {
+  const least = 0.15;
+  if (turn < 0.28) return 1;
+  if (turn < 0.52) return 1 - (1 - least) * ease((turn - 0.28) / 0.24);
+  return least + (1 - least) * ease((turn - 0.52) / 0.48);
+}
 
 /** Leaves from a bud to fully open; they point up and to the right. */
 const LEAVES = [
+  ['x'],
   ['.x', 'x.'],
   ['.ll', 'xl.', 'x..'],
+  ['..ll', '.lxl', 'xxd.', 'x...'],
   ['..lll', '.lxxl', 'lxxd.', 'xdd..', 'x....'],
 ];
 const FLOWERS = [
+  ['p'],
   ['.p.', 'ppp', '.p.'],
+  ['..p..', '.pwp.', 'pwcwp', '.pwp.', '..p..'],
   ['.ppp.', 'ppwpp', 'pwcwp', 'ppwpp', '.ppp.'],
   ['..p.p..', '.pwpwp.', 'pwpcpwp', '.pcccp.', 'pwpcpwp', '.pwpwp.', '..p.p..'],
 ];
@@ -25,10 +43,13 @@ export function vineFrames(w: number, h: number, side: number, rise: number, col
   const H = h + rise;
   const front: Grid[] = [];
   const back: Grid[] = [];
-  GROWN.forEach((grown, f) => {
+  for (let f = 0; f < VINE_FRAMES; f++) {
+    const turn = f / VINE_FRAMES;
+    const grown = grownAt(turn);
     const over = blank(W, H);
     const behind = blank(W, H);
-    const wind = Math.sin((f / GROWN.length) * Math.PI * 2);
+    /** The wind runs up the stem as a wave, twice in each turn. */
+    const wind = (up: number) => Math.sin(turn * Math.PI * 4 - up / 35);
     const set = (grid: Grid, x: number, y: number, tone: string) => {
       const [px, py] = [Math.round(x) + side, Math.round(y) + rise];
       if (px >= 0 && py >= 0 && px < W && py < H) grid.cells[py * W + px] = tone;
@@ -42,7 +63,7 @@ export function vineFrames(w: number, h: number, side: number, rise: number, col
       const long = h + (right ? 4 : 9);
       /** The middle of the stem at some height: it winds in and out over the edge of the book. */
       const at = (up: number) => {
-        const x = -1.5 + Math.sin(up / 7.5 + (right ? 2.1 : 0)) * 2.6 + wind * (up / long) ** 2 * 1.5;
+        const x = -1.5 + Math.sin(up / 7.5 + (right ? 2.1 : 0)) * 2.6 + wind(up) * (up / long) ** 2 * 1.5;
         return right ? w - 1 - x : x;
       };
       const top = long * grown;
@@ -66,7 +87,7 @@ export function vineFrames(w: number, h: number, side: number, rise: number, col
         // Each bud opens some time after the stem has passed.
         const age = (top - up) / 12;
         if (age <= 0.2) continue;
-        const step = Math.min(2, Math.floor(age));
+        const step = Math.min(LEAVES.length - 1, Math.floor((age - 0.2) * 2.4));
         const x = at(up);
         const y = h - 1 - up;
         const outward = i % 2 === 0;
@@ -82,6 +103,6 @@ export function vineFrames(w: number, h: number, side: number, rise: number, col
     }
     front.push(over);
     back.push(behind);
-  });
+  }
   return { back, front };
 }

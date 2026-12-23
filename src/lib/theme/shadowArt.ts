@@ -2,11 +2,10 @@
 // down its edges in slow drops and gathers in a small pool at its foot.
 import { blank, type Grid } from '../paint/art';
 import { mix, shade } from '../paint/color';
-import { noise } from './spine/canvas';
 import type { TitleArea } from './spine';
 
 /** How many pictures one turn of the liquid takes. */
-const SHADOW_FRAMES = 12;
+const SHADOW_FRAMES = 54;
 
 type Point = [number, number];
 
@@ -35,15 +34,15 @@ function wetness(px: number, py: number, flat: Float64Array): number {
 }
 
 /**
- * The shape of the liquid at one moment. Blobs that come close melt into each other,
+ * The shape of the liquid at one moment of its turn (0 to 1). Blobs that come close melt into each other,
  * as drops of a liquid do (each one adds to how "wet" a point is).
  */
-function blobs(w: number, h: number, frame: number): Blob[] {
+function blobs(w: number, h: number, turn: number): Blob[] {
   const all: Blob[] = [];
   const bar = (a: Point, b: Point, r: number) => all.push({ a, b, r });
   // The film along the head of the book, a little uneven.
   bar([0.5, 0.8], [w - 1.5, 0.8], 2);
-  bar([w * 0.2, 1.2], [w * 0.4, 1.2], 2.2 + 0.3 * Math.sin(frame / 2));
+  bar([w * 0.2, 1.2], [w * 0.4, 1.2], 2.2 + 0.3 * Math.sin(turn * Math.PI * 2));
   // Drops that run down: along both edges, and a short one in the middle of the head.
   const drips: { x: number; length: number; phase: number; stays?: boolean }[] = [
     { x: 1.8, length: h * 0.55, phase: 0 },
@@ -62,9 +61,9 @@ function blobs(w: number, h: number, frame: number): Blob[] {
     }
   };
   drips.forEach(({ x, length, phase, stays }, i) => {
-    const life = (frame / SHADOW_FRAMES + phase) % 1;
+    const life = (turn + phase) % 1;
     // Where the film gathers before the drop runs.
-    bar([x, 1.2], [x, 2], 2.4 + noise(i, frame, 3) * 0.4);
+    bar([x, 1.2], [x, 2], 2.6 + 0.2 * Math.sin(turn * Math.PI * 2 + i * 2));
     if (life < 0.7) {
       // Slowly stretching down, with a round heavy head.
       const reach = 3 + (length - 3) * (life / 0.7) ** 1.6;
@@ -74,15 +73,20 @@ function blobs(w: number, h: number, frame: number): Blob[] {
     } else {
       // The head breaks free and falls; the thread that held it pulls back up.
       const fall = (life - 0.7) / 0.3;
-      stream(x, 1, 3 + (length - 3) * (1 - fall) * 0.45, 1.3);
-      // The short one in the middle is pulled back instead: it never falls over the title.
+      const reach = 3 + (length - 3) * (1 - fall) ** 2;
+      stream(x, 1, reach, 1.4);
+      const end = x + Math.sin(reach / 7) * 0.5;
+      bar([end, reach - 0.5], [end, reach + 0.5], 2 - 0.4 * Math.sin(fall * Math.PI));
+      // The short one in the middle is only pulled back: it never falls over the title.
       if (stays) return;
       const y = length + fall * fall * (h - 2 - length);
-      bar([x, y - 2.5], [x, y], 1.6);
+      bar([x, y - 2.5 * Math.min(1, fall * 4)], [x, y], 1.8);
     }
+    // Where a drop has just landed the pool rises, and calms down little by little.
+    if (!stays) bar([x, h - 2], [x, h - 2], 1.8 * (1 - life) ** 4);
   });
   // The pool at the foot, swelling a little now and then.
-  const swell = 0.35 * Math.sin((frame / SHADOW_FRAMES) * Math.PI * 2);
+  const swell = 0.35 * Math.sin(turn * Math.PI * 2);
   bar([-5, h - 0.5], [w + 4, h - 0.5], 2.4 + swell);
   bar([w * 0.25, h - 1.5], [w * 0.75, h - 1.5], 2.2 + swell);
   bar([1.8, h - 1], [1.8, h - 1], 2.6);
@@ -97,7 +101,7 @@ export function shadowFrames(w: number, h: number, side: number, rise: number, a
   const tones = { rim: shade(color, -0.4), body: color, deep: shade(color, -0.15), shine: mix(color, '#d8c8ff', 0.45) };
   const frames: Grid[] = [];
   for (let f = 0; f < SHADOW_FRAMES; f++) {
-    const flat = new Float64Array(blobs(w, h, f).flatMap(({ a, b, r }) => [a[0], a[1], b[0] - a[0], b[1] - a[1], r]));
+    const flat = new Float64Array(blobs(w, h, f / SHADOW_FRAMES).flatMap(({ a, b, r }) => [a[0], a[1], b[0] - a[0], b[1] - a[1], r]));
     // How wet each point is, worked out once (with a border of 2 around the picture,
     // because the edge and the shine look at neighbours).
     const SW = W + 4;

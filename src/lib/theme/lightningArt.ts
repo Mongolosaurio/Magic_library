@@ -155,12 +155,23 @@ export function lightningFrames(w: number, h: number, side: number, rise: number
     }
     return layers;
   };
-  const dark = () => ({ back: blank(W, H), front: blank(W, H) });
+  type Layers = ReturnType<typeof draw>;
+  /** The same picture with only the points that `keep` chooses. */
+  const only = ({ back, front }: Layers, keep: (x: number, y: number) => boolean): Layers => {
+    const some = (grid: Grid) => ({ ...grid, cells: grid.cells.map((cell, i) => (keep(i % W, Math.floor(i / W)) ? cell : '')) });
+    return { back: some(back), front: some(front) };
+  };
+  /** One strike: it runs down, flashes, dims, breaks up into sparks and leaves the dark. */
+  const strike = (bolt: Bolt): Layers[] => {
+    const [full, weak] = [draw(bolt, bright), draw(bolt, dim)];
+    const falling = [0.3, 0.65].map((part) => only(full, (_, y) => y < H * part));
+    const dying = [0.75, 0.5, 0.28, 0.1].map((left) => only(weak, (x, y) => noise(x, y, 43) < left));
+    const dark = only(weak, () => false);
+    return [...falling, full, full, full, weak, weak, ...dying, dark];
+  };
   const [sides, coiled, above] = bolts(w, h, side, rise);
-  const frames = [
-    draw(sides, bright), draw(sides, dim), dark(), dark(),
-    draw(coiled, bright), draw(coiled, bright), draw(coiled, dim), dark(),
-    draw(above, bright), draw(above, dim), dark(), dark(),
-  ];
+  const strikes = [sides, coiled, above].flatMap(strike);
+  // It starts at the first flash, which is also the still picture.
+  const frames = [...strikes.slice(2), ...strikes.slice(0, 2)];
   return { back: frames.map((f) => f.back), front: frames.map((f) => f.front) };
 }

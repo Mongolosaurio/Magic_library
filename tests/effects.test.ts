@@ -12,7 +12,7 @@ const IN_FRONT = ['frost', 'front'];
 const SEE_THROUGH: string[] = ['flames', 'lightning', 'shadow', 'wisps'];
 const SHEET = { width: size.width + SIDE * 2, height: size.height + RISE };
 /** The effects that are films around the book, and how long a turn takes. The ink is told apart: it has a film for each character. */
-const FILMS = { flames: 0.9, shadow: 3.6, lightning: 2.6, galaxy: 2.8, circle: 2.4, vines: 4.8, wisps: 3.2 } as const;
+const FILMS = { flames: 0.9, shadow: 3.6, lightning: 2.6, galaxy: 2.8, circle: 2.4, vines: 6, wisps: 3.2 } as const;
 
 it('every effect but glow and sparkles is drawn', () => {
   expect([...DRAWN_EFFECTS].sort()).toEqual(EFFECTS.filter((e) => e !== 'glow' && e !== 'sparkles').sort());
@@ -115,6 +115,22 @@ describe.each(Object.keys(FILMS) as (keyof typeof FILMS)[])('the film of %s', (e
     for (const strip of Object.values(pictures)) {
       expect(strip.height).toBe(film!.tall);
       for (const frame of framesOf(strip, film!)) expect(frame).toMatchObject(SHEET);
+    }
+  });
+
+  it('moves smoothly, also from the last picture to the first', () => {
+    // With fewer than about 12 pictures a second the movement looks laggy.
+    expect(film!.frames / film!.seconds).toBeGreaterThanOrEqual(12);
+    // Lightning is meant to flash: its pictures may differ a lot.
+    if (effect === 'lightning') return;
+    for (const [name, strip] of Object.entries(pictures)) {
+      const frames = framesOf(strip, film!);
+      const changes = frames.map((frame, i) => {
+        const after = frames[(i + 1) % frames.length].cells;
+        return frame.cells.filter((cell, at) => cell !== after[at]).length;
+      });
+      const usual = Math.max(...changes.slice(0, -1));
+      expect(changes.at(-1), name).toBeLessThanOrEqual(usual * 1.1 + 5);
     }
   });
 

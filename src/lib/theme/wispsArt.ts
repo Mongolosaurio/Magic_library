@@ -5,7 +5,7 @@ import { glowTones } from '../paint/color';
 import type { TitleArea } from './spine';
 
 /** How many pictures one turn takes. */
-const WISP_FRAMES = 16;
+const WISP_FRAMES = 48;
 /** Height of each path (from the top of the book, 0 to 1), how tilted it is and where it starts. */
 const WISPS = [
   { at: 0.1, tilt: 7, start: 0.1, size: 3.6 },

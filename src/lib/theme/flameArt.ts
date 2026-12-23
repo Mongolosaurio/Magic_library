@@ -6,7 +6,7 @@ import { noise } from './spine/canvas';
 import type { TitleArea } from './spine';
 
 /** How many pictures one turn of the fire takes. */
-const FLAME_FRAMES = 8;
+const FLAME_FRAMES = 14;
 
 interface Tongue {
   /** Where the flame stands, in book pixels (0, 0 is the book's top left corner). */
@@ -106,8 +106,9 @@ export function flameFrames(w: number, h: number, side: number, rise: number, ar
       if (layer === front) {
         for (let y = 2; y < h; y++) {
           for (let x = 0; x < w; x++) {
+            // It changes every second picture: faster, it would look like static.
             const rim = Math.min(x, w - 1 - x, (h - 1 - y) * 0.7);
-            if (rim < 3.5 && rim < 2 + noise(Math.floor(y / 3), f, 31) * 1.5) hot[(y + rise) * W + x + side] = 0.3 - rim * 0.04;
+            if (rim < 3.5 && rim < 2 + noise(Math.floor(y / 3), f >> 1, 31) * 1.5) hot[(y + rise) * W + x + side] = 0.3 - rim * 0.04;
           }
         }
       }

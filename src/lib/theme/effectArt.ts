@@ -108,7 +108,7 @@ const DRAW = {
   flames: (s: EffectSize, c: string) => makeFilm(flameFrames(s.width, s.height, SIDE, RISE, s.area, c), 0.9),
   shadow: (s: EffectSize, c: string) => makeFilm({ front: shadowFrames(s.width, s.height, SIDE, RISE, s.area, c) }, 3.6),
   frost: (s: EffectSize, c: string) => ({ pictures: { frost: frost(s, c), bit: small(FLAKE, { x: mix(c, '#ffffff', 0.4), w: '#ffffff' }) } }),
-  // Three strikes, each a flash, a dimmer moment and darkness.
+  // Three strikes, one after another.
   lightning: (s: EffectSize, c: string) => makeFilm(lightningFrames(s.width, s.height, SIDE, RISE, s.area, c), 2.6),
   mist: (_: EffectSize, c: string) => ({ pictures: { bit: puff(c) } }),
   runes: (_: EffectSize, c: string) => ({ pictures: { bit: small(RUNE_A, { x: mix(c, '#ffffff', 0.35) }), other: small(RUNE_B, { x: mix(c, '#ffffff', 0.35) }) } }),
@@ -121,7 +121,7 @@ const DRAW = {
   },
   galaxy: (s: EffectSize, c: string) => makeFilm(freeTitle(galaxyFrames(s.width, s.height, SIDE, RISE, c), s), 2.8),
   circle: (s: EffectSize, c: string) => makeFilm(freeTitle(circleFrames(s.width, s.height, SIDE, RISE, c), s), 2.4),
-  vines: (s: EffectSize, c: string) => makeFilm(freeTitle(vineFrames(s.width, s.height, SIDE, RISE, c), s), 4.8),
+  vines: (s: EffectSize, c: string) => makeFilm(freeTitle(vineFrames(s.width, s.height, SIDE, RISE, c), s), 6),
   wisps: (s: EffectSize, c: string) => makeFilm(wispFrames(s.width, s.height, SIDE, RISE, s.area, c), 3.2),
 } satisfies Partial<Record<Effect, (size: EffectSize, color: string) => Drawing<Grid>>>;
 
