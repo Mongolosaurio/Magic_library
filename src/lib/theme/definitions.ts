@@ -182,6 +182,7 @@ export const themes = {
       'wood-dark': '#231513', back: '#170d0c', glass: '#ffb48a', spark: '#ff8a2e',
     },
     wallpaper: cave(),
+    scenery: 'cavern',
     texture: 'rock',
     particle: 'ember',
   },
