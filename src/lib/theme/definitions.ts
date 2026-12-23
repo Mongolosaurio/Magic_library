@@ -194,6 +194,7 @@ export const themes = {
       'wood-dark': '#2c130b', back: '#1f130d', glass: '#e9e2c8', spark: '#ffb7c5',
     },
     wallpaper: lattice(),
+    scenery: 'hall',
     texture: 'fret',
     particle: 'petal',
   },
