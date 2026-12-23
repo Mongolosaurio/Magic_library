@@ -5,12 +5,30 @@ import { cloudBank, moonPlace } from '../src/lib/theme/scenery/heavens';
 describe.each(Object.entries(sceneries))('scenery %s', (_, scenery) => {
   it.each([[960, 540], [195, 422]])('fills a window of %i x %i with sky', (width, height) => {
     const pixels = new Uint32Array(width * height);
-    scenery.paintSky(width, height, pixels);
+    scenery.paintBack({ width, height, pixels });
     expect(pixels.every((color) => color >>> 24 === 255)).toBe(true);
   });
 
+  it('keeps its living things inside their pictures, always moving', () => {
+    const living = [
+      ...(scenery.visitors?.actors ?? []).map((actor) => ({ actor, width: actor.width, height: actor.height })),
+      ...(scenery.fixtures ?? []).map(({ actor, place }) => ({ actor, ...place(960, 540) })),
+    ];
+    for (const { actor, width, height } of living) {
+      const paint = actor.make(3, width, height);
+      const at = (seconds: number) => {
+        const pixels = new Uint32Array(width * height);
+        paint(seconds, pixels);
+        return pixels;
+      };
+      const pictures = [0, 1.3, 2.9].map(at);
+      expect(pictures.some((picture) => picture.some(Boolean))).toBe(true);
+      if (!actor.still) expect(pictures[0]).not.toEqual(pictures[1]);
+    }
+  });
+
   it('has complete drawings with valid colors', () => {
-    for (const grid of [scenery.edge(), ...scenery.layers.map((layer) => layer.draw())]) {
+    for (const grid of [scenery.edge(), ...scenery.layers.map((layer) => layer.draw(300))]) {
       expect(grid.cells.length).toBe(grid.width * grid.height);
       expect([...new Set(grid.cells)].every((color) => /^(#[0-9a-f]{6})?$/.test(color))).toBe(true);
     }
@@ -19,7 +37,7 @@ describe.each(Object.entries(sceneries))('scenery %s', (_, scenery) => {
   it('has no holes where a layer joins the color under it', () => {
     for (const layer of scenery.layers) {
       if (!layer.below) continue;
-      const { width, cells } = layer.draw();
+      const { width, cells } = layer.draw(300);
       expect(cells.slice(-width).every(Boolean)).toBe(true);
     }
   });

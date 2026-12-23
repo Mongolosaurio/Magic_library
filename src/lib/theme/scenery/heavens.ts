@@ -4,6 +4,7 @@ import { blank, type Grid } from '../../paint/art';
 import { pixelNumber } from '../../paint/canvas';
 import { mod, noise } from '../room/projection';
 import type { Scenery } from './index';
+import { dot, soft, type Sheet } from './tools';
 
 /** Where the sky meets the clouds, from the top (0) to the bottom (1) of the window. */
 const HORIZON = 0.64;
@@ -17,26 +18,13 @@ const SKY = [
 ];
 const MOON = { rim: '#f6f3d8', light: '#dfe8d2', body: '#cbdccd', stain: '#b7cec6', deep: '#a4c0bd' };
 
-/** Order in which the pixels of a 4 x 4 square change, to blend two colors with dots. */
-const DOTS = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
-const dot = (x: number, y: number) => (DOTS[(y % 4) * 4 + (x % 4)] + 0.5) / 16;
-
-/** Soft random hills between 0 and 1, `size` pixels wide. */
-function soft(x: number, y: number, size: number): number {
-  const [left, top] = [Math.floor(x / size), Math.floor(y / size)];
-  const ease = (n: number) => n * n * (3 - 2 * n);
-  const [a, b] = [ease(x / size - left), ease(y / size - top)];
-  const row = (at: number) => noise(left, at) * (1 - a) + noise(left + 1, at) * a;
-  return row(top) * (1 - b) + row(top + 1) * b;
-}
-
 /** Place of the moon. On upright screens it is lower, away from the texts at the top. */
 export function moonPlace(width: number, height: number) {
   const radius = Math.min(height * 0.5, width * 0.42);
   return { x: width / 2, y: height * (width < height ? 0.2 : 0.07) + radius, radius };
 }
 
-function paintSky(width: number, height: number, pixels: Uint32Array) {
+function paintSky({ width, height, pixels }: Sheet) {
   const sky = SKY.map(pixelNumber);
   const horizon = height * HORIZON;
   const moon = moonPlace(width, height);
@@ -230,7 +218,7 @@ function railing(): Grid {
 }
 
 export const heavens: Scenery = {
-  paintSky,
+  paintBack: paintSky,
   layers: [
     { draw: mist, top: 0.1, seconds: 260, opacity: 0.4 },
     {

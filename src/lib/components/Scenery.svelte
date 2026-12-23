@@ -3,31 +3,43 @@
   while the shelves scroll, as things far away do. Purely decorative.
 -->
 <script lang="ts">
+  import { untrack } from 'svelte';
   import { paintCanvas, paintNumbers } from '../paint/canvas';
   import type { Grid } from '../paint/art';
   import type { Scenery } from '../theme/scenery';
+  import type { Sheet } from '../theme/scenery/tools';
+  import Living from './Living.svelte';
+  import Visitors from './Visitors.svelte';
 
   let { scenery }: { scenery: Scenery } = $props();
 
   let wide = $state(0);
   let tall = $state(0);
-  let sky: HTMLCanvasElement;
-  // Two screen pixels per drawn pixel, like the floor.
-  const columns = $derived(Math.ceil(wide / 2));
-  const rows = $derived(Math.ceil(tall / 2));
-  const layers = $derived(scenery.layers.map((layer) => ({ ...layer, art: layer.draw() })));
-
+  // While the window changes size nothing is painted: only when it settles.
+  let size = $state.raw({ wide: 0, tall: 0 });
   $effect(() => {
-    if (columns && rows) paintNumbers(sky, columns, rows, (pixels) => scenery.paintSky(columns, rows, pixels));
+    const now = { wide, tall };
+    // Without `untrack`, each new size would start this again, painting forever.
+    const wait = setTimeout(() => (size = now), untrack(() => size.wide) ? 150 : 0);
+    return () => clearTimeout(wait);
   });
+  // Two screen pixels per drawn pixel, like the floor.
+  const columns = $derived(Math.ceil(size.wide / 2));
+  const rows = $derived(Math.ceil(size.tall / 2));
+  const layers = $derived(scenery.layers.map((layer) => ({ ...layer, art: layer.draw(rows) })));
 
+  /** Paints a canvas as big as the window. */
+  const still = (canvas: HTMLCanvasElement, paint: (sheet: Sheet) => void) =>
+    paintNumbers(canvas, columns, rows, (pixels) => paint({ width: columns, height: rows, pixels }));
   const show = (canvas: HTMLCanvasElement, art: Grid) => paintCanvas(canvas, art);
   /** Enough turns to fill the window while one of them leaves it. */
-  const turns = (art: Grid) => Math.ceil(wide / (art.width * 2)) + 1;
+  const turns = (art: Grid) => Math.ceil(size.wide / (art.width * 2)) + 1;
 </script>
 
 <div class="scenery" aria-hidden="true" bind:clientWidth={wide} bind:clientHeight={tall}>
-  <canvas class="sky" bind:this={sky}></canvas>
+  {#if columns && rows}
+  {#key [scenery, size]}
+  <canvas class="still" use:still={scenery.paintBack}></canvas>
   {#each layers as { art, top, below, seconds, opacity }}
     <!-- Whole art pixels from the top, so that the pixels of all layers line up. -->
     <div class="layer" style:top="{Math.round(rows * top) * 2}px" style:opacity>
@@ -44,6 +56,26 @@
       {#if below}<div class="below" style:background={below}></div>{/if}
     </div>
   {/each}
+  {#if scenery.visitors}
+    {#each scenery.visitors.lanes as lane, i}
+      <Visitors actors={scenery.visitors.actors} {lane} wide={size.wide} {rows} first={0.12 + i * 0.6} />
+    {/each}
+  {/if}
+  {#if scenery.paintFront}<canvas class="still" use:still={scenery.paintFront}></canvas>{/if}
+  {#each scenery.fixtures ?? [] as { actor, place, glow }, i}
+    {@const spot = place(columns, rows)}
+    <div
+      class="fixture"
+      class:glow
+      style:left="{spot.x * 2}px"
+      style:top="{spot.y * 2}px"
+      style:animation-duration={glow && `${glow}s`}
+    >
+      <Living {actor} seed={i + 1} width={spot.width} height={spot.height} />
+    </div>
+  {/each}
+  {/key}
+  {/if}
 </div>
 
 <style>
@@ -61,7 +93,9 @@
   }
 
   canvas { display: block; flex: none; image-rendering: pixelated; }
-  .sky { width: 100%; height: 100%; }
+  .still { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .fixture { position: absolute; }
+  .glow { animation: glow ease-in-out infinite; }
 
   .layer {
     position: absolute;
@@ -81,6 +115,10 @@
   }
 
   .below { flex: 1; }
+
+  @keyframes glow {
+    50% { opacity: 0.35; }
+  }
 
   @keyframes drift {
     to { transform: translateX(var(--turn)); }

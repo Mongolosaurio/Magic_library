@@ -211,7 +211,7 @@ books, the furniture and the magic are pixel art drawn by code.
 | `src/lib/search/` | Online search: Open Library (books), AniList (manga) and Kitsu (web novels) |
 | `src/lib/stats/` | Counting for the reading statistics |
 | `src/lib/i18n/` | Texts in English (`en.ts`) and Spanish (`es.ts`) |
-| `src/lib/theme/` | Themes, colors and pixel art (`theme/spine/` draws the books, `theme/room/` the furniture) |
+| `src/lib/theme/` | Themes, colors and pixel art (`theme/spine/` draws the books, `theme/room/` the furniture, `theme/scenery/` the landscapes) |
 | `src/lib/ui.svelte.ts` | What is open on screen |
 | `tests/` | Automatic tests |
 | `public/`, `scripts/` | App icons and the script that draws them |
