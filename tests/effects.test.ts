@@ -3,18 +3,16 @@ import { EFFECTS } from '../src/lib/data/types';
 import type { Grid } from '../src/lib/paint/art';
 import { drawEffect, DRAWN_EFFECTS, EFFECT_COLORS, effectPictures, RISE, SIDE } from '../src/lib/theme/effectArt';
 import { framesOf, makeFilm } from '../src/lib/theme/film';
-import { INK_STEPS } from '../src/lib/theme/inkArt';
+import { INK_BOX, INK_STEPS, inkSpot, type Spot } from '../src/lib/theme/inkArt';
 
 const size = { width: 36, height: 120, area: { top: 12, bottom: 14, left: 4, right: 4 } };
 /** Pictures drawn over the book, which must leave the title free. */
 const IN_FRONT = ['frost', 'front'];
 /** Effects that may cross the title, leaving every other pixel free. */
 const SEE_THROUGH: string[] = ['flames', 'lightning', 'shadow', 'wisps'];
-/** Effects shown under the title, which they cannot cover. */
-const UNDER_TITLE: string[] = ['ink'];
 const SHEET = { width: size.width + SIDE * 2, height: size.height + RISE };
-/** The effects that are films, and how long a turn takes. */
-const FILMS = { flames: 0.9, shadow: 3.6, lightning: 2.6, ink: 8, galaxy: 2.8, circle: 2.4, vines: 4.8, wisps: 3.2 } as const;
+/** The effects that are films around the book, and how long a turn takes. The ink is told apart: it has a film for each character. */
+const FILMS = { flames: 0.9, shadow: 3.6, lightning: 2.6, galaxy: 2.8, circle: 2.4, vines: 4.8, wisps: 3.2 } as const;
 
 it('every effect but glow and sparkles is drawn', () => {
   expect([...DRAWN_EFFECTS].sort()).toEqual(EFFECTS.filter((e) => e !== 'glow' && e !== 'sparkles').sort());
@@ -32,7 +30,7 @@ describe.each(DRAWN_EFFECTS)('%s', (effect) => {
     }
   });
 
-  it.skipIf(UNDER_TITLE.includes(effect))('leaves the title readable', () => {
+  it('leaves the title readable', () => {
     for (const [name, grid] of grids.filter(([key]) => IN_FRONT.includes(key)).flatMap(([key, g]) => (film ? framesOf(g, film) : [g]).map((f) => [key, f] as const))) {
       const over = new Set<number>();
       grid.cells.forEach((cell, i) => {
@@ -56,20 +54,34 @@ describe.each(DRAWN_EFFECTS)('%s', (effect) => {
 
 describe('ink', () => {
   const { pictures, film } = drawEffect('ink', size, EFFECT_COLORS.ink!);
-  const layers = [pictures.front].map((strip) => framesOf(strip, film!));
+  const characters = Object.entries(pictures).filter(([name]) => name.startsWith('character'));
   const inked = (frame: Grid) => frame.cells.filter(Boolean).length;
 
-  it('has the finished writing first, then the brush at work', () => {
-    for (const frames of layers) {
-      expect(frames).toHaveLength(INK_STEPS + 1);
-      expect(frames[0].cells).toEqual(frames.at(-1)!.cells);
+  it.each(characters)('%s is written little by little, from nothing', (_, strip) => {
+    const amounts = framesOf(strip, film!).map(inked);
+    expect(amounts).toHaveLength(INK_STEPS);
+    expect(amounts[0]).toBe(0);
+    const total = amounts.at(-1)!;
+    for (let i = 1; i < INK_STEPS; i++) {
+      expect(amounts[i], `picture ${i}`).toBeGreaterThanOrEqual(amounts[i - 1]);
+      // The brush never jumps: no picture adds a big piece at once.
+      expect(amounts[i] - amounts[i - 1], `picture ${i}`).toBeLessThan(total / 5);
     }
   });
 
-  it('is written character by character: the ink only grows', () => {
-    const total = (i: number) => layers.reduce((sum, frames) => sum + inked(frames[i]), 0);
-    for (let i = 2; i <= INK_STEPS; i++) expect(total(i), `picture ${i}`).toBeGreaterThan(total(i - 1));
-    expect(total(1)).toBeLessThan(total(INK_STEPS) / 4);
+  it('puts every character on the book or just beside it, away from the others', () => {
+    for (const [width, height] of [[24, 90], [48, 140]]) {
+      const spots: Spot[] = [];
+      for (let i = 0; i < 200; i++) {
+        const { x, y } = inkSpot(width, height, spots.slice(-2));
+        expect(x).toBeGreaterThanOrEqual(-SIDE);
+        expect(x + INK_BOX).toBeLessThanOrEqual(width + SIDE);
+        expect(y).toBeGreaterThanOrEqual(-RISE);
+        expect(y + INK_BOX).toBeLessThanOrEqual(height);
+        spots.push({ x, y });
+      }
+      expect(new Set(spots.map(({ y }) => y)).size).toBeGreaterThan(20);
+    }
   });
 });
 
@@ -90,14 +102,14 @@ it('flames take every tone from the chosen color', () => {
 
 it('only these effects are films', () => {
   const films = DRAWN_EFFECTS.filter((effect) => drawEffect(effect, size, '#8a1030').film);
-  expect(films.sort()).toEqual(Object.keys(FILMS).sort());
+  expect(films.sort()).toEqual([...Object.keys(FILMS), 'ink'].sort());
 });
 
 describe.each(Object.keys(FILMS) as (keyof typeof FILMS)[])('the film of %s', (effect) => {
   const { pictures, film } = drawEffect(effect, size, '#8a1030');
 
   it('has a label that matches its strips', async () => {
-    expect(film).toMatchObject({ seconds: FILMS[effect], motion: effect === 'ink' ? 'writing' : 'loop' });
+    expect(film).toMatchObject({ seconds: FILMS[effect] });
     expect((await effectPictures(effect, size, '#8a1030')).film).toEqual(film);
     expect(Object.keys(pictures).every((name) => name === 'back' || name === 'front')).toBe(true);
     for (const strip of Object.values(pictures)) {

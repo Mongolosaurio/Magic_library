@@ -9,7 +9,7 @@ import { drawAway } from './drawAway';
 import { makeFilm, type FilmLabel } from './film';
 import { flameFrames } from './flameArt';
 import { galaxyFrames } from './galaxyArt';
-import { inkWriting } from './inkArt';
+import { inkCharacters, inkSeal } from './inkArt';
 import { lightningFrames } from './lightningArt';
 import { shadowFrames } from './shadowArt';
 import { noise } from './spine/canvas';
@@ -114,7 +114,11 @@ const DRAW = {
   runes: (_: EffectSize, c: string) => ({ pictures: { bit: small(RUNE_A, { x: mix(c, '#ffffff', 0.35) }), other: small(RUNE_B, { x: mix(c, '#ffffff', 0.35) }) } }),
   petals: (_: EffectSize, c: string) => ({ pictures: { bit: small(PETAL, { x: c, w: mix(c, '#ffffff', 0.6), s: shade(c, -0.25) }) } }),
   bubbles: (_: EffectSize, c: string) => ({ pictures: { bit: small(BUBBLE, { x: c, w: '#ffffff' }) } }),
-  ink: (s: EffectSize, c: string) => makeFilm({ front: inkWriting(s.width, s.height, SIDE, RISE, c) }, 8, 'writing'),
+  // The same for books of any size: the screen spreads the characters over each one.
+  ink: (_: EffectSize, c: string) => {
+    const { pictures, film } = makeFilm(Object.fromEntries(inkCharacters(c).map((frames, i) => [`character${i}`, frames])), 3);
+    return { pictures: { ...pictures, seal: inkSeal() }, film };
+  },
   galaxy: (s: EffectSize, c: string) => makeFilm(freeTitle(galaxyFrames(s.width, s.height, SIDE, RISE, c), s), 2.8),
   circle: (s: EffectSize, c: string) => makeFilm(freeTitle(circleFrames(s.width, s.height, SIDE, RISE, c), s), 2.4),
   vines: (s: EffectSize, c: string) => makeFilm(freeTitle(vineFrames(s.width, s.height, SIDE, RISE, c), s), 4.8),

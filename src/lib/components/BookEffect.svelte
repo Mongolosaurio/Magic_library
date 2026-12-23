@@ -8,6 +8,7 @@
   import { effectPictures, RISE, SIDE, type DrawnEffect, type Drawing } from '../theme/effectArt';
   import { LAYERS } from '../theme/film';
   import type { TitleArea } from '../theme/spine';
+  import InkWriting from './InkWriting.svelte';
 
   let { effect: chosen, color, width, height, area }: {
     effect: DrawnEffect; color: string; width: number; height: number; area: TitleArea;
@@ -41,9 +42,11 @@
 <div class="effect {shown?.effect ?? chosen}" class:held={dragging() !== null} aria-hidden="true" use:inView={(now) => (visible = now)} style:--color={color} style:--w="{width}px" style:--h="{height}px" style:--side="{SIDE}px" style:--rise="{RISE}px">
   {#if visible && shown}
     {@const { pictures, film } = shown.drawing}
-    {#if film}
+    {#if shown.effect === 'ink'}
+      <InkWriting drawing={shown.drawing} {width} {height} />
+    {:else if film}
       {#each LAYERS.filter((name) => pictures[name]) as layer (layer)}
-        <i class="sheet film {film.motion}" class:back={layer === 'back'} style:--frames={film.frames} style:--turns={film.frames - 1} style:--tall="{film.tall}px" style:--time="{film.seconds}s"><i class="strip" style:background-image={pictures[layer]}></i></i>
+        <i class="sheet film" class:back={layer === 'back'} style:--frames={film.frames} style:--tall="{film.tall}px" style:--time="{film.seconds}s"><i class="strip" style:background-image={pictures[layer]}></i></i>
       {/each}
     {:else if shown.effect === 'frost'}
       <i class="sheet shine" style:background-image={pictures.frost}></i>
@@ -77,28 +80,12 @@
     height: calc(var(--h) + var(--rise));
   }
   .back { z-index: -1; }
-  /* Written on the cover: over the spine but under its title, and a little faded. */
-  .ink .sheet { z-index: 0; }
-  .ink .strip { opacity: 0.72; }
   /* A tall strip with several pictures, one under the other (see film.ts). The box hides
      all but one; moving the strip up shows the next. Without animations the first one stays. */
   .film { overflow: hidden; }
-  .strip { top: 0; left: 0; width: 100%; height: var(--tall); }
   /* Shows the pictures one after another, over and over. */
-  .loop .strip { animation: play var(--time) steps(var(--frames)) infinite; }
+  .strip { top: 0; left: 0; width: 100%; height: var(--tall); animation: play var(--time) steps(var(--frames)) infinite; }
   @keyframes play { to { transform: translateY(-100%); } }
-  /* Skips the first picture, the finished one. Half the time it writes, one picture at a
-     time; the writing stays a while and fades away, and it all starts again. */
-  .writing { animation: dry var(--time) linear infinite; }
-  .writing .strip { animation: write var(--time) steps(var(--turns), jump-none) infinite; }
-  @keyframes write {
-    0% { transform: translateY(calc(-100% / var(--frames))); }
-    50%, 100% { transform: translateY(calc(-100% + 100% / var(--frames))); }
-  }
-  @keyframes dry {
-    0%, 80% { opacity: 1; }
-    95%, 100% { opacity: 0; }
-  }
 
   /* ---------- Frost ---------- */
   .shine { animation: shine 4s ease-in-out infinite; }

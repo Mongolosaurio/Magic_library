@@ -16,19 +16,13 @@ export interface FilmLabel {
   tall: number;
   /** How long one turn takes. */
   seconds: number;
-  /**
-   * `loop` shows the pictures over and over. `writing` has the finished picture first, for
-   * screens without animations: it shows the others once, waits, fades and starts again.
-   */
-  motion: 'loop' | 'writing';
 }
 
 /** Where each strip goes: behind the book or in front of it. */
 export const LAYERS = ['back', 'front'] as const;
-type Layer = (typeof LAYERS)[number];
 
 export interface Film {
-  pictures: Partial<Record<Layer, Grid>>;
+  pictures: Record<string, Grid>;
   film: FilmLabel;
 }
 
@@ -41,15 +35,16 @@ function strip(frames: Grid[]): Grid {
   return { width, height: (height + GAP) * frames.length, cells };
 }
 
-/** Makes a film. All its layers need the same number of pictures: they play together. */
-export function makeFilm(
-  layers: Partial<Record<Layer, Grid[]>>, seconds: number, motion: FilmLabel['motion'] = 'loop',
-): Film {
-  const strips = LAYERS.flatMap((name) => (layers[name] ? [[name, strip(layers[name])] as const] : []));
+/**
+ * Makes a film with a strip for each layer (see `LAYERS`; the ink has one for each character).
+ * They all need the same number of pictures, because one label is for all of them.
+ */
+export function makeFilm(layers: Record<string, Grid[]>, seconds: number): Film {
+  const strips = Object.entries(layers).map(([name, frames]) => [name, strip(frames)] as const);
   const counts = new Set(Object.values(layers).map((frames) => frames.length));
   if (counts.size !== 1) throw new Error('The layers of a film need the same number of pictures');
   const [frames] = counts;
-  return { pictures: Object.fromEntries(strips), film: { frames, tall: strips[0][1].height, seconds, motion } };
+  return { pictures: Object.fromEntries(strips), film: { frames, tall: strips[0][1].height, seconds } };
 }
 
 /** The pictures of a strip again, one by one. */
