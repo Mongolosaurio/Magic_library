@@ -34,5 +34,9 @@ Tests live in `tests/` and run in Node with `fake-indexeddb`. `tests/spineBaseli
 ## Commits
 - Do not commit every change. Commit only when you judge it relevant, such as a finished feature or a set of related changes that works.
 - Before committing, run `npm test` and `npm run check` (and `npm run build` for config or screen changes).
-- Give each commit a clear message.
+- One topic for each commit: unrelated changes go in separate commits.
+- Commit messages, in plain words that the owner understands:
+  - Title: up to 60 characters, starts with a verb ("Fix", "Add", "Make"), and says what changes for whoever uses the app, not which code was touched. No "and" joining two topics.
+  - Body, after an empty line: first what was wrong or missing and why it matters, then how it was solved. Short sentences or a few bullets, lines up to 72 characters. Leave it out only when the title says everything.
+  - Name files or functions only when they help to find something later.
 - Push `main` to `origin` after committing.
