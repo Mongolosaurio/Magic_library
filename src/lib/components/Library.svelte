@@ -133,7 +133,7 @@
   }
 
   .hint {
-    text-shadow: 1px 1px 0 #000, 0 0 6px #000;
+    text-shadow: 1px 1px 0 #000, 0 0 3px #000, 0 0 4px #000, 0 0 8px #000;
     margin-block: 8px 12px;
     font-size: 0.9rem;
   }

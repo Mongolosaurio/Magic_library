@@ -193,7 +193,7 @@
     overflow-wrap: anywhere;
     color: var(--accent);
     font-size: clamp(1.3rem, 5vw, 2.2rem);
-    text-shadow: 3px 3px 0 #000;
+    text-shadow: 3px 3px 0 #000, 0 0 6px #000, 0 0 10px #000;
   }
 
   /* The same width from which the room shows the things at its sides. */
