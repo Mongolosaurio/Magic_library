@@ -6,6 +6,7 @@ import { cavern } from './cavern';
 import { grove } from './grove';
 import { hall } from './hall';
 import { heavens } from './heavens';
+import { kingdom } from './kingdom';
 import { space } from './space';
 import type { Sheet } from './tools';
 
@@ -58,5 +59,5 @@ export interface Scenery {
   edge: () => Grid;
 }
 
-export const sceneries = { heavens, space, cavern, grove, hall } satisfies Record<string, Scenery>;
+export const sceneries = { heavens, space, cavern, grove, hall, kingdom } satisfies Record<string, Scenery>;
 export type SceneryId = keyof typeof sceneries;

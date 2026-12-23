@@ -151,6 +151,7 @@ export const themes = {
       'wood-dark': '#472b18', back: '#2a1a12', glass: '#9fd8ff', spark: '#ffe49a',
     },
     wallpaper: fromText(stones.art, stones.colors),
+    scenery: 'kingdom',
     texture: 'wood',
     particle: 'spark',
   },
