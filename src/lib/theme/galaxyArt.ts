@@ -4,8 +4,8 @@ import { blank, type Grid } from '../paint/art';
 import { glowTones } from '../paint/color';
 import { noise } from './spine/canvas';
 
-/** How many pictures one turn takes. */
-const GALAXY_FRAMES = 16;
+/** How many pictures one turn takes: about 14 each second, so the dust flows. */
+const GALAXY_FRAMES = 40;
 
 /** Thick and thin places of the cloud, from 0 to 1. It is the same again after one turn. */
 function cloud(x: number, y: number, turn: number): number {
@@ -58,7 +58,7 @@ export function galaxyFrames(w: number, h: number, side: number, rise: number, c
       set(layer, x, y, shine > 0.4 ? '#ffffff' : tones.bright);
     }
     // The shooting star crosses the head of the book and leaves by its side.
-    const flight = (f - 7) / 6;
+    const flight = (turn - 0.44) / 0.375;
     if (flight >= 0 && flight <= 1) {
       const [x, y] = [-side + 2 + flight * (w + side * 2), -rise + 2 + flight * 26];
       for (let i = 9; i >= 0; i--) {

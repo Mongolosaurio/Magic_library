@@ -3,8 +3,11 @@
 import { blank, type Grid } from '../paint/art';
 import { glowTones } from '../paint/color';
 
-/** How many pictures one turn takes. In one turn the ring moves on by one symbol. */
-const CIRCLE_FRAMES = 12;
+/**
+ * How many pictures one turn takes. In one turn the ring moves on by one symbol: with this
+ * many, never by more than a pixel from one picture to the next.
+ */
+const CIRCLE_FRAMES = 36;
 const SYMBOLS = 8;
 
 /** Small symbols between the two lines of the ring. All alike, so that the turn has no jump. */
