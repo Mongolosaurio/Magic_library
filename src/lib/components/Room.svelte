@@ -13,20 +13,26 @@
   import { bookPile } from '../theme/room/bookPile';
   import { PIECE_LIMIT, type Piece } from '../theme/room/piece';
   import { pieces } from '../theme/room/pieces';
+  import { sceneries, type SceneryId } from '../theme/scenery';
   import { activeTheme } from '../theme/themes';
   import { open } from '../ui.svelte';
   import Candle from './Candle.svelte';
   import Floor from './Floor.svelte';
   import Ladder from './Ladder.svelte';
 
-  /** `waiting`: how many books are on the "want to read" list. */
-  let { waiting, children }: { waiting: number; children: Snippet } = $props();
+  /**
+   * `waiting`: how many books are on the "want to read" list. `view`: the landscape around
+   * the room, if it has no walls.
+   */
+  let { waiting, view, children }: { waiting: number; view?: SceneryId; children: Snippet } = $props();
 
   let screenHeight = $state(900);
 
   const set = $derived(furniture[$activeTheme]);
   // A copy, because the settings change the same object: screens would not notice.
   const shown = $derived({ ...$ambience.room });
+  // With a landscape there are no walls: the switch of the walls shows or hides the railing.
+  const edge = $derived(view && shown.walls && shown.floor ? sceneries[view].edge() : undefined);
   const own = $derived(pieces[$activeTheme]);
   const seat = $derived(own.seat());
   const table = $derived(own.table());
@@ -106,12 +112,19 @@
     </div>
   {/if}
 
-  <div class="floor" class:bare={!shown.floor} aria-hidden="true">
+  <div class="floor" class:bare={!shown.floor || view} aria-hidden="true">
+    {#if edge}
+      <!-- Two screen pixels per drawn pixel, like the floor. -->
+      <div
+        class="edge"
+        style="background-image: {artUrl(toArt(edge))}; background-size: {edge.width * 2}px; height: {edge.height * 2}px"
+      ></div>
+    {/if}
     <Floor
       ground={{
         floor: shown.floor ? set.floor : undefined,
         rug: shown.rug ? set.rug : undefined,
-        walls: shown.walls && shown.floor,
+        walls: shown.walls && shown.floor && !view,
       }}
     />
   </div>
@@ -167,6 +180,16 @@
   .middle { position: relative; z-index: 1; grid-area: 2 / 2; min-width: 0; }
   .floor { position: relative; grid-area: 3 / 1 / auto / -1; min-width: 0; height: var(--depth); }
   .side, .front { display: none; }
+
+  /* The railing around an open floor. */
+  .edge {
+    position: absolute;
+    right: 0;
+    bottom: 100%;
+    left: 0;
+    background-position: center;
+    image-rendering: pixelated;
+  }
 
   /* The skirting board, where the back wall meets the floor. */
   .floor:not(.bare)::before {

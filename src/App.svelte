@@ -8,6 +8,7 @@
   import MoveDialog from './lib/components/MoveDialog.svelte';
   import NameStyleDialog from './lib/components/NameStyleDialog.svelte';
   import QuestionDialog from './lib/components/QuestionDialog.svelte';
+  import Scenery from './lib/components/Scenery.svelte';
   import SearchDialog from './lib/components/SearchDialog.svelte';
   import Settings from './lib/components/Settings.svelte';
   import StatsDialog from './lib/components/StatsDialog.svelte';
@@ -21,7 +22,9 @@
   import { t } from './lib/i18n';
   import { artUrl } from './lib/paint/art';
   import { ambience } from './lib/theme/ambience';
-  import { ownStyle } from './lib/theme/themes';
+  import { sceneryOf } from './lib/theme/definitions';
+  import { sceneries } from './lib/theme/scenery';
+  import { activeTheme, ownStyle } from './lib/theme/themes';
   import { fontFamily } from './lib/fonts/fonts';
   import { menus } from './lib/theme/menuStyle';
   import { open, ui } from './lib/ui.svelte';
@@ -37,6 +40,8 @@
 
   // A painted wall covers the wallpaper, but not that of a bookcase with its own style.
   const wall = $derived($ownStyle ? undefined : $library.data?.wall);
+  // A landscape instead of walls, in the themes that have one.
+  const view = $derived(wall ? undefined : sceneryOf($activeTheme));
   $effect(() => {
     document.body.style.backgroundImage = wall ? artUrl(wall) : '';
   });
@@ -95,7 +100,7 @@
     <p>{$t('loading')}</p>
   {:else}
     {@const data = $library.data}
-    <Library {data} />
+    <Library {data} {view} />
 
     {#key ui.dialog}
       {#if ui.dialog?.type === 'bookForm'}
@@ -128,7 +133,9 @@
 </main>
 
 <!-- After the library, so that they cover the corners of its floor. -->
-{#if $library.data}
+{#if $library.data && view}
+  <Scenery scenery={sceneries[view]} />
+{:else if $library.data}
   <Walls {wall} />
 {/if}
 <Decor />

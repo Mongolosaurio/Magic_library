@@ -1,5 +1,6 @@
 // To add a theme: add an entry here and its name (theme_<id>) in the two language files.
 import type { Grid } from '../paint/art';
+import type { SceneryId } from './scenery';
 import type { Texture } from './textures';
 import { cave, clouds, fromText, lattice } from './walls';
 
@@ -19,6 +20,8 @@ export interface Theme {
     spark: string;
   };
   wallpaper: Grid;
+  /** Landscape seen instead of the wallpaper and the side walls, unless the user painted a wall. */
+  scenery?: SceneryId;
   /** Pattern of the bookcases when no other material is chosen. */
   texture: Texture;
   /** What floats in the air. */
@@ -198,10 +201,13 @@ export const themes = {
       'wood-dark': '#17413a', back: '#0e2b30', glass: '#d6fff0', spark: '#fff3b0',
     },
     wallpaper: clouds(),
+    scenery: 'heavens',
     texture: 'jade',
     particle: 'mote',
   },
 } satisfies Record<string, Theme>;
 
 export type ThemeId = keyof typeof themes;
+/** The landscape of a theme, if it has one. */
+export const sceneryOf = (id: ThemeId): SceneryId | undefined => (themes[id] as Theme).scenery;
 export const themeIds = Object.keys(themes) as ThemeId[];

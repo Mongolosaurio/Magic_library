@@ -5,13 +5,15 @@
   import { DEFAULT_BOOKCASE_ID, type Bookcase as BookcaseData, type LibraryData } from '../data/types';
   import { FLIP_MS, TOUCH_DELAY_MS } from '../dnd';
   import { t } from '../i18n';
+  import type { SceneryId } from '../theme/scenery';
   import { ownStyle } from '../theme/themes';
   import { askName, showBookcase, ui } from '../ui.svelte';
   import Bookcase from './Bookcase.svelte';
   import DragGhost from './DragGhost.svelte';
   import Room from './Room.svelte';
 
-  let { data }: { data: LibraryData } = $props();
+  /** `view`: the landscape around the room, if it has no walls. */
+  let { data, view }: { data: LibraryData; view?: SceneryId } = $props();
 
   type Tab = { id: string; bookcase: BookcaseData };
 
@@ -76,7 +78,7 @@
 
 <p class="muted hint">{$t(ui.editing ? 'dragHint' : 'viewHint')}</p>
 
-<Room waiting={data.wanted?.length ?? 0}>
+<Room {view} waiting={data.wanted?.length ?? 0}>
   {#if current}
     {#key current.id}
       <Bookcase {data} bookcase={current} />
