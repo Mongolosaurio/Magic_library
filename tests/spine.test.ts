@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { BINDINGS, BOOK_KINDS, KIND_PATTERNS, KIND_SHAPES, SHAPES, SPINE_HEIGHT, SPINE_PATTERNS, SPINE_WIDTH, type SpecialKind } from '../src/lib/data/types';
 import { drawSpine, type SpineLook } from '../src/lib/theme/spine/draw';
-import { spineLook, spinePicture } from '../src/lib/theme/spine';
+import { reliefTones } from '../src/lib/paint/color';
+import { colorUnder, spineLook, spinePicture } from '../src/lib/theme/spine';
 
 const look = (more: Partial<SpineLook>): SpineLook => ({
   width: 36,
@@ -124,4 +125,27 @@ it('keeps pictures once made', () => {
   const first = spinePicture(look({ volume: 4 }));
   expect(spinePicture(look({ volume: 4 }))).toBe(first);
   expect(spinePicture(look({ volume: 5 }))).not.toBe(first);
+});
+
+describe('raised letters', () => {
+  /** How bright a color looks, from 0 to 1. */
+  const brightness = (color: string) => [0.2126, 0.7152, 0.0722].reduce((sum, part, i) => {
+    const value = parseInt(color.slice(1 + i * 2, 3 + i * 2), 16) / 255;
+    return sum + part * (value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4);
+  }, 0);
+
+  it.each(['#000000', '#1c1a24', '#8e2f3c', '#2f5d8e', '#3d6b3a', '#d9a838', '#f7ecd0', '#ffffff'])('stand out on %s', (material) => {
+    const { face, side, around } = reliefTones(material);
+    // 4.5 to 1 is the usual least for text that is easy to read.
+    expect((brightness(face) + 0.05) / (brightness(around) + 0.05)).toBeGreaterThan(4.5);
+    // Light from above: the face is the lightest part and the line around it the darkest.
+    expect(brightness(face)).toBeGreaterThan(brightness(side));
+    expect(brightness(side)).toBeGreaterThan(brightness(around));
+  });
+
+  it('take the color of what is under them', () => {
+    // Red on the edges, blue where the title goes.
+    const cells = Array.from({ length: 30 * 60 }, (_, i) => (i % 30 < 5 || i % 30 >= 25 ? '#ff0000' : '#0000ff'));
+    expect(colorUnder({ width: 30, height: 60, cells }, { top: 5, bottom: 5, left: 5, right: 5 })).toBe('#0000ff');
+  });
 });

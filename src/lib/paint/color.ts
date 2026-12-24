@@ -78,3 +78,19 @@ export function glowTones(color: string) {
     core: pale(30, 0.85),
   };
 }
+
+/**
+ * Colors of letters raised from a material: their lit face, their side and the dark line
+ * around them. The hue stays the same, so they look made of what is under them.
+ */
+export function reliefTones(color: string) {
+  const [hue, vivid, given] = toHsl(color);
+  // Very dark or pale materials move a little, so the letters still stand out.
+  const light = Math.max(0.28, Math.min(0.78, given));
+  // Pale colors look more vivid than they are: the face calms down a little.
+  return {
+    face: fromHsl(hue, vivid * 0.75, light + (1 - light) * 0.5),
+    side: fromHsl(hue, vivid * 0.9, light * 0.92),
+    around: fromHsl(hue, vivid * 0.8, Math.min(0.17, light * 0.32)),
+  };
+}

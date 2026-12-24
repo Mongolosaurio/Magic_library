@@ -8,9 +8,10 @@
   import { fontFamily } from '../fonts/fonts';
   import { fontsLoaded, measurer } from '../fonts/measure';
   import { fitTitle } from '../layout/spineTitle';
-  import { artUrl } from '../paint/art';
+  import { artUrl, toGrid } from '../paint/art';
   import { restOn } from '../theme/contour';
-  import { spineLook, spinePicture, type TitleArea } from '../theme/spine';
+  import { reliefTones } from '../paint/color';
+  import { colorUnder, spineLook, spinePicture, type TitleArea } from '../theme/spine';
   import { readableOn } from '../theme/spines';
   import BookEffect from './BookEffect.svelte';
   import { onScreen } from '../onScreen';
@@ -50,6 +51,11 @@
   });
 
   const finish = $derived(book.titleFinish ?? BOOK_FIELDS.titleFinish.normal);
+  /** Raised letters are made of the same material as what is under them: only the light changes. */
+  const relief = $derived.by(() => {
+    if (finish !== 'embossed') return undefined;
+    return reliefTones(picture?.under ?? (book.spineArt ? colorUnder(toGrid(book.spineArt), PAINTED) : book.spineColor));
+  });
   const ink = $derived.by(() => {
     if (book.titleColor) return book.titleColor;
     if (book.spineArt) return '#ffffff';
@@ -80,7 +86,6 @@
   style:height="{book.spineHeight}px"
   style:background-image={background}
   style:background-color={background ? undefined : book.spineColor}
-  style:--spine={book.spineColor}
   style:--magic={book.effectColor ?? book.accentColor}
   title={book.author ? `${book.title} — ${book.author}` : book.title}
 >
@@ -95,6 +100,9 @@
       style:right="{area.right}px"
       style:--ink={ink}
       style:--edge={edge}
+      style:--face={relief?.face}
+      style:--side={relief?.side}
+      style:--around={relief?.around}
       style:font-family={family}
       style:font-size="{fit.size}px"
       style:letter-spacing={spacing ? `${spacing}em` : undefined}
@@ -158,7 +166,7 @@
   .title:not(.across) .lines { writing-mode: vertical-rl; }
   .title.up .lines { transform: rotate(180deg); }
 
-  /* Metal foil and pressed letters: light from the top left. */
+  /* Metal foil and raised letters: light from the top left. */
   .gold {
     color: #f3cd62;
     text-shadow: -1px -1px 0 #fff4c4, 1px 1px 0 #5a3906, 1px 0 0 #5a3906;
@@ -170,8 +178,14 @@
   }
 
   .embossed {
-    color: color-mix(in srgb, var(--spine), #fff 22%);
-    text-shadow: -1px -1px 0 color-mix(in srgb, var(--spine), #fff 45%), 1px 1px 0 color-mix(in srgb, var(--spine), #000 55%);
+    color: var(--face);
+    text-shadow: none;
+    /* First the side of the letters, then a dark line around it all. These are not text
+       shadows because some browsers turn those together with letters written downwards. */
+    filter:
+      drop-shadow(1px 1px 0 var(--side))
+      drop-shadow(1px 0 0 var(--around)) drop-shadow(-1px 0 0 var(--around))
+      drop-shadow(0 1px 0 var(--around)) drop-shadow(0 -1px 0 var(--around));
   }
 
   /* A ribbon peeking out of the top, with a notched end. */
