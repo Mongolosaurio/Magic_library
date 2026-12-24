@@ -9,6 +9,7 @@
   import { fontsLoaded, measurer } from '../fonts/measure';
   import { fitTitle } from '../layout/spineTitle';
   import { artUrl } from '../paint/art';
+  import { restOn } from '../theme/contour';
   import { spineLook, spinePicture, type TitleArea } from '../theme/spine';
   import { readableOn } from '../theme/spines';
   import BookEffect from './BookEffect.svelte';
@@ -63,6 +64,12 @@
     book.ribbon === 'on' ||
       ((book.ribbon ?? BOOK_FIELDS.ribbon.normal) === 'auto' && !!book.progress?.length && !book.dateRead),
   );
+  const RIBBON_WIDTH = 5;
+  const ribbonLeft = $derived(Math.round(book.spineWidth * 0.62));
+  /** How far down the head of the book is where the ribbon comes out: crystals and crowns are not flat. */
+  const ribbonTop = $derived(
+    ribbon ? restOn({ width: book.spineWidth, height: book.spineHeight, outline: picture?.outline }, ribbonLeft, RIBBON_WIDTH) : 0,
+  );
 </script>
 
 <div class="book" use:onScreen={() => (near = true)}>
@@ -107,7 +114,7 @@
   <BookEffect effect={book.effect} color={book.effectColor ?? book.accentColor} width={book.spineWidth} height={book.spineHeight} {area} outline={picture?.outline} />
 {/if}
 {#if ribbon}
-  <span class="ribbon" style:--ribbon={book.ribbonColor ?? BOOK_FIELDS.ribbonColor.normal} style:left="{Math.round(book.spineWidth * 0.62)}px" aria-hidden="true"></span>
+  <span class="ribbon" style:--ribbon={book.ribbonColor ?? BOOK_FIELDS.ribbonColor.normal} style:left="{ribbonLeft}px" style:width="{RIBBON_WIDTH}px" style:--head="{ribbonTop}px" aria-hidden="true"></span>
 {/if}
 </div>
 
@@ -170,9 +177,8 @@
   /* A ribbon peeking out of the top, with a notched end. */
   .ribbon {
     position: absolute;
-    top: -9px;
+    top: calc(var(--head) - 9px);
     z-index: 1;
-    width: 5px;
     height: 14px;
     background: linear-gradient(90deg, color-mix(in srgb, var(--ribbon), #fff 30%) 0 1px, var(--ribbon) 1px 4px, color-mix(in srgb, var(--ribbon), #000 40%) 4px);
     clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 75%, 0 100%);

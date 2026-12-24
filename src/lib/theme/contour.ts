@@ -61,7 +61,14 @@ function filled(values: number[]): number[] {
 
 const at = (values: number[], i: number) => values[Math.max(0, Math.min(values.length - 1, Math.round(i)))];
 
-export function contourOf({ width: w, height: h, outline }: { width: number; height: number; outline?: string }): Contour {
+interface Outlined {
+  width: number;
+  height: number;
+  outline?: string;
+}
+
+/** The points of the book row by row: 1 where it is drawn. */
+function maskOf({ width: w, height: h, outline }: Outlined): Uint8Array {
   const mask = new Uint8Array(w * h).fill(outline ? 0 : 1);
   if (outline) {
     let from = 0;
@@ -70,6 +77,26 @@ export function contourOf({ width: w, height: h, outline }: { width: number; hei
       from += count;
     });
   }
+  return mask;
+}
+
+/**
+ * Where something that hangs over the head, `wide` points from `x`, rests on the book: the
+ * lowest point of the head under it, so that all of its end touches the book.
+ */
+export function restOn(book: Outlined, x: number, wide: number): number {
+  const mask = maskOf(book);
+  const tops = Array.from({ length: wide }, (_, i) => {
+    let y = 0;
+    while (y < book.height && !mask[y * book.width + x + i]) y++;
+    return y;
+  });
+  return Math.max(0, ...tops.filter((y) => y < book.height));
+}
+
+export function contourOf(book: Outlined): Contour {
+  const { width: w, height: h } = book;
+  const mask = maskOf(book);
   const inside = (x: number, y: number) => x >= 0 && y >= 0 && x < w && y < h && mask[y * w + x] === 1;
 
   const columns = Array.from({ length: w }, (_, x) => x);

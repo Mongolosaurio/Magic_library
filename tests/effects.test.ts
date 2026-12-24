@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { EFFECTS, KIND_SHAPES, SHAPES, type BookKind, type SpecialKind } from '../src/lib/data/types';
 import type { Grid } from '../src/lib/paint/art';
 import { drawEffect, DRAWN_EFFECTS, EFFECT_COLORS, effectPictures, RISE, SIDE } from '../src/lib/theme/effectArt';
-import { contourOf, outlineOf, wayAround } from '../src/lib/theme/contour';
+import { contourOf, outlineOf, restOn, wayAround } from '../src/lib/theme/contour';
 import { framesOf, makeFilm } from '../src/lib/theme/film';
 import { INK_BOX, INK_STEPS, inkSpot, type Spot } from '../src/lib/theme/inkArt';
 import { GLOW_REACH } from '../src/lib/theme/glowArt';
@@ -179,6 +179,13 @@ describe.each(BOOKS)('the outline of $name', ({ grid, size: book }) => {
 
   it('has frost on it, never floating beside it', () => {
     for (const { x, y } of points(drawEffect('frost', book, '#a8e4ff').pictures.frost, SIDE, RISE)) expect(away(x, y)).toBeLessThanOrEqual(2);
+  });
+
+  it('has its bookmark resting on it', () => {
+    const rest = restOn(book, 22, 5);
+    // Its end (5 points long over the book) lies on the book, and it starts in the air.
+    for (let x = 22; x < 27; x++) expect(contour.inside(x, rest)).toBe(true);
+    expect([22, 23, 24, 25, 26].some((x) => contour.top[x] === rest)).toBe(true);
   });
 
   it('glows all around without a gap', () => {
