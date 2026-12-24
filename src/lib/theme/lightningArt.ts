@@ -3,6 +3,7 @@
 // behind it, in front again) and one falls from above and splits over the head.
 import { blank, type Grid } from '../paint/art';
 import { mix, shade } from '../paint/color';
+import type { Contour } from './contour';
 import { noise } from './spine/canvas';
 import type { TitleArea } from './spine';
 
@@ -65,14 +66,16 @@ function fork(path: Point[], seed: number, count: number, front: (at: Point) => 
 }
 
 /** The three bolts, in the picture's own pixels (the book starts at `side`, `rise`). */
-function bolts(w: number, h: number, side: number, rise: number): Bolt[] {
+function bolts(w: number, h: number, side: number, rise: number, contour: Contour): Bolt[] {
   const W = w + side * 2;
   const H = h + rise;
-  const onBook = ([x, y]: Point) => x >= side && x < side + w && y >= rise;
+  const onBook = ([x, y]: Point) => contour.inside(Math.round(x) - side, Math.round(y) - rise);
+  /** A bolt drawn for a full rectangle, brought to the outline of this book. */
+  const close = (path: Point[]) => path.map(([x, y]): Point => [contour.hug(x - side, y - rise) + side, y]);
   const away = ([x]: Point) => (x < W / 2 ? 1 : -1) * 0.9;
   // 1. Down both sides of the book, with forks that reach over its edges.
-  const left = jagged([[side - 4, 0], [side - 2, H * 0.35], [side - 5, H * 0.7], [side - 1, H - 2]], 3.5, 1);
-  const right = jagged([[W - side + 3, rise * 0.4], [W - side + 1, H * 0.5], [W - side + 4, H - 6]], 3.5, 2);
+  const left = close(jagged([[side - 4, 0], [side - 2, H * 0.35], [side - 5, H * 0.7], [side - 1, H - 2]], 3.5, 1));
+  const right = close(jagged([[W - side + 3, rise * 0.4], [W - side + 1, H * 0.5], [W - side + 4, H - 6]], 3.5, 2));
   const sides: Bolt = {
     path: left,
     front: () => false,
@@ -87,7 +90,7 @@ function bolts(w: number, h: number, side: number, rise: number): Bolt[] {
     [side + w * 0.25, 0], [side - 4, rise + h * 0.12], [side + w + 3, rise + h * 0.38],
     [side - 4, rise + h * 0.6], [side + w + 3, rise + h * 0.84], [side + w * 0.6, H - 1],
   ];
-  const serpent = jagged(coil, 3, 5);
+  const serpent = close(jagged(coil, 3, 5));
   const turn = (y: number) => coil.findIndex(([, cy], i) => i > 0 && y <= cy) - 1;
   const coiled: Bolt = {
     path: serpent,
@@ -96,10 +99,10 @@ function bolts(w: number, h: number, side: number, rise: number): Bolt[] {
     branches: fork(serpent, 6, 5, onBook, away),
   };
   // 3. From above onto the head of the book, splitting down both corners.
-  const top = jagged([[side + w * 0.55, 0], [side + w * 0.45, rise - 2]], 2, 8);
+  const top = jagged([[side + w * 0.55, 0], [side + w * 0.45, rise - 2 + contour.head(w * 0.45)]], 2, 8);
   const head = top.at(-1)!;
-  const splitLeft = jagged([head, [side - 2, rise + 4], [side - 4, rise + h * 0.3]], 1.8, 9);
-  const splitRight = jagged([head, [side + w + 1, rise + 3], [side + w + 3, rise + h * 0.25]], 1.8, 10);
+  const splitLeft = close(jagged([head, [side - 2, rise + 4], [side - 4, rise + h * 0.3]], 1.8, 9));
+  const splitRight = close(jagged([head, [side + w + 1, rise + 3], [side + w + 3, rise + h * 0.25]], 1.8, 10));
   const above: Bolt = {
     path: top,
     front: () => false,
@@ -137,7 +140,7 @@ function trace(grid: Grid, path: Point[], core: string, glow: string | undefined
  * Every picture of a turn, behind and in front of the book. Over the title the bolts
  * are see-through: every other pixel is left out.
  */
-export function lightningFrames(w: number, h: number, side: number, rise: number, area: TitleArea, color: string): { back: Grid[]; front: Grid[] } {
+export function lightningFrames(w: number, h: number, side: number, rise: number, area: TitleArea, contour: Contour, color: string): { back: Grid[]; front: Grid[] } {
   const W = w + side * 2;
   const H = h + rise;
   const bright = { core: '#ffffff', glow: color, branch: mix(color, '#ffffff', 0.45) };
@@ -169,7 +172,7 @@ export function lightningFrames(w: number, h: number, side: number, rise: number
     const dark = only(weak, () => false);
     return [...falling, full, full, full, weak, weak, ...dying, dark];
   };
-  const [sides, coiled, above] = bolts(w, h, side, rise);
+  const [sides, coiled, above] = bolts(w, h, side, rise, contour);
   const strikes = [sides, coiled, above].flatMap(strike);
   // It starts at the first flash, which is also the still picture.
   const frames = [...strikes.slice(2), ...strikes.slice(0, 2)];

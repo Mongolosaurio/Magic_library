@@ -5,14 +5,14 @@ import type { Grid } from './art';
 const numbers = new Map<string, number>();
 const KEEP = 20_000;
 
-/** "#rrggbb" as the single number a canvas keeps for a pixel; 0 is transparent. */
+/** "#rrggbb" as the single number a canvas keeps for a pixel; 0 is transparent. "#rrggbbaa" is see-through. */
 export function pixelNumber(color: string): number {
   if (!color) return 0;
   let number = numbers.get(color);
   if (number === undefined) {
-    const [r, g, b] = [1, 3, 5].map((at) => parseInt(color.slice(at, at + 2), 16));
+    const [r, g, b, solid = 255] = (color.length > 7 ? [1, 3, 5, 7] : [1, 3, 5]).map((at) => parseInt(color.slice(at, at + 2), 16));
     // Canvas pixels are stored as red, green, blue, opacity, from the lowest part up.
-    number = ((255 << 24) | (b << 16) | (g << 8) | r) >>> 0;
+    number = ((solid << 24) | (b << 16) | (g << 8) | r) >>> 0;
     if (numbers.size >= KEEP) numbers.clear();
     numbers.set(color, number);
   }

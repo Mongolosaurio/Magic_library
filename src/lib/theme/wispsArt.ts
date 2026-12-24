@@ -2,6 +2,7 @@
 // of it and then behind it.
 import { blank, type Grid } from '../paint/art';
 import { glowTones } from '../paint/color';
+import type { Contour } from './contour';
 import type { TitleArea } from './spine';
 
 /** How many pictures one turn takes. */
@@ -14,7 +15,7 @@ const WISPS = [
 ];
 const TAIL = 15;
 
-export function wispFrames(w: number, h: number, side: number, rise: number, area: TitleArea, color: string): { back: Grid[]; front: Grid[] } {
+export function wispFrames(w: number, h: number, side: number, rise: number, area: TitleArea, contour: Contour, color: string): { back: Grid[]; front: Grid[] } {
   const tones = glowTones(color);
   const W = w + side * 2;
   const H = h + rise;
@@ -27,9 +28,9 @@ export function wispFrames(w: number, h: number, side: number, rise: number, are
       for (let i = TAIL; i >= 0; i--) {
         const turn = f / WISP_FRAMES + start - i * 0.013;
         const a = turn * Math.PI * 2;
-        const x = (w - 1) / 2 + Math.cos(a) * (w / 2 + 2.5);
         // The tail rises a little, like smoke.
         const y = h * at + Math.cos(a) * tilt + Math.sin(a * 2) * 2 - i * 0.35;
+        const x = contour.hug((w - 1) / 2 + Math.cos(a) * (w / 2 + 2.5), y);
         const r = size * (1 - i / (TAIL + 2)) ** 0.8;
         const layer = Math.sin(a) > 0 ? light.front : light.back;
         const reach = Math.ceil(r);

@@ -7,11 +7,12 @@
   import { inView } from '../onScreen';
   import { effectPictures, RISE, SIDE, type DrawnEffect, type Drawing } from '../theme/effectArt';
   import { LAYERS } from '../theme/film';
+  import { GLOW_REACH } from '../theme/glowArt';
   import type { TitleArea } from '../theme/spine';
   import InkWriting from './InkWriting.svelte';
 
-  let { effect: chosen, color, width, height, area }: {
-    effect: DrawnEffect; color: string; width: number; height: number; area: TitleArea;
+  let { effect: chosen, color, width, height, area, outline }: {
+    effect: DrawnEffect; color: string; width: number; height: number; area: TitleArea; outline?: string;
   } = $props();
 
   /** Off the screen there is nothing to draw or move: big libraries stay fast. */
@@ -21,7 +22,7 @@
   $effect(() => {
     if (!visible) return;
     const name = chosen;
-    const drawing = effectPictures(name, { width, height, area }, color);
+    const drawing = effectPictures(name, { width, height, area, outline }, color);
     if (!(drawing instanceof Promise)) {
       shown = { effect: name, drawing };
       return;
@@ -39,7 +40,7 @@
   const bits = $derived(BITS.slice(0, (shown && counts[shown.effect]) ?? 0));
 </script>
 
-<div class="effect {shown?.effect ?? chosen}" class:held={dragging() !== null} aria-hidden="true" use:inView={(now) => (visible = now)} style:--color={color} style:--w="{width}px" style:--h="{height}px" style:--side="{SIDE}px" style:--rise="{RISE}px">
+<div class="effect {shown?.effect ?? chosen}" class:held={dragging() !== null} aria-hidden="true" use:inView={(now) => (visible = now)} style:--color={color} style:--w="{width}px" style:--h="{height}px" style:--side="{SIDE}px" style:--rise="{RISE}px" style:--reach="{GLOW_REACH}px">
   {#if visible && shown}
     {@const { pictures, film } = shown.drawing}
     {#if shown.effect === 'ink'}
@@ -48,6 +49,9 @@
       {#each LAYERS.filter((name) => pictures[name]) as layer (layer)}
         <i class="sheet film" class:back={layer === 'back'} style:--frames={film.frames} style:--tall="{film.tall}px" style:--time="{film.seconds}s"><i class="strip" style:background-image={pictures[layer]}></i></i>
       {/each}
+    {:else if shown.effect === 'glow'}
+      <i class="light" style:background-image={pictures.light}></i>
+      <i class="light line" style:background-image={pictures.line}></i>
     {:else if shown.effect === 'frost'}
       <i class="sheet shine" style:background-image={pictures.frost}></i>
     {/if}
@@ -58,6 +62,7 @@
         style:--at={at}
         style:--turn={turn}
         style:--i={i}
+        style:offset-path={shown.drawing.way && `path("${shown.drawing.way}")`}
       ></i>
     {/each}
   {/if}
@@ -86,6 +91,12 @@
   /* Shows the pictures one after another, over and over. */
   .strip { top: 0; left: 0; width: 100%; height: var(--tall); animation: play var(--time) steps(var(--frames)) infinite; }
   @keyframes play { to { transform: translateY(-100%); } }
+
+  /* ---------- Glow ---------- */
+  /* Over the spine and under its title. The line is always there; only the light comes and goes. */
+  .light { z-index: 0; inset: calc(-1 * var(--reach)); animation: glow 2.4s ease-in-out infinite; }
+  .line { animation: none; }
+  @keyframes glow { 50% { opacity: 0.4; } }
 
   /* ---------- Frost ---------- */
   .shine { animation: shine 4s ease-in-out infinite; }
@@ -132,23 +143,21 @@
     50% { transform: translateX(6px); opacity: 0.35; }
   }
 
-  /* Around the edge of the book, one after another. */
+  /* Around the outline of the book, one after another. The way comes with the drawing. */
   .runes .bit {
-    top: -2px;
-    left: -2px;
+    top: 0;
+    left: 0;
     width: 5px;
     height: 7px;
-    --right: calc(var(--w) - 1px);
-    --low: calc(var(--h) - 7px);
-    /* Still picture: three on each side. */
-    transform: translate(calc(mod(var(--i), 2) * var(--right)), calc((var(--i) + 0.5) / 6 * var(--low)));
+    offset-rotate: 0deg;
+    /* Still picture: spread all around. */
+    offset-distance: calc(var(--i) / 6 * 100%);
+    will-change: transform;
     filter: drop-shadow(0 0 1px #000) drop-shadow(0 0 2px var(--color));
     animation: orbit 12s linear calc(var(--i) * -2s) infinite;
   }
   @keyframes orbit {
-    0%, 100% { transform: translate(0, 0); }
-    12% { transform: translate(var(--right), 0); }
-    50% { transform: translate(var(--right), var(--low)); }
-    62% { transform: translate(0, var(--low)); }
+    from { offset-distance: 0%; }
+    to { offset-distance: 100%; }
   }
 </style>

@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { EFFECTS } from '../src/lib/data/types';
+import { EFFECTS, KIND_SHAPES, SHAPES, type BookKind, type SpecialKind } from '../src/lib/data/types';
 import type { Grid } from '../src/lib/paint/art';
 import { drawEffect, DRAWN_EFFECTS, EFFECT_COLORS, effectPictures, RISE, SIDE } from '../src/lib/theme/effectArt';
+import { contourOf, outlineOf, wayAround } from '../src/lib/theme/contour';
 import { framesOf, makeFilm } from '../src/lib/theme/film';
 import { INK_BOX, INK_STEPS, inkSpot, type Spot } from '../src/lib/theme/inkArt';
+import { GLOW_REACH } from '../src/lib/theme/glowArt';
+import { drawSpine } from '../src/lib/theme/spine/draw';
 
 const size = { width: 36, height: 120, area: { top: 12, bottom: 14, left: 4, right: 4 } };
 /** Pictures drawn over the book, which must leave the title free. */
@@ -14,8 +17,8 @@ const SHEET = { width: size.width + SIDE * 2, height: size.height + RISE };
 /** The effects that are films around the book, and how long a turn takes. The ink is told apart: it has a film for each character. */
 const FILMS = { flames: 0.9, shadow: 3.6, lightning: 2.6, galaxy: 2.8, circle: 2.4, vines: 6, wisps: 3.2 } as const;
 
-it('every effect but glow and sparkles is drawn', () => {
-  expect([...DRAWN_EFFECTS].sort()).toEqual(EFFECTS.filter((e) => e !== 'glow' && e !== 'sparkles').sort());
+it('every effect but sparkles is drawn', () => {
+  expect([...DRAWN_EFFECTS].sort()).toEqual(EFFECTS.filter((e) => e !== 'sparkles').sort());
 });
 
 describe.each(DRAWN_EFFECTS)('%s', (effect) => {
@@ -26,7 +29,7 @@ describe.each(DRAWN_EFFECTS)('%s', (effect) => {
     for (const [name, grid] of grids) {
       expect(grid.cells, name).toHaveLength(grid.width * grid.height);
       expect(grid.cells.some(Boolean), name).toBe(true);
-      expect(grid.cells.every((cell) => cell === '' || /^#[0-9a-f]{6}$/i.test(cell)), name).toBe(true);
+      expect(grid.cells.every((cell) => cell === '' || /^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(cell)), name).toBe(true);
     }
   });
 
@@ -149,4 +152,76 @@ describe.each(Object.keys(FILMS) as (keyof typeof FILMS)[])('the film of %s', (e
 it('a film needs the same number of pictures in every layer', () => {
   const picture: Grid = { width: 1, height: 1, cells: ['#000000'] };
   expect(() => makeFilm({ back: [picture], front: [picture, picture] }, 1)).toThrow();
+});
+
+/** Books of the same size with every outline there is. */
+const BOOKS = [
+  ...SHAPES.map((shape) => ({ name: `book ${shape}`, kind: 'book' as BookKind, shape, kindShape: undefined })),
+  ...(Object.keys(KIND_SHAPES) as SpecialKind[]).flatMap((kind) =>
+    KIND_SHAPES[kind].map((kindShape) => ({ name: `${kind} ${kindShape}`, kind: kind as BookKind, shape: SHAPES[0], kindShape }))),
+].map(({ name, ...look }) => {
+  const { grid, area } = drawSpine({ ...look, width: 36, height: 120, pattern: 'plain', color: '#8e2f3c', accent: '#f4c95d' });
+  return { name, grid, size: { width: 36, height: 120, area, outline: outlineOf(grid) } };
+});
+
+describe.each(BOOKS)('the outline of $name', ({ grid, size: book }) => {
+  const contour = contourOf(book);
+  /** The points of a picture that are drawn, counted from the book's corner. */
+  const points = (picture: Grid, side: number, rise: number) => picture.cells.flatMap((cell, i) =>
+    cell ? [{ x: (i % picture.width) - side, y: Math.floor(i / picture.width) - rise, cell }] : []);
+  /** How far a point is from the book: 0 on it, 1 if it touches it. */
+  const away = (x: number, y: number) =>
+    contour.inside(x, y) ? 0 : Math.min(...contour.border.map(([bx, by]) => Math.max(Math.abs(bx - x), Math.abs(by - y))));
+
+  it('is kept exactly', () => {
+    grid.cells.forEach((cell, i) => expect(contour.inside(i % 36, Math.floor(i / 36))).toBe(!!cell));
+  });
+
+  it('has frost on it, never floating beside it', () => {
+    for (const { x, y } of points(drawEffect('frost', book, '#a8e4ff').pictures.frost, SIDE, RISE)) expect(away(x, y)).toBeLessThanOrEqual(2);
+  });
+
+  it('glows all around without a gap', () => {
+    const { line, light } = drawEffect('glow', book, '#f4c95d').pictures;
+    const lit = new Set(points(line, GLOW_REACH, GLOW_REACH).map(({ x, y }) => `${x},${y}`));
+    for (const [x, y] of contour.border) {
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        if (!contour.inside(x + dx, y + dy)) expect(lit.has(`${x + dx},${y + dy}`), `${x + dx},${y + dy}`).toBe(true);
+      }
+    }
+    // The soft light is gone before its picture ends, or a box would show around the book.
+    for (const { x, y, cell } of points(light, GLOW_REACH, GLOW_REACH)) {
+      if (x === -GLOW_REACH || y === -GLOW_REACH) expect(parseInt(cell.slice(7), 16)).toBeLessThan(16);
+    }
+  });
+
+  it('has the galaxy right behind its edge', () => {
+    // Seen over a whole turn, the dust reaches every point that touches the book.
+    const { pictures, film } = drawEffect('galaxy', book, '#7a48e0');
+    const seen = new Set(framesOf(pictures.back, film!).flatMap((frame) => points(frame, SIDE, RISE)).map(({ x, y }) => `${x},${y}`));
+    for (const [x, y] of contour.border) {
+      if (x > 0 && y > 0 && !contour.inside(x, y - 1)) expect(seen.has(`${x},${y - 1}`), `${x},${y - 1}`).toBe(true);
+    }
+  });
+
+  it('has a way around it that stays close and has no jumps', () => {
+    const way = wayAround(contour);
+    way.forEach(([x, y], i) => {
+      expect(away(Math.round(x), Math.round(y))).toBeLessThanOrEqual(4);
+      const [nx, ny] = way[(i + 1) % way.length];
+      expect(Math.hypot(nx - x, ny - y)).toBeLessThan(5);
+    });
+  });
+});
+
+it('a full rectangle needs no outline, and its places are not moved', () => {
+  expect(outlineOf({ width: 2, height: 2, cells: Array(4).fill('#000000') })).toBeUndefined();
+  const { hug, head } = contourOf(size);
+  for (const x of [-5, 0, 12, 35, 40]) expect(hug(x, 50)).toBe(x);
+  expect(head(10)).toBe(0);
+});
+
+it('books with different outlines do not share their pictures', () => {
+  const [one, other] = [BOOKS[0].size, { ...BOOKS[0].size, outline: BOOKS.at(-1)!.size.outline }];
+  expect(effectPictures('frost', one, '#112233')).not.toBe(effectPictures('frost', other, '#112233'));
 });

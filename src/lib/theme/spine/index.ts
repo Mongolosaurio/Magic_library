@@ -3,6 +3,7 @@ import { BOOK_FIELDS } from '../../data/bookFields';
 import { patternsOf, shapesOf, type BookDetails } from '../../data/types';
 import { artUrl, toArt } from '../../paint/art';
 import { pngUrl } from '../../paint/canvas';
+import { outlineOf } from '../contour';
 import { drawSpine, type SpineLook, type TitleArea } from './draw';
 
 export type { TitleArea } from './draw';
@@ -30,16 +31,23 @@ export function spineLook(book: BookDetails): SpineLook {
   };
 }
 
-const pictures = new Map<string, { url: string; area: TitleArea }>();
+interface SpinePicture {
+  url: string;
+  area: TitleArea;
+  /** Its outline, for the effects around it (see contour.ts). */
+  outline?: string;
+}
+
+const pictures = new Map<string, SpinePicture>();
 const KEEP = 3000;
 
 /** The spine as an image usable in CSS, and where its title goes. */
-export function spinePicture(look: SpineLook): { url: string; area: TitleArea } {
+export function spinePicture(look: SpineLook): SpinePicture {
   const key = JSON.stringify(look);
   let picture = pictures.get(key);
   if (!picture) {
     const { grid, area } = drawSpine(look);
-    picture = { url: pngUrl(grid) ?? artUrl(toArt(grid)), area };
+    picture = { url: pngUrl(grid) ?? artUrl(toArt(grid)), area, outline: outlineOf(grid) };
     pictures.set(key, picture);
     if (pictures.size > KEEP) pictures.delete(pictures.keys().next().value!);
   }

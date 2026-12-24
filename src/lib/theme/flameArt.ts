@@ -2,6 +2,7 @@
 // and dying at its own pace, with a dark outline so every flame has its own shape.
 import { blank, type Grid } from '../paint/art';
 import { glowTones } from '../paint/color';
+import type { Contour } from './contour';
 import { noise } from './spine/canvas';
 import type { TitleArea } from './spine';
 
@@ -27,11 +28,14 @@ interface Tongue {
 /** A number from `low` to `high` that is always the same for the same seed. */
 const pick = (seed: number, salt: number, low: number, high: number) => low + noise(seed, 3, salt) * (high - low);
 
+/** The edge of the book at a place that may fall between two points. */
+const at = (edge: number[], place: number) => edge[Math.max(0, Math.min(edge.length - 1, Math.round(place)))];
+
 /**
  * The flames of one book. They stand in irregular places, never evenly spaced: along
  * the foot (in front, licking up over the book), up both sides and on top (behind).
  */
-function tongues(w: number, h: number): Tongue[] {
+function tongues(w: number, h: number, { left, right, top, hug }: Contour): Tongue[] {
   const list: Tongue[] = [];
   const add = (seed: number, x: number, y: number, high: number, half: number, front: boolean, lean = 0) =>
     list.push({
@@ -43,19 +47,20 @@ function tongues(w: number, h: number): Tongue[] {
     });
   // Along the foot: big ones over the book, some small ones between.
   for (let x = pick(w, 9, 0, 4), i = 0; x < w + 2; x += pick(i, 10, 5, 11), i++) {
-    add(100 + i, x, h + 1, i % 3 === 1 ? 20 : 40, i % 3 === 1 ? 4.5 : 7, true);
+    add(100 + i, hug(x, h - 1), h + 1, i % 3 === 1 ? 20 : 40, i % 3 === 1 ? 4.5 : 7, true);
   }
   // Up both sides, at uneven heights: each one grows from the edge of the book and
   // leans outwards, so you see where it starts.
-  for (const [side, x, lean] of [[0, 1, -6], [1, w - 2, 6]] as const) {
+  for (const [side, lean] of [[0, -6], [1, 6]] as const) {
     for (let y = h - pick(side, 11, 8, 18), i = 0; y > 10; y -= pick(i + side * 50, 12, 11, 24), i++) {
       const seed = 200 + side * 50 + i;
+      const x = side ? at(right, y) - 1 : at(left, y) + 1;
       add(seed, x + (side ? -1 : 1) * pick(seed, 13, 0, 1.5), y, pick(seed, 14, 14, 26), pick(seed, 15, 4, 6), true, lean);
     }
   }
   // On top, rising from the head of the book.
   for (let x = pick(h, 16, 1, 6), i = 0; x < w; x += pick(i, 17, 8, 14), i++) {
-    add(300 + i, x, 2, pick(i, 18, 10, 15), pick(i, 19, 3.5, 5), false);
+    add(300 + i, x, at(top, x) + 2, pick(i, 18, 10, 15), pick(i, 19, 3.5, 5), false);
   }
   return list;
 }
@@ -92,8 +97,8 @@ function burn(hot: Float32Array, W: number, H: number, side: number, rise: numbe
  * The pictures of the fire: for each moment, one behind the book and one in front of it.
  * Over the title the front flames are see-through (every other pixel left out).
  */
-export function flameFrames(w: number, h: number, side: number, rise: number, area: TitleArea, color: string): { back: Grid[]; front: Grid[] } {
-  const all = tongues(w, h);
+export function flameFrames(w: number, h: number, side: number, rise: number, area: TitleArea, contour: Contour, color: string): { back: Grid[]; front: Grid[] } {
+  const all = tongues(w, h, contour);
   const tones = glowTones(color);
   const W = w + side * 2;
   const H = h + rise;
@@ -105,9 +110,9 @@ export function flameFrames(w: number, h: number, side: number, rise: number, ar
       // A low fire along the edges and the foot of the book joins the flames together.
       if (layer === front) {
         for (let y = 2; y < h; y++) {
-          for (let x = 0; x < w; x++) {
+          for (let x = contour.left[y]; x <= contour.right[y]; x++) {
             // It changes every second picture: faster, it would look like static.
-            const rim = Math.min(x, w - 1 - x, (h - 1 - y) * 0.7);
+            const rim = Math.min(x - contour.left[y], contour.right[y] - x, (h - 1 - y) * 0.7);
             if (rim < 3.5 && rim < 2 + noise(Math.floor(y / 3), f >> 1, 31) * 1.5) hot[(y + rise) * W + x + side] = 0.3 - rim * 0.04;
           }
         }

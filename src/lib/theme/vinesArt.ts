@@ -2,6 +2,7 @@
 // sway for a while and draw back into the ground before growing again.
 import { blank, type Grid } from '../paint/art';
 import { glowTones } from '../paint/color';
+import type { Contour } from './contour';
 import { noise } from './spine/canvas';
 
 /** How many pictures one turn takes. */
@@ -37,7 +38,7 @@ const FLOWERS = [
   ['..p.p..', '.pwpwp.', 'pwpcpwp', '.pcccp.', 'pwpcpwp', '.pwpwp.', '..p.p..'],
 ];
 
-export function vineFrames(w: number, h: number, side: number, rise: number, color: string): { back: Grid[]; front: Grid[] } {
+export function vineFrames(w: number, h: number, side: number, rise: number, contour: Contour, color: string): { back: Grid[]; front: Grid[] } {
   const tones = glowTones(color);
   const W = w + side * 2;
   const H = h + rise;
@@ -64,14 +65,16 @@ export function vineFrames(w: number, h: number, side: number, rise: number, col
       /** The middle of the stem at some height: it winds in and out over the edge of the book. */
       const at = (up: number) => {
         const x = -1.5 + Math.sin(up / 7.5 + (right ? 2.1 : 0)) * 2.6 + wind(up) * (up / long) ** 2 * 1.5;
-        return right ? w - 1 - x : x;
+        return contour.hug(right ? w - 1 - x : x, h - 1 - up);
       };
       const top = long * grown;
       for (let up = 0; up < top; up++) {
-        const x = at(up);
         const y = h - 1 - up;
+        // Where the outline leans a lot, the stem also fills the step from the row below.
+        const step = up ? at(up - 1) - at(up) : 0;
+        const x = at(up) + Math.min(0, step + 1);
         // Thick at the foot, thin at the tip.
-        const thick = top - up > 45 ? 3 : top - up > 12 ? 2 : 1;
+        const thick = (top - up > 45 ? 3 : top - up > 12 ? 2 : 1) + Math.max(0, Math.round(Math.abs(step)) - 1);
         // Where it winds behind the book only the outer part is seen.
         const layer = Math.cos(up / 7.5 + (right ? 2.1 : 0)) > 0.35 && up > 6 ? behind : over;
         set(layer, x - 1, y, tones.outline);

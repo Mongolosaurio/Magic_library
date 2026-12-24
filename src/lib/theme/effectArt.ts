@@ -5,10 +5,12 @@ import { artUrl, blank, toArt, type Grid } from '../paint/art';
 import { mix, shade } from '../paint/color';
 import { pngUrl } from '../paint/canvas';
 import { circleFrames } from './circleArt';
+import { contourOf, wayAround } from './contour';
 import { drawAway } from './drawAway';
 import { makeFilm, type FilmLabel } from './film';
 import { flameFrames } from './flameArt';
 import { galaxyFrames } from './galaxyArt';
+import { glowPictures } from './glowArt';
 import { inkCharacters, inkSeal } from './inkArt';
 import { lightningFrames } from './lightningArt';
 import { shadowFrames } from './shadowArt';
@@ -32,6 +34,8 @@ export interface EffectSize {
   width: number;
   height: number;
   area: TitleArea;
+  /** Which points of the spine are drawn (see contour.ts). Left out for a full rectangle. */
+  outline?: string;
 }
 
 type Plot = (x: number, y: number) => string | undefined;
@@ -58,14 +62,19 @@ const freeTitle = ({ back, front }: { back: Grid[]; front: Grid[] }, size: Effec
 /** Feathers of ice that grow from the corners along the edges. */
 function frost(size: EffectSize, color: string): Grid {
   const { width, height } = size;
+  const { left, right, top, bottom } = contourOf(size);
   return clearTitle(around(size, (x, y) => {
-    if (x < 0 || x >= width || y < -2 || y >= height) return;
-    const edge = Math.min(x, width - 1 - x);
-    const end = Math.max(0, Math.min(y, height - 1 - y));
+    // A cap of ice lies over the head, and it goes no further than the outline of the book.
+    if (x < 0 || x >= width || y < top[x] - 2 || y > bottom[x]) return;
+    const over = y < top[x];
+    const spare = over ? 1 : 0;
+    if (y >= 0 && (x < left[y] - spare || x > right[y] + spare)) return;
+    const edge = over ? Math.min(x, width - 1 - x) : Math.min(x - left[y], right[y] - x);
+    const end = Math.max(0, Math.min(y - top[x], bottom[x] - y));
     // Thick in the corners, thin or missing in the middle of the sides.
     const cold = Math.max(0, 1 - (edge + end * 0.45) / 17);
     const needle = (x + y) % 5 === 0 || (x - y + 500) % 7 === 0;
-    const rim = edge + (y < 0 ? 0 : 1) <= 1 && noise(x, y >> 2, 5) < 0.45 + cold;
+    const rim = edge + (over ? 0 : 1) <= 1 && noise(x, y >> 2, 5) < 0.45 + cold;
     if (cold > 0.78 && noise(x, y, 6) < 0.8) return '#ffffff';
     if (needle && noise(Math.floor((x - y) / 5), Math.floor((x + y) / 5), 8) < cold * 1.7) return mix(color, '#ffffff', 0.45);
     if (rim || (end < 2 && noise(x >> 1, y, 9) < 0.6)) return color;
@@ -102,16 +111,25 @@ const FLAKE = ['..x..', 'x.x.x', '.xwx.', 'x.x.x', '..x..'];
 export interface Drawing<Picture> {
   pictures: Record<string, Picture>;
   film?: FilmLabel;
+  /** The way around the book, for what circles it: a line for CSS `path()`. */
+  way?: string;
+}
+
+/** The way of the middle of a rune: over the edge of the book, and never into the shelf below. */
+function runeWay(size: EffectSize): string {
+  const points = wayAround(contourOf(size)).filter((_, i) => i % 2 === 0);
+  return `M${points.map(([x, y]) => `${(x + 0.5).toFixed(1)} ${Math.min(size.height - 5.5, y + 1.5).toFixed(1)}`).join('L')}Z`;
 }
 
 const DRAW = {
-  flames: (s: EffectSize, c: string) => makeFilm(flameFrames(s.width, s.height, SIDE, RISE, s.area, c), 0.9),
-  shadow: (s: EffectSize, c: string) => makeFilm({ front: shadowFrames(s.width, s.height, SIDE, RISE, s.area, c) }, 3.6),
+  glow: (s: EffectSize, c: string) => ({ pictures: { ...glowPictures(s.width, s.height, contourOf(s), c) } }),
+  flames: (s: EffectSize, c: string) => makeFilm(flameFrames(s.width, s.height, SIDE, RISE, s.area, contourOf(s), c), 0.9),
+  shadow: (s: EffectSize, c: string) => makeFilm({ front: shadowFrames(s.width, s.height, SIDE, RISE, s.area, contourOf(s), c) }, 3.6),
   frost: (s: EffectSize, c: string) => ({ pictures: { frost: frost(s, c), bit: small(FLAKE, { x: mix(c, '#ffffff', 0.4), w: '#ffffff' }) } }),
   // Three strikes, one after another.
-  lightning: (s: EffectSize, c: string) => makeFilm(lightningFrames(s.width, s.height, SIDE, RISE, s.area, c), 2.6),
+  lightning: (s: EffectSize, c: string) => makeFilm(lightningFrames(s.width, s.height, SIDE, RISE, s.area, contourOf(s), c), 2.6),
   mist: (_: EffectSize, c: string) => ({ pictures: { bit: puff(c) } }),
-  runes: (_: EffectSize, c: string) => ({ pictures: { bit: small(RUNE_A, { x: mix(c, '#ffffff', 0.35) }), other: small(RUNE_B, { x: mix(c, '#ffffff', 0.35) }) } }),
+  runes: (s: EffectSize, c: string) => ({ way: runeWay(s), pictures: { bit: small(RUNE_A, { x: mix(c, '#ffffff', 0.35) }), other: small(RUNE_B, { x: mix(c, '#ffffff', 0.35) }) } }),
   petals: (_: EffectSize, c: string) => ({ pictures: { bit: small(PETAL, { x: c, w: mix(c, '#ffffff', 0.6), s: shade(c, -0.25) }) } }),
   bubbles: (_: EffectSize, c: string) => ({ pictures: { bit: small(BUBBLE, { x: c, w: '#ffffff' }) } }),
   // The same for books of any size: the screen spreads the characters over each one.
@@ -119,10 +137,10 @@ const DRAW = {
     const { pictures, film } = makeFilm(Object.fromEntries(inkCharacters(c).map((frames, i) => [`character${i}`, frames])), 3);
     return { pictures: { ...pictures, seal: inkSeal() }, film };
   },
-  galaxy: (s: EffectSize, c: string) => makeFilm(freeTitle(galaxyFrames(s.width, s.height, SIDE, RISE, c), s), 2.8),
+  galaxy: (s: EffectSize, c: string) => makeFilm(freeTitle(galaxyFrames(s.width, s.height, SIDE, RISE, contourOf(s), c), s), 2.8),
   circle: (s: EffectSize, c: string) => makeFilm(freeTitle(circleFrames(s.width, s.height, SIDE, RISE, c), s), 2.4),
-  vines: (s: EffectSize, c: string) => makeFilm(freeTitle(vineFrames(s.width, s.height, SIDE, RISE, c), s), 6),
-  wisps: (s: EffectSize, c: string) => makeFilm(wispFrames(s.width, s.height, SIDE, RISE, s.area, c), 3.2),
+  vines: (s: EffectSize, c: string) => makeFilm(freeTitle(vineFrames(s.width, s.height, SIDE, RISE, contourOf(s), c), s), 6),
+  wisps: (s: EffectSize, c: string) => makeFilm(wispFrames(s.width, s.height, SIDE, RISE, s.area, contourOf(s), c), 3.2),
 } satisfies Partial<Record<Effect, (size: EffectSize, color: string) => Drawing<Grid>>>;
 
 export type DrawnEffect = keyof typeof DRAW;
@@ -147,9 +165,9 @@ const waiting = new Map<string, Promise<Drawing<string>>>();
 
 /** Draws an effect here and now. The page waits meanwhile: only for browsers without the worker. */
 function drawHere({ effect, size, color }: EffectOrder): Drawing<string> {
-  const { pictures, film } = drawEffect(effect, size, color);
+  const { pictures, ...how } = drawEffect(effect, size, color);
   const urls = Object.fromEntries(Object.entries(pictures).map(([name, grid]) => [name, pngUrl(grid) ?? artUrl(toArt(grid))]));
-  return { pictures: urls, film };
+  return { pictures: urls, ...how };
 }
 
 /**
@@ -157,13 +175,13 @@ function drawHere({ effect, size, color }: EffectOrder): Drawing<string> {
  * if not, a promise of them, because they are drawn in the background (see effectWorker.ts).
  */
 export function effectPictures(effect: DrawnEffect, size: EffectSize, color: string): Drawing<string> | Promise<Drawing<string>> {
-  const { width, height, area } = size;
-  const key = [effect, color, width, height, area.top, area.bottom, area.left, area.right].join();
+  const { width, height, area, outline } = size;
+  const key = [effect, color, width, height, area.top, area.bottom, area.left, area.right, outline].join();
   const ready = made.get(key) ?? waiting.get(key);
   if (ready) return ready;
   // A plain copy: what the screen gives may not travel to the worker.
   const { top, bottom, left, right } = area;
-  const order: EffectOrder = { effect, size: { width, height, area: { top, bottom, left, right } }, color };
+  const order: EffectOrder = { effect, size: { width, height, area: { top, bottom, left, right }, outline }, color };
   const soon = drawAway(order)
     .catch(() => drawHere(order))
     .then((drawing) => {

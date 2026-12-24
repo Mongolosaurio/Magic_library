@@ -68,7 +68,6 @@
 <div class="book" use:onScreen={() => (near = true)}>
 <div
   class="spine"
-  class:glow={book.effect === 'glow'}
   class:painted={!!book.spineArt}
   style:width="{book.spineWidth}px"
   style:height="{book.spineHeight}px"
@@ -104,11 +103,8 @@
     {/each}
   {/if}
 </div>
-{#if book.effect === 'glow'}
-  <span class="aura" style:--magic={book.effectColor ?? book.accentColor} aria-hidden="true"></span>
-{/if}
-{#if near && book.effect && book.effect !== 'glow' && book.effect !== 'sparkles'}
-  <BookEffect effect={book.effect} color={book.effectColor ?? book.accentColor} width={book.spineWidth} height={book.spineHeight} {area} />
+{#if near && book.effect && book.effect !== 'sparkles'}
+  <BookEffect effect={book.effect} color={book.effectColor ?? book.accentColor} width={book.spineWidth} height={book.spineHeight} {area} outline={picture?.outline} />
 {/if}
 {#if ribbon}
   <span class="ribbon" style:--ribbon={book.ribbonColor ?? BOOK_FIELDS.ribbonColor.normal} style:left="{Math.round(book.spineWidth * 0.62)}px" aria-hidden="true"></span>
@@ -182,22 +178,6 @@
     clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 75%, 0 100%);
     pointer-events: none;
   }
-
-  /* Light around the book. It also shows when motion is reduced. */
-  /* The line around a glowing book is always there; only its light comes and goes. */
-  .spine.glow { box-shadow: 0 0 0 2px var(--magic); }
-  /* The light is painted once and then only fades: painting it again and again is slow.
-     It lies over the spine and under the title. */
-  .aura {
-    position: absolute;
-    z-index: 0;
-    inset: 0;
-    pointer-events: none;
-    box-shadow: inset 0 0 8px var(--magic), 0 0 14px 5px var(--magic);
-    animation: glow 2.4s ease-in-out infinite;
-  }
-
-  @keyframes glow { 50% { opacity: 0.4; } }
 
   /* Little crosses of light that twinkle. */
   i {

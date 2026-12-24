@@ -21,9 +21,9 @@ async function picture(grid: Grid): Promise<string> {
 onmessage = async ({ data: { id, order } }: MessageEvent<{ id: number; order: EffectOrder }>) => {
   const answer: Answer = { id };
   try {
-    const { pictures, film } = drawEffect(order.effect, order.size, order.color);
+    const { pictures, ...how } = drawEffect(order.effect, order.size, order.color);
     const urls = await Promise.all(Object.entries(pictures).map(async ([name, grid]) => [name, await picture(grid)]));
-    answer.drawing = { pictures: Object.fromEntries(urls), film };
+    answer.drawing = { pictures: Object.fromEntries(urls), ...how };
   } catch (error) {
     // Without a drawing in the answer, the page draws it by itself.
     console.error(error);
