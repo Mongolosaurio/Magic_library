@@ -1,9 +1,9 @@
-<!-- A button to choose a picture from your device as the cover of a book. -->
+<!-- A button to choose a picture from your device. What is shown of it is chosen in `CoverCrop`. -->
 <script lang="ts">
   import { t } from '../i18n';
-  import { COVER_FILES, coverFromFile } from '../paint/coverFile';
+  import { COVER_FILES, openPicture, type Picture } from '../paint/coverFile';
 
-  let { onchoose }: { onchoose: (cover: Blob) => void } = $props();
+  let { onopen }: { onopen: (picture: Picture) => void } = $props();
 
   let fileInput: HTMLInputElement;
   let working = $state(false);
@@ -15,10 +15,10 @@
     fileInput.value = '';
     if (!file) return;
     working = true;
-    const cover = await coverFromFile(file);
+    const picture = await openPicture(file);
     working = false;
-    failed = !cover;
-    if (cover) onchoose(cover);
+    failed = !picture;
+    if (picture) onopen(picture);
   }
 </script>
 

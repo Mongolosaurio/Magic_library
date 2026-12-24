@@ -45,6 +45,7 @@
   import { TITLE_SIZE } from '../fonts/fonts';
   import { t } from '../i18n';
   import { COVER_ART } from '../paint/art';
+  import type { Picture } from '../paint/coverFile';
   import { coverStarter, spineStarter } from '../paint/starters';
   import { EFFECT_COLORS } from '../theme/effectArt';
   import { randomSpine } from '../theme/spines';
@@ -52,6 +53,7 @@
   import BookSpine from './BookSpine.svelte';
   import ColorChoice from './ColorChoice.svelte';
   import Cover from './Cover.svelte';
+  import CoverCrop from './CoverCrop.svelte';
   import CoverUpload from './CoverUpload.svelte';
   import FontPicker from './FontPicker.svelte';
   import Modal from './Modal.svelte';
@@ -135,6 +137,8 @@
   let ribbonColor = $state<string>(start.ribbonColor ?? BOOK_FIELDS.ribbonColor.normal);
   const metalFits = $derived(fieldApplies('metal', { kind }));
   const shapeFits = $derived(fieldApplies('shape', { kind }));
+  /** The picture whose shown part is being chosen. */
+  let cropping = $state.raw<Picture>();
   let painting = $state<'spine' | 'cover'>();
   let saving = $state(false);
 
@@ -191,8 +195,8 @@
   }
 
   /** A drawing would hide the picture, so the picture takes its place. */
-  function chooseCover(picture: Blob) {
-    cover = picture;
+  function chooseCover(part: Blob) {
+    cover = part;
     coverArt = undefined;
   }
 
@@ -297,7 +301,7 @@
           <p class="muted">{$t('coverUnavailable')}</p>
         {/if}
         <div class="actions">
-          <CoverUpload onchoose={chooseCover} />
+          <CoverUpload onopen={(picture) => (cropping = picture)} />
           <button type="button" onclick={() => (painting = 'cover')}>{$t('paintCover')}</button>
           {#if coverArt}
             <button type="button" onclick={() => (coverArt = undefined)}>{$t('removeArt')}</button>
@@ -491,6 +495,10 @@
     </div>
   </form>
 </Modal>
+
+{#if cropping}
+  <CoverCrop picture={cropping} onsave={chooseCover} onclose={() => (cropping = undefined)} />
+{/if}
 
 {#if painting === 'cover'}
   <PixelEditor

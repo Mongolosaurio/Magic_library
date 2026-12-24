@@ -74,8 +74,16 @@ A built-in pixel editor paints **book spines** and **covers** (from the book's f
 **wood** of each bookcase ("Appearance") and the **background wall** (Settings). Drawings are
 saved with your library and included in backups.
 
-You can also upload a picture of your own as the **cover** ("Upload a picture", in the forms of
-books and of books to read). Big photos are made smaller, and the original file is not changed.
+You can also use **your own picture as a cover**: a photo, a scan or an image you saved. Press
+"Upload a picture" in the form of a book, or of a book to read, and choose the part to show:
+
+- Drag the picture to move it.
+- Zoom with the slider, the mouse wheel or two fingers. With the keyboard: arrows, `+` and `-`.
+- "Use this part" cuts it, and "Save" in the form keeps it.
+
+It takes JPG, PNG, WebP, GIF and AVIF files. Only the part you chose is saved, made smaller if it
+is big, so to show another part upload the picture again. The original file is not changed. An
+uploaded picture takes the place of a painted cover.
 
 <details>
 <summary><b>Everything you can change</b></summary>
@@ -93,7 +101,8 @@ books and of books to read). Big photos are made smaller, and the original file 
   books have shapes and patterns of their own), colors and size of the spine, emblem, volume
   number, metal corners or clasp, bookmark ribbon (by itself while you are reading), one
   magic effect (glow, sparkles, flames, frost, lightning, mist, orbiting runes, petals, bubbles,
-  shadow, calligraphy ink, galaxy, arcane circle, growing vines or spirit wisps), paintings.
+  shadow, calligraphy ink, galaxy, arcane circle, growing vines or spirit wisps), paintings, your own
+  picture as the cover.
 - **Title on the spine:** it is fitted by itself: one to three lines, broken between words,
   smaller letters before anything is cut; short titles go across. You can choose a shorter
   text for the spine, the direction (top to bottom, bottom to top, across), capitals, spaced
@@ -151,9 +160,9 @@ of it stops if your system asks for reduced motion.
 </details>
 
 ### Your data and the online search
-Your books are saved only on the device you use. Use **Settings > Export library** to back
-them up or move them to another device. Online search sends the search text (and downloads
-the chosen cover) to [Open Library](https://openlibrary.org) for books, or to
+Your books, and the pictures you upload, are saved only on the device you use. Use
+**Settings > Export library** to back them up or move them to another device. Online search sends the search text
+(and downloads the chosen cover) to [Open Library](https://openlibrary.org) for books, or to
 [AniList](https://anilist.co) for manga, manhwa and manhua, or to [Kitsu](https://kitsu.io)
 for web novels (switch at the top of the search window). Kitsu covers cannot be downloaded
 by the app, so those books get a drawn cover. Novel Updates cannot be used: it has no public
@@ -209,7 +218,7 @@ books, the furniture and the magic are pixel art drawn by code.
 | `src/lib/data/` | Saving and loading. Nothing else touches the database |
 | `src/lib/layout/` | Calculating where things stand (no screen, no database) |
 | `src/lib/drag/` | Dragging books and display cases |
-| `src/lib/paint/` | Pixel drawings and the paint tools |
+| `src/lib/paint/` | Pixel drawings and the paint tools; opening and cutting uploaded covers |
 | `src/lib/fonts/` | The included fonts and uploaded ones |
 | `src/lib/search/` | Online search: Open Library (books), AniList (manga) and Kitsu (web novels) |
 | `src/lib/stats/` | Counting for the reading statistics |

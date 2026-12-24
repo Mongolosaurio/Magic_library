@@ -4,8 +4,10 @@
   import { addWanted, tidyWanted, updateWanted } from '../data/wanted';
   import { FORMATS, UNITS, type Format, type LibraryData, type Unit, type WantedDetails } from '../data/types';
   import { t } from '../i18n';
+  import type { Picture } from '../paint/coverFile';
   import { open } from '../ui.svelte';
   import Cover from './Cover.svelte';
+  import CoverCrop from './CoverCrop.svelte';
   import CoverUpload from './CoverUpload.svelte';
   import Modal from './Modal.svelte';
 
@@ -27,6 +29,8 @@
   let unit = $state<Unit>(start.unit ?? 'page');
   let total = $state<number | null | undefined>(start.total);
   let cover = $state.raw(start.cover);
+  /** The picture whose shown part is being chosen. */
+  let cropping = $state.raw<Picture>();
   let saving = $state(false);
 
   const draft = $derived(tidyWanted({ title, author, year, notes, format, unit, total, cover }));
@@ -86,7 +90,7 @@
       {#if cover}
         <div class="cover"><Cover book={{ ...draft, cover, spineColor: '#5a3a22', accentColor: '#d9a838', spineHeight: 110, spineWidth: 30, spinePattern: 'plain' }} /></div>
       {/if}
-      <CoverUpload onchoose={(picture) => (cover = picture)} />
+      <CoverUpload onopen={(picture) => (cropping = picture)} />
       {#if cover}
         <button type="button" onclick={() => (cover = undefined)}>{$t('removeCover')}</button>
       {/if}
@@ -97,6 +101,10 @@
     </div>
   </form>
 </Modal>
+
+{#if cropping}
+  <CoverCrop picture={cropping} onsave={(part) => (cover = part)} onclose={() => (cropping = undefined)} />
+{/if}
 
 <style>
   .pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }

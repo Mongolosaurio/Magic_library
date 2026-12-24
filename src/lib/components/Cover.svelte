@@ -8,6 +8,9 @@
   let { book }: { book: BookDetails } = $props();
 
   let url = $state('');
+  let naturalWidth = $state(0);
+  /** Wider than it is ever shown: it is made smaller smoothly, or small letters would look broken. */
+  const big = $derived(naturalWidth > 320);
 
   $effect(() => {
     if (!book.cover) return;
@@ -20,7 +23,7 @@
 {#if book.coverArt}
   <div class="painted" style:background-image={artUrl(book.coverArt)} role="img" aria-label={book.title}></div>
 {:else if book.cover && url}
-  <img src={url} alt={book.title} />
+  <img src={url} alt={book.title} class:big bind:naturalWidth />
 {:else}
   <div
     class="drawn"
@@ -40,6 +43,8 @@
     object-fit: cover;
     box-shadow: 4px 4px 0 #0008;
   }
+
+  .big { image-rendering: auto; }
 
   .painted { background: #666 center / 100% 100%; }
 
