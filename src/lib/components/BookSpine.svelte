@@ -166,18 +166,12 @@
   .title:not(.across) .lines { writing-mode: vertical-rl; }
   .title.up .lines { transform: rotate(180deg); }
 
-  /* Metal foil and raised letters: light from the top left. */
-  .gold {
-    color: #f3cd62;
-    text-shadow: -1px -1px 0 #fff4c4, 1px 1px 0 #5a3906, 1px 0 0 #5a3906;
-  }
+  /* Metal and raised letters: light from the top left. Those raised from the cover get their
+     colors from its material (see `relief`). */
+  .gold { --face: #ffdf7e; --side: #b87a1c; --around: #3a2205; }
+  .silver { --face: #eef2f8; --side: #8a93a6; --around: #252a36; }
 
-  .silver {
-    color: #dfe4ec;
-    text-shadow: -1px -1px 0 #ffffff, 1px 1px 0 #3c4250, 1px 0 0 #3c4250;
-  }
-
-  .embossed {
+  .gold, .silver, .embossed {
     color: var(--face);
     text-shadow: none;
     /* First the side of the letters, then a dark line around it all. These are not text
