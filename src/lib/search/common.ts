@@ -1,7 +1,12 @@
 // What the search modules share: time limits, cover downloads, reading texts.
 
-/** Largest cover accepted, from a search or in a backup: 2 MB. */
+/** Largest cover accepted, from a search, a file or a backup: 2 MB. */
 export const MAX_COVER_BYTES = 2 * 1024 * 1024;
+
+/** Whether a picture can be kept as a cover: its kind and size are those backups accept. */
+export function fitsAsCover({ type, size }: Blob): boolean {
+  return /^image\/(png|jpeg|gif|webp)$/.test(type) && size <= MAX_COVER_BYTES;
+}
 
 /** How long to wait for a search site before giving up. */
 const SEARCH_TIMEOUT_MS = 15_000;
@@ -18,8 +23,7 @@ export async function downloadCover(url: string): Promise<Blob | undefined> {
     const response = await fetch(url, { signal: AbortSignal.timeout(10_000) });
     if (!response.ok) return undefined;
     const blob = await response.blob();
-    const picture = /^image\/(png|jpeg|gif|webp)$/.test(blob.type);
-    return picture && blob.size <= MAX_COVER_BYTES ? blob : undefined;
+    return fitsAsCover(blob) ? blob : undefined;
   } catch {
     return undefined;
   }

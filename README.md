@@ -74,6 +74,9 @@ A built-in pixel editor paints **book spines** and **covers** (from the book's f
 **wood** of each bookcase ("Appearance") and the **background wall** (Settings). Drawings are
 saved with your library and included in backups.
 
+You can also upload a picture of your own as the **cover** ("Upload a picture", in the forms of
+books and of books to read). Big photos are made smaller, and the original file is not changed.
+
 <details>
 <summary><b>Everything you can change</b></summary>
 

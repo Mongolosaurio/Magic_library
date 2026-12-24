@@ -52,6 +52,7 @@
   import BookSpine from './BookSpine.svelte';
   import ColorChoice from './ColorChoice.svelte';
   import Cover from './Cover.svelte';
+  import CoverUpload from './CoverUpload.svelte';
   import FontPicker from './FontPicker.svelte';
   import Modal from './Modal.svelte';
   import PixelEditor from './PixelEditor.svelte';
@@ -189,6 +190,12 @@
     fitKind();
   }
 
+  /** A drawing would hide the picture, so the picture takes its place. */
+  function chooseCover(picture: Blob) {
+    cover = picture;
+    coverArt = undefined;
+  }
+
   function cancel() {
     if (bookId) open({ type: 'bookDetail', bookId });
     else if (wantedId) open({ type: 'wanted' });
@@ -290,6 +297,7 @@
           <p class="muted">{$t('coverUnavailable')}</p>
         {/if}
         <div class="actions">
+          <CoverUpload onchoose={chooseCover} />
           <button type="button" onclick={() => (painting = 'cover')}>{$t('paintCover')}</button>
           {#if coverArt}
             <button type="button" onclick={() => (coverArt = undefined)}>{$t('removeArt')}</button>

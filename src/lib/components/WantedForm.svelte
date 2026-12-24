@@ -6,6 +6,7 @@
   import { t } from '../i18n';
   import { open } from '../ui.svelte';
   import Cover from './Cover.svelte';
+  import CoverUpload from './CoverUpload.svelte';
   import Modal from './Modal.svelte';
 
   let {
@@ -78,14 +79,18 @@
       <label>{$t('total')}<input type="number" bind:value={total} min="1" max="1000000" step="1" /></label>
     </div>
     <label>{$t('wantedNote')}<textarea bind:value={notes} rows="3" maxlength="10000"></textarea></label>
-    {#if cover}
-      <div class="actions">
-        <div class="cover"><Cover book={{ ...draft, cover, spineColor: '#5a3a22', accentColor: '#d9a838', spineHeight: 110, spineWidth: 30, spinePattern: 'plain' }} /></div>
-        <button type="button" onclick={() => (cover = undefined)}>{$t('removeCover')}</button>
-      </div>
-    {:else if coverMissing}
+    {#if !cover && coverMissing}
       <p class="muted">{$t('coverUnavailable')}</p>
     {/if}
+    <div class="actions">
+      {#if cover}
+        <div class="cover"><Cover book={{ ...draft, cover, spineColor: '#5a3a22', accentColor: '#d9a838', spineHeight: 110, spineWidth: 30, spinePattern: 'plain' }} /></div>
+      {/if}
+      <CoverUpload onchoose={(picture) => (cover = picture)} />
+      {#if cover}
+        <button type="button" onclick={() => (cover = undefined)}>{$t('removeCover')}</button>
+      {/if}
+    </div>
     <div class="actions">
       <button class="primary" disabled={saving}>{$t('save')}</button>
       <button type="button" onclick={back}>{$t('cancel')}</button>

@@ -63,6 +63,8 @@ export const en = {
   pattern_runes: 'Runes',
   pattern_gems: 'Gems',
   randomLook: 'Surprise me',
+  uploadCover: 'Upload a picture',
+  coverUnreadable: 'That file could not be read as a picture. Try a JPG or PNG.',
   removeCover: 'Remove cover',
   coverUnavailable: 'The cover could not be downloaded.',
   confirmDeleteBook: 'Delete the book “{name}”? This cannot be undone.',

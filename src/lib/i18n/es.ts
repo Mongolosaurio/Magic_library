@@ -65,6 +65,8 @@ export const es: Messages = {
   pattern_runes: 'Runas',
   pattern_gems: 'Gemas',
   randomLook: 'Sorpréndeme',
+  uploadCover: 'Subir una imagen',
+  coverUnreadable: 'No se pudo leer ese archivo como imagen. Prueba con un JPG o PNG.',
   removeCover: 'Quitar portada',
   coverUnavailable: 'No se pudo descargar la portada.',
   confirmDeleteBook: '¿Eliminar el libro «{name}»? No se puede deshacer.',
