@@ -140,6 +140,20 @@ export function journal(look: SpineLook): SpineDrawing {
     stamp(c, mid + Math.round(w * 0.12), bottom - r, r - 1, mix('#58a0c8', accent, 0.2), false);
     top += r * 2 + 3;
     bottom -= r * 2 + 1;
+  } else if (look.kindPattern === 'compass') {
+    // A compass rose drawn in ink, with the needle pointing north.
+    const r = Math.min(7, Math.floor((room - 1) / 2), Math.floor((w - 6) / 2));
+    const cy = top + r + 1;
+    for (let y = -r; y <= r; y++) {
+      for (let x = -r; x <= r; x++) {
+        const d = Math.hypot(x, y);
+        if (d > r + 0.3) continue;
+        const star = Math.min(Math.abs(x), Math.abs(y)) <= (r - Math.max(Math.abs(x), Math.abs(y))) / 3;
+        const tone = d > r - 0.8 ? accent : star ? (y < 0 && !x ? '#d8503c' : tint(accent, x * y > 0 ? -0.3 : 0.35)) : mix(PAGES, '#c9a86a', 0.3);
+        c.paint(mid + x, cy + y, tone);
+      }
+    }
+    top += r * 2 + 3;
   } else if (look.kindPattern === 'pressedLeaves') {
     const tones = [mix('#7fa03c', accent, 0.25), accent, mix('#c8683a', accent, 0.3)];
     const places = w >= 34 ? [mid - 11, mid - 3, mid + 5] : [mid - 9, mid + 2];

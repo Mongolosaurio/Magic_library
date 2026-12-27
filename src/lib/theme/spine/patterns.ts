@@ -396,8 +396,126 @@ function feathers({ c, look, top, bottom, end }: Space): Reserved {
   return { top: step * 3 + 7, bottom: 6, panel: false };
 }
 
+/** The moon waxing at the head and waning at the foot. */
+function moons({ c, look, top, bottom, end }: Space): Reserved {
+  const { color, accent } = look;
+  const mid = Math.floor(c.width / 2);
+  const r = Math.min(4, Math.floor((c.width - 6) / 4));
+  const rows = end >= 18 ? 2 : 1;
+  const step = r * 2 + 3;
+  const moon = (cx: number, cy: number, shadow: number) => {
+    for (let y = -r; y <= r; y++) {
+      for (let x = -r; x <= r; x++) {
+        const d = Math.hypot(x, y);
+        if (d > r + 0.3) continue;
+        // The shadow is a second circle that slides over the moon.
+        const dark = Math.hypot(x - shadow * r, y) <= r + 0.3 && shadow !== 0;
+        c.paint(cx + x, cy + y, dark ? tint(color, -0.5) : tint(accent, x + y < -2 ? 0.45 : d > r - 1 ? -0.2 : 0.1));
+      }
+    }
+  };
+  for (const [y0, down] of [[top + r + 2, 1], [bottom - r - 2, -1]]) {
+    for (let row = 0; row < rows; row++) {
+      const y = y0 + row * step * down;
+      moon(mid, y, row ? 0 : down * 0.55);
+      if (c.width >= 30 && !row) {
+        for (const side of [-1, 1]) moon(mid + side * step, y + 3 * down, -side * 1.2);
+      }
+    }
+  }
+  const room = rows * step + 4;
+  return { top: room, bottom: room, panel: false };
+}
+
+/** Rays of a rising sun at the foot and of a setting one at the head. */
+function sunburst({ c, look, top, bottom, end }: Space): Reserved {
+  const { color, accent } = look;
+  const mid = (c.width - 1) / 2;
+  const high = end + 2;
+  for (const [from, down] of [[top, 1], [bottom, -1]]) {
+    for (let j = 0; j < high; j++) {
+      for (let x = 1; x < c.width - 1; x++) {
+        const d = Math.hypot(x - mid, j);
+        const ray = Math.floor((Math.atan2(j, x - mid) / Math.PI) * 11 + 0.5) % 2 === 0;
+        const light = roundness(x - 1, c.width - 2) * 0.7;
+        // A half sun with a dark ring, and rays that reach the end of the space.
+        const tone = d <= 5 ? tint(accent, d < 3 ? 0.5 : 0.2) : d <= 7 ? tint(color, -0.45) : ray && d < high - 1 ? accent : undefined;
+        if (tone) c.paint(x, from + j * down, tint(tone, light));
+      }
+    }
+    across(c, from + high * down, accent, 2);
+  }
+  return { top: high + 2, bottom: high + 2, panel: false };
+}
+
+/** The tree of life: its round crown at the head and its roots at the foot. */
+function tree({ c, look, top, bottom, end }: Space): Reserved {
+  const { color, accent } = look;
+  const mid = (c.width - 1) / 2;
+  const wood = mix(accent, '#7a5230', 0.55);
+  const wide = c.width / 2 - 2;
+  const high = end - 4;
+  const cy = top + high / 2 + 1;
+  // A crown of small leaves in clumps, with a ragged rim.
+  for (let y = top; y <= top + high + 2; y++) {
+    for (let x = 2; x < c.width - 2; x++) {
+      const d = Math.hypot((x - mid) / wide, (y - cy) / (high / 2 + 1));
+      if (d + noise(x >> 1, y >> 1, 45) * 0.35 > 1.12) continue;
+      const clump = (x + (y >> 2) * 2) % 4 + (y % 4) * 4;
+      const light = clump === 1 || clump === 4 ? 0.4 : clump === 11 || clump === 14 ? -0.55 : x < mid && y < cy ? 0.05 : -0.2;
+      c.paint(x, y, tint(accent, light));
+    }
+  }
+  const root = bottom - end + 3;
+  const left = Math.floor(mid);
+  // The trunk goes into the panel of the title, and branches climb into the crown.
+  for (const [from, to] of [[top + high - 3, top + end], [root, bottom - 6]]) {
+    for (let y = from; y <= to; y++) for (const x of [left, left + 1]) c.paint(x, y, tint(wood, x === left ? 0.15 : -0.3));
+  }
+  for (let i = 0; i < high / 2; i++) {
+    for (const x of [left - i, left + 1 + i]) c.paint(x, top + high - 2 - Math.round(i * 0.8), tint(wood, -0.15));
+  }
+  for (const side of [-1, 1]) {
+    const from = side < 0 ? left : left + 1;
+    for (const [slope, long] of [[0.3, 1], [0.85, 0.7]]) {
+      for (let i = 0; i < (wide - 1) * long; i++) {
+        const y = bottom - 7 + Math.round(i * slope + Math.sin(i / 2) * 0.8);
+        c.paint(from + side * i, Math.min(bottom - 1, y), wood);
+      }
+    }
+  }
+  for (let x = 3; x < c.width - 3; x += 3) c.paint(x, bottom, tint(color, -0.4));
+  return { top: end, bottom: end, panel: true };
+}
+
+/** Fine gold wire: two curls facing each other at each end, and a thin border. */
+function filigree({ c, look, top, bottom, end }: Space): Reserved {
+  const { accent } = look;
+  const mid = (c.width - 1) / 2;
+  const r = Math.max(4, Math.min(Math.floor((c.width - 6) / 4), Math.floor((end - 2) / 2)));
+  const put = (x: number, y: number, down: number, from: number, light: number) => {
+    for (const side of [-1, 1]) c.paint(Math.round(mid + side * x), from + Math.round(y) * down, tint(accent, light + (side < 0 ? 0.2 : -0.1)));
+  };
+  for (const [from, down] of [[top + 1, 1], [bottom - 1, -1]]) {
+    // A spiral that winds inwards.
+    for (let a = 0; a < Math.PI * 3.4; a += 0.12) {
+      const radius = r * (1 - a / (Math.PI * 4.4));
+      put(r + 0.5 + Math.cos(a) * radius, r - Math.sin(a) * radius, down, from, 0.1);
+    }
+    // A drop between the curls, and dots below them.
+    for (const [x, y] of [[0.5, r * 2 - 1], [0.5, r * 2], [1.5, r * 2], [0.5, r * 2 + 1]]) put(x, y, down, from, 0.45);
+    for (let x = 3.5; x < mid - 1; x += 3) put(x, r * 2 + 2, down, from, -0.1);
+  }
+  for (let y = top + r * 2 + 4; y < bottom - r * 2 - 3; y++) {
+    if (y % 2) for (const x of [2, c.width - 3]) c.paint(x, y, tint(accent, -0.15));
+  }
+  const room = r * 2 + 5;
+  return { top: room, bottom: room, panel: false };
+}
+
 const PATTERNS: Record<SpinePattern, (space: Space) => Reserved> = {
   plain, bands, runes, gems, stars, scales, vines, chains, checkers, lattice, waves, feathers,
+  moons, sunburst, tree, filigree,
 };
 
 /** Draws the pattern of a bound book between two rows. Returns the room it takes at each end. */

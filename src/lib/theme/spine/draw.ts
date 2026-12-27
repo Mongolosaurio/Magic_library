@@ -12,7 +12,7 @@ import { journal } from './journal';
 import { panel, pattern, ridge } from './patterns';
 import { printed } from './printed';
 import { scroll } from './scroll';
-import { dragonHide, wood } from './surfaces';
+import { dragonHide, marble, velvet, wood } from './surfaces';
 import { tablet } from './tablet';
 
 export type { SpineDrawing, SpineLook, TitleArea } from './canvas';
@@ -87,6 +87,8 @@ function wear(c: Canvas) {
 function cover(c: Canvas, { binding, color }: SpineLook) {
   if (binding === 'wood') wood(c, color);
   else if (binding === 'dragonHide') dragonHide(c, color);
+  else if (binding === 'velvet') velvet(c, color);
+  else if (binding === 'marble') marble(c, color);
   else leather(c, color);
 }
 

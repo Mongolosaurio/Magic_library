@@ -58,6 +58,20 @@ function bambooBody(c: Canvas, look: SpineLook, cords: number[]) {
       c.paint(x, y + 2, tint(color, -0.4));
     }
   }
+  if (pattern === 'redSeals') {
+    // Square stamps of red wax ink, each a little different.
+    for (const [at, shift] of [[0.07, -3], [0.24, 2], [0.9, -1]]) {
+      const x = Math.round(c.width / 2) - 4 + shift;
+      const y = Math.round(c.height * at);
+      for (let j = 0; j < 8; j++) {
+        for (let i = 0; i < 8; i++) {
+          const rim = i === 0 || j === 0 || i === 7 || j === 7;
+          const mark = i > 1 && i < 6 && j > 1 && j < 6 && noise(i >> 1, j, y) < 0.55;
+          c.paint(x + i, y + j, rim || !mark ? (noise(x + i, y + j, 82) < 0.08 ? '#c9615a' : '#b02a24') : '#f3dcc0');
+        }
+      }
+    }
+  }
   if (pattern === 'crossedCords') {
     // A cross at each end, where the tag does not hide it, with a knot in the middle.
     for (const [from, to] of [[1, cords[0]], [cords[0] + 3, cords[0] + 3 + Math.round(c.height * 0.15)], [cords[1] + 3, c.height - 2]]) {
@@ -128,6 +142,22 @@ function painting(c: Canvas, look: SpineLook, top: number, bottom: number) {
         const d = Math.round(Math.hypot(dx, 5 - ((y - top) % 5)));
         if (d === 5) c.paint(x, y, tint(color, -0.1));
         else if (d === 3) c.paint(x, y, tint(color, 0.35));
+      }
+    }
+  } else if (pattern === 'blossoms') {
+    // A branch of plum in flower, at the head and at the foot.
+    for (const [at, side] of [[0.04, 1], [0.93, -1]]) {
+      const y0 = Math.round(top + (bottom - top) * at) + 4;
+      for (let i = 0; i < w - 8; i++) {
+        const x = side > 0 ? 3 + i : w - 4 - i;
+        const y = y0 + Math.round(i / 3 + Math.sin(i / 2.5));
+        c.paint(x, y, '#5a3a24');
+        c.paint(x, y + 1, '#7a5636');
+        if (i % 6 === 2) {
+          const fy = y + (i % 12 === 2 ? -3 : 4);
+          for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) c.paint(x + dx, fy + dy, dy > 0 ? '#c9486a' : '#e8708c');
+          c.paint(x, fy, '#fff0b0');
+        }
       }
     }
   } else if (pattern === 'calligraphy') {
@@ -213,7 +243,7 @@ function paperBody(c: Canvas, look: SpineLook, roller: number, tie: number) {
 }
 
 /** Patterns that need open paper: the tag leaves them some room above. */
-const PICTURES = ['clouds', 'mountains', 'waves', 'calligraphy', 'leaves', 'carved', 'crossedCords'];
+const PICTURES = ['clouds', 'mountains', 'waves', 'calligraphy', 'leaves', 'carved', 'crossedCords', 'blossoms', 'redSeals'];
 
 export function scroll(look: SpineLook): SpineDrawing {
   const c = new Canvas(look.width, look.height);

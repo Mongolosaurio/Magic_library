@@ -8,7 +8,7 @@ import type { ThemeId } from '../theme/definitions';
 
 export const SPINE_PATTERNS = [
   'plain', 'bands', 'runes', 'gems', 'stars', 'scales', 'vines', 'chains', 'checkers',
-  'lattice', 'waves', 'feathers',
+  'lattice', 'waves', 'feathers', 'moons', 'sunburst', 'tree', 'filigree',
 ] as const;
 export type SpinePattern = (typeof SPINE_PATTERNS)[number];
 
@@ -34,14 +34,14 @@ export const KIND_SHAPES = {
 export type KindShape = (typeof KIND_SHAPES)[SpecialKind][number];
 /** Patterns of each of those forms. The first one is the normal one. */
 export const KIND_PATTERNS = {
-  paper: ['blank', 'clouds', 'mountains', 'waves', 'calligraphy'],
-  bamboo: ['natural', 'darkBamboo', 'leaves', 'carved', 'crossedCords'],
-  paperback: ['solid', 'stripes', 'halftone', 'speedLines', 'twoColor'],
-  grimoire: ['bare', 'runicCircle', 'eye', 'thorns', 'constellations'],
-  jacket: ['smooth', 'artDeco', 'pinstripes', 'flowers', 'nightSky'],
-  tablet: ['smoothStone', 'glyphs', 'mossy', 'glowingCracks'],
-  crystal: ['clear', 'innerLight', 'frozenStars', 'veins'],
-  journal: ['unmarked', 'map', 'stamps', 'pressedLeaves'],
+  paper: ['blank', 'clouds', 'mountains', 'waves', 'calligraphy', 'blossoms'],
+  bamboo: ['natural', 'darkBamboo', 'leaves', 'carved', 'crossedCords', 'redSeals'],
+  paperback: ['solid', 'stripes', 'halftone', 'speedLines', 'twoColor', 'sunset'],
+  grimoire: ['bare', 'runicCircle', 'eye', 'thorns', 'constellations', 'moonPhases'],
+  jacket: ['smooth', 'artDeco', 'pinstripes', 'flowers', 'nightSky', 'hills'],
+  tablet: ['smoothStone', 'glyphs', 'mossy', 'glowingCracks', 'spirals'],
+  crystal: ['clear', 'innerLight', 'frozenStars', 'veins', 'bubbles'],
+  journal: ['unmarked', 'map', 'stamps', 'pressedLeaves', 'compass'],
 } as const satisfies Record<SpecialKind, readonly string[]>;
 export type KindPattern = (typeof KIND_PATTERNS)[SpecialKind][number];
 
@@ -68,7 +68,7 @@ export interface ProgressNote {
 export const SHAPES = ['straight', 'rounded', 'raised', 'ornate'] as const;
 export type Shape = (typeof SHAPES)[number];
 /** What the cover of a bound book is made of. The first one is the normal one. */
-export const BINDINGS = ['leather', 'wood', 'dragonHide'] as const;
+export const BINDINGS = ['leather', 'wood', 'dragonHide', 'velvet', 'marble'] as const;
 export type Binding = (typeof BINDINGS)[number];
 export const EMBLEMS = ['moon', 'sword', 'crown', 'leaf', 'star', 'dragon', 'lotus'] as const;
 export type Emblem = (typeof EMBLEMS)[number];

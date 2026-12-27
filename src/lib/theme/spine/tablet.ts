@@ -121,6 +121,21 @@ export function tablet(look: SpineLook): SpineDrawing {
     }
     top += end - 4;
     bottom -= 9;
+  } else if (look.kindPattern === 'spirals') {
+    // Old turning marks carved at both ends.
+    const r = Math.min(6, Math.floor((w - 8) / 2), Math.floor(end / 2));
+    const mid = Math.floor(w / 2);
+    for (const [cy, turn] of [[top + r + 1, 1], [bottom - r - 1, -1]]) {
+      for (let a = 0; a < Math.PI * 4.5; a += 0.1) {
+        const radius = (r * a) / (Math.PI * 4.5);
+        const x = Math.round(mid + Math.cos(a) * radius * turn);
+        const y = Math.round(cy + Math.sin(a) * radius * turn);
+        c.paint(x + 1, y + 1, tint(stone, 0.35));
+        c.paint(x, y, mix(tint(stone, -0.6), accent, 0.3));
+      }
+    }
+    top += r * 2 + 3;
+    bottom -= r * 2 + 3;
   } else {
     // A carved groove frames the writing.
     for (const y of [top + 2, bottom - 3]) {

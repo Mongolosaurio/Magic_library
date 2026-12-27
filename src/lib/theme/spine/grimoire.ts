@@ -81,6 +81,22 @@ function constellations(c: Canvas, accent: string, top: number, bottom: number) 
   }
 }
 
+/** A row of moons down the leather, from new to full and back. */
+function moonPhases(c: Canvas, accent: string, top: number, bottom: number) {
+  const mid = Math.floor(c.width / 2);
+  const shadows = [0.45, 0.9, 1.5, 0, -1.5, -0.9, -0.45];
+  for (let y = top + 3, i = 0; y < bottom - 2; y += 9, i++) {
+    const shadow = shadows[i % shadows.length];
+    for (let dy = -3; dy <= 3; dy++) {
+      for (let dx = -3; dx <= 3; dx++) {
+        if (Math.hypot(dx, dy) > 3.3) continue;
+        const dark = shadow !== 0 && Math.hypot(dx - shadow * 3, dy) <= 3.3;
+        c.paint(mid + dx, y + dy, dark ? tint(accent, -0.65) : tint(accent, dx + dy < -2 ? 0.45 : 0.05));
+      }
+    }
+  }
+}
+
 /** An open eye, wider than tall: metal lids, a round iris and a slit pupil. */
 function eye(c: Canvas, mid: number, cy: number, half: number, r: number, metal: string, accent: string) {
   const iris = Math.max(2, r - 3);
@@ -136,6 +152,7 @@ export function grimoire(look: SpineLook): SpineDrawing {
   top += corners(c, metal, top, bottom + 1) + 1;
   bottom -= 6;
   if (look.kindPattern === 'constellations') constellations(c, accent, top, bottom);
+  if (look.kindPattern === 'moonPhases') moonPhases(c, accent, top, bottom);
   // A frame of metal down both edges.
   for (let y = top; y <= bottom; y++) {
     c.paint(1, y, tint(metal, 0.25));

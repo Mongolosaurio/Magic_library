@@ -50,6 +50,28 @@ function print(c: Canvas, look: SpineLook, top: number, bottom: number) {
       each((x, y) => (y - middle > (w / 2 - x) * 0.6 ? soft : undefined));
       break;
     }
+    case 'sunset': {
+      // A striped sun going down into a sea of lines.
+      const mid = (w - 1) / 2;
+      const sea = bottom - Math.round((bottom - top) * 0.2);
+      each((x, y) => {
+        if (y > sea) return (y - sea) % 3 === 1 && noise(x >> 2, y, 33) < 0.75 ? mix(color, accent, 0.7) : mix(color, '#101838', 0.4);
+        const d = Math.hypot(x - mid, y - sea);
+        return d < mid - 1 && (y < sea - 7 || (sea - y) % 3 !== 2) ? mix(accent, '#ff8a3a', (y - sea + mid) / mid / 2) : soft;
+      });
+      break;
+    }
+    case 'hills':
+      // Rolling hills one behind another under a small sun.
+      each((x, y) => {
+        const from = bottom - top;
+        const ridge = (at: number, long: number, salt: number) => bottom - Math.round(from * at + Math.sin(x / long + salt) * 4);
+        if (y > ridge(0.12, 5, 1)) return mix(color, '#0c1810', 0.5);
+        if (y > ridge(0.24, 7, 4)) return mix(color, accent, 0.2);
+        if (y > ridge(0.36, 4, 2)) return soft;
+        return Math.hypot(x - w * 0.68, y - top - from * 0.14) < 4 ? accent : undefined;
+      });
+      break;
     case 'artDeco':
       // Nested arches, one above the other.
       each((x, y) => {

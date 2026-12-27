@@ -94,6 +94,23 @@ export function crystal(look: SpineLook): SpineDrawing {
     }
     top += end;
     bottom -= end;
+  } else if (kindPattern === 'bubbles') {
+    // Air caught in the glass: round bubbles, more and bigger towards the ends.
+    for (let y = top + 4, i = 0; y < h - 7; y += 7, i++) {
+      const near = y < top + end || y > bottom - end;
+      const r = near ? 2 + Math.round(noise(i, 3, 85)) : 1;
+      const x = 4 + r + Math.round(noise(i, 1, 85) * Math.max(0, w - 9 - r * 2));
+      for (let dy = -r; dy <= r; dy++) {
+        for (let dx = -r; dx <= r; dx++) {
+          const d = Math.hypot(dx, dy);
+          if (d > r + 0.3) continue;
+          if (d > r - 0.8) inside(x + dx, y + dy, tint(accent, dx + dy < 0 ? 0.5 : -0.1));
+        }
+      }
+      inside(x - (r > 1 ? 1 : 0), y - (r > 1 ? 1 : 0), '#ffffff');
+    }
+    top += end;
+    bottom -= end;
   } else if (kindPattern === 'veins') {
     // Threads of the second color that branch down through the crystal.
     for (const [from, salt] of [[0.22, 82], [0.6, 83], [0.86, 84]]) {
