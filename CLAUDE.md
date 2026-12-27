@@ -39,4 +39,4 @@ Tests live in `tests/` and run in Node with `fake-indexeddb`. `tests/spineBaseli
   - Title: up to 60 characters, starts with a verb ("Fix", "Add", "Make"), and says what changes for whoever uses the app, not which code was touched. No "and" joining two topics.
   - Body, after an empty line: first what was wrong or missing and why it matters, then how it was solved. Short sentences or a few bullets, lines up to 72 characters. Leave it out only when the title says everything.
   - Name files or functions only when they help to find something later.
-- Push `main` to `origin` after committing.
+- Never push unless the owner asks: the repository is public.
