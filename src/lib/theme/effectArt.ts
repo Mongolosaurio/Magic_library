@@ -6,6 +6,7 @@ import { mix, shade } from '../paint/color';
 import { pngUrl } from '../paint/canvas';
 import { circleFrames } from './circleArt';
 import { contourOf, wayAround } from './contour';
+import { butterflyFrames, fireflyFrames } from './creaturesArt';
 import { drawAway } from './drawAway';
 import { makeFilm, type FilmLabel } from './film';
 import { flameFrames } from './flameArt';
@@ -14,6 +15,7 @@ import { glowPictures } from './glowArt';
 import { inkCharacters, inkSeal } from './inkArt';
 import { lightningFrames } from './lightningArt';
 import { shadowFrames } from './shadowArt';
+import { currentFrames, glitchFrames, hologramFrames } from './techArt';
 import { noise } from './spine/canvas';
 import type { TitleArea } from './spine';
 import { vineFrames } from './vinesArt';
@@ -28,6 +30,7 @@ export const EFFECT_COLORS: Partial<Record<Effect, string>> = {
   flames: '#ff7a1a', frost: '#a8e4ff', lightning: '#ffe45c', mist: '#c9d3e6', petals: '#f4a6c0',
   bubbles: '#8fd8e8', shadow: '#2a1440', ink: '#15131a', galaxy: '#7a48e0', circle: '#3fb6f5',
   vines: '#4f9e36', wisps: '#4fdcb4',
+  fireflies: '#d8f25a', butterflies: '#4aa8f0', hologram: '#38d6ff', glitch: '#b45cff', current: '#3dffb0',
 };
 
 export interface EffectSize {
@@ -141,6 +144,11 @@ const DRAW = {
   circle: (s: EffectSize, c: string) => makeFilm(freeTitle(circleFrames(s.width, s.height, SIDE, RISE, c), s), 2.4),
   vines: (s: EffectSize, c: string) => makeFilm(freeTitle(vineFrames(s.width, s.height, SIDE, RISE, contourOf(s), c), s), 6),
   wisps: (s: EffectSize, c: string) => makeFilm(wispFrames(s.width, s.height, SIDE, RISE, s.area, contourOf(s), c), 3.2),
+  fireflies: (s: EffectSize, c: string) => makeFilm(freeTitle(fireflyFrames(s.width, s.height, SIDE, RISE, contourOf(s), c), s), 3.2),
+  butterflies: (s: EffectSize, c: string) => makeFilm(freeTitle(butterflyFrames(s.width, s.height, SIDE, RISE, contourOf(s), c), s), 4),
+  hologram: (s: EffectSize, c: string) => makeFilm(freeTitle(hologramFrames(s.width, s.height, SIDE, RISE, contourOf(s), c), s), 3),
+  glitch: (s: EffectSize, c: string) => makeFilm(freeTitle(glitchFrames(s.width, s.height, SIDE, RISE, contourOf(s), c), s), 2),
+  current: (s: EffectSize, c: string) => makeFilm(freeTitle(currentFrames(s.width, s.height, SIDE, RISE, contourOf(s), c), s), 2.4),
 } satisfies Partial<Record<Effect, (size: EffectSize, color: string) => Drawing<Grid>>>;
 
 export type DrawnEffect = keyof typeof DRAW;

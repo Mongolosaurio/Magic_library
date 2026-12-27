@@ -76,6 +76,7 @@ export type Emblem = (typeof EMBLEMS)[number];
 export const EFFECTS = [
   'glow', 'sparkles', 'flames', 'frost', 'lightning', 'mist', 'runes', 'petals', 'bubbles', 'shadow', 'ink',
   'galaxy', 'circle', 'vines', 'wisps',
+  'fireflies', 'butterflies', 'hologram', 'glitch', 'current',
 ] as const;
 export type Effect = (typeof EFFECTS)[number];
 

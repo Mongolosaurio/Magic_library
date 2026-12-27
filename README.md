@@ -19,7 +19,7 @@ It works offline, on PC and phone, in Spanish and English.
 | | |
 |---|---|
 | 📚 **A shelf for your memories** | Drag books to any spot, in bookcases, rows and glass display cases |
-| 🔥 **Magic effects** | Flames, frost, lightning, petals, galaxies… 15 effects for your favourite books |
+| 🔥 **Magic effects** | Flames, frost, lightning, petals, galaxies… 20 effects for your favourite books |
 | 🎨 **Every book is different** | Old tomes, scrolls, manga volumes, stone tablets, crystals; or paint your own |
 | 🏰 **Six themed rooms** | Each with its own walls, furniture, lamps and candles |
 | 🔖 **Reading progress** | Note the page or chapter you reached each day |
