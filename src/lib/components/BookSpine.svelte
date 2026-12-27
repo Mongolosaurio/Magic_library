@@ -79,9 +79,9 @@
   );
 </script>
 
-<div class="book" use:onScreen={() => (near = true)}>
+{#snippet spine(slice?: 'high' | 'low')}
 <div
-  class="spine"
+  class={['spine', slice && `slice ${slice}`]}
   class:painted={!!book.spineArt}
   style:width="{book.spineWidth}px"
   style:height="{book.spineHeight}px"
@@ -89,6 +89,7 @@
   style:background-color={background ? undefined : book.spineColor}
   style:--magic={book.effectColor ?? book.accentColor}
   title={book.author ? `${book.title} — ${book.author}` : book.title}
+  aria-hidden={slice ? true : undefined}
 >
   {#if shown}
     <span
@@ -119,6 +120,14 @@
     {/each}
   {/if}
 </div>
+{/snippet}
+
+<div class="book" class:glitching={book.effect === 'glitch'} use:onScreen={() => (near = true)}>
+{@render spine()}
+{#if near && book.effect === 'glitch'}
+  {@render spine('high')}
+  {@render spine('low')}
+{/if}
 {#if near && book.effect && book.effect !== 'sparkles'}
   <BookEffect effect={book.effect} color={book.effectColor ?? book.accentColor} width={book.spineWidth} height={book.spineHeight} {area} outline={picture?.outline} />
 {/if}
@@ -210,5 +219,43 @@
   @keyframes twinkle {
     50% { opacity: 0; transform: scale(0.3); }
   }
+  /* The glitch: the whole book jumps and changes color in bursts, and two copies of it show
+     bands pushed to the sides. The timing follows the film drawn around it (its bursts are
+     listed in techArt.ts). Without animations it stays as a normal book. */
+  .glitching .spine { animation: glitch 2s steps(1) infinite; }
+  .glitching .slice { position: absolute; top: 0; left: 0; opacity: 0; pointer-events: none; }
+  .glitching .high { animation-name: glitch-high; }
+  .glitching .low { animation-name: glitch-low; }
+  :global(.scrolling) .glitching .spine { animation-play-state: paused; }
 
+  @keyframes glitch {
+    0%, 23%, 57%, 63%, 83% { transform: none; filter: none; }
+    10% { transform: translateX(-2px); filter: hue-rotate(90deg) saturate(2); }
+    14% { transform: translateX(3px) skewX(-4deg); filter: hue-rotate(200deg) saturate(3) brightness(1.3); }
+    18% { transform: translateX(-1px); filter: invert(1) hue-rotate(180deg); }
+    47% { transform: translateX(2px); filter: hue-rotate(-90deg) saturate(2.5); }
+    70% { transform: translateX(-3px) skewX(3deg); filter: hue-rotate(140deg) saturate(3); }
+    73% { transform: translateX(2px) scaleY(0.97); filter: invert(1); }
+    77% { transform: translateX(-2px); filter: hue-rotate(280deg) saturate(3) brightness(1.2); }
+  }
+  @keyframes glitch-high {
+    0%, 23%, 57%, 63%, 83% { opacity: 0; }
+    10% { opacity: 1; transform: translateX(5px); clip-path: inset(8% 0 76% 0); filter: sepia(1) saturate(8) hue-rotate(290deg); }
+    14% { opacity: 1; transform: translateX(-6px); clip-path: inset(30% 0 55% 0); filter: sepia(1) saturate(8) hue-rotate(140deg); }
+    18% { opacity: 1; transform: translateX(4px); clip-path: inset(3% 0 88% 0); filter: hue-rotate(180deg) saturate(4); }
+    47% { opacity: 1; transform: translateX(-4px); clip-path: inset(18% 0 70% 0); filter: sepia(1) saturate(8) hue-rotate(220deg); }
+    70% { opacity: 1; transform: translateX(6px); clip-path: inset(40% 0 38% 0); filter: sepia(1) saturate(8) hue-rotate(290deg); }
+    73% { opacity: 1; transform: translateX(-5px); clip-path: inset(12% 0 75% 0); filter: sepia(1) saturate(8) hue-rotate(60deg); }
+    77% { opacity: 1; transform: translateX(3px); clip-path: inset(26% 0 66% 0); filter: invert(1); }
+  }
+  @keyframes glitch-low {
+    0%, 23%, 57%, 63%, 83% { opacity: 0; }
+    10% { opacity: 1; transform: translateX(-4px); clip-path: inset(62% 0 24% 0); filter: sepia(1) saturate(8) hue-rotate(140deg); }
+    14% { opacity: 1; transform: translateX(5px); clip-path: inset(78% 0 6% 0); filter: sepia(1) saturate(8) hue-rotate(290deg); }
+    18% { opacity: 1; transform: translateX(-3px); clip-path: inset(52% 0 40% 0); filter: invert(1); }
+    47% { opacity: 1; transform: translateX(5px); clip-path: inset(72% 0 16% 0); filter: sepia(1) saturate(8) hue-rotate(60deg); }
+    70% { opacity: 1; transform: translateX(-6px); clip-path: inset(70% 0 8% 0); filter: sepia(1) saturate(8) hue-rotate(140deg); }
+    73% { opacity: 1; transform: translateX(4px); clip-path: inset(55% 0 30% 0); filter: hue-rotate(120deg) saturate(4); }
+    77% { opacity: 1; transform: translateX(-4px); clip-path: inset(86% 0 2% 0); filter: sepia(1) saturate(8) hue-rotate(220deg); }
+  }
 </style>
