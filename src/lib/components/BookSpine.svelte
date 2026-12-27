@@ -59,6 +59,7 @@
   const ink = $derived.by(() => {
     if (book.titleColor) return book.titleColor;
     if (book.spineArt) return '#ffffff';
+    if (area.dark) return '#ffffff';
     return area.light ? '#2c1c0b' : readableOn(book.spineColor);
   });
   /** A thin edge around the letters, so they stand out on patterns. Paper needs it only under calligraphy. */

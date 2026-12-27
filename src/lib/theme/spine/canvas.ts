@@ -31,6 +31,8 @@ export interface TitleArea {
   right: number;
   /** The title sits on a light label or tag, so it needs dark ink. */
   light?: boolean;
+  /** The title is on a dark screen, so it needs light letters. */
+  dark?: boolean;
 }
 
 export interface SpineDrawing {

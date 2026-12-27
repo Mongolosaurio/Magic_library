@@ -14,7 +14,7 @@ export type SpinePattern = (typeof SPINE_PATTERNS)[number];
 
 /** What stands on the shelf. `paper` and `bamboo` are scrolls; `jacket` has a dust jacket. */
 export const BOOK_KINDS = [
-  'book', 'worn', 'paper', 'bamboo', 'paperback', 'grimoire', 'jacket', 'tablet', 'crystal', 'journal',
+  'book', 'worn', 'paper', 'bamboo', 'paperback', 'grimoire', 'jacket', 'tablet', 'crystal', 'journal', 'electronic',
 ] as const;
 export type BookKind = (typeof BOOK_KINDS)[number];
 
@@ -30,6 +30,7 @@ export const KIND_SHAPES = {
   tablet: ['slab', 'arched', 'broken', 'stepped'],
   crystal: ['faceted', 'pointed', 'cluster', 'framed'],
   journal: ['wrappedCord', 'strapped', 'stuffed', 'patched'],
+  electronic: ['reader', 'cartridge', 'diskette', 'server'],
 } as const satisfies Record<SpecialKind, readonly string[]>;
 export type KindShape = (typeof KIND_SHAPES)[SpecialKind][number];
 /** Patterns of each of those forms. The first one is the normal one. */
@@ -42,6 +43,7 @@ export const KIND_PATTERNS = {
   tablet: ['smoothStone', 'glyphs', 'mossy', 'glowingCracks', 'spirals'],
   crystal: ['clear', 'innerLight', 'frozenStars', 'veins', 'bubbles'],
   journal: ['unmarked', 'map', 'stamps', 'pressedLeaves', 'compass'],
+  electronic: ['circuits', 'dataRain', 'equalizer', 'pixelScreen'],
 } as const satisfies Record<SpecialKind, readonly string[]>;
 export type KindPattern = (typeof KIND_PATTERNS)[SpecialKind][number];
 

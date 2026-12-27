@@ -7,6 +7,7 @@ import {
   type SpineDrawing, type SpineLook,
 } from './canvas';
 import { crystal } from './crystal';
+import { electronic } from './electronic';
 import { grimoire } from './grimoire';
 import { journal } from './journal';
 import { panel, pattern, ridge } from './patterns';
@@ -146,6 +147,8 @@ export function drawSpine(look: SpineLook): SpineDrawing {
       return grimoire(look);
     case 'tablet':
       return tablet(look);
+    case 'electronic':
+      return electronic(look);
     case 'crystal':
       return crystal(look);
     case 'journal':
