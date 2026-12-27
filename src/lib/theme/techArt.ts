@@ -116,28 +116,22 @@ export function currentFrames(w: number, h: number, side: number, rise: number, 
     const steps = Math.max(1, Math.ceil(Math.max(Math.abs(nx - x), Math.abs(ny - y))));
     for (let s = 0; s < steps; s++) way.push([x + ((nx - x) * s) / steps, y + ((ny - y) * s) / steps]);
   });
-  return film(36, (_, turn, { back, front, set }) => {
-    // Tracks that leave the book to both sides, each ending in a node that lights in turn.
-    for (let i = 0, y = 8; y < h - 4; y += 13, i++) {
-      for (const [edge, out] of [[contour.left[y], -1], [contour.right[y], 1]]) {
-        const lift = (i + (out > 0 ? 1 : 0)) % 2 ? -3 : 3;
-        const path: [number, number][] = [[0, 0], [1, 0], [2, 0], [3, lift / 3], [4, (lift * 2) / 3], [5, lift], [6, lift]];
-        const at = Math.floor(((turn * 2 + noise(i, out + 2, 141)) % 1) * 10);
-        path.forEach(([dx, dy], j) => set(back, edge + out * (dx + 1), y + dy, j === at ? '#ffffff' : tones.body));
-        const lit = at >= 7;
-        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) set(back, edge + out * 8 + dx, y + lift + dy, lit ? tones.core : tones.glow);
-        if (lit) set(back, edge + out * 8, y + lift, '#ffffff');
-      }
-    }
-    // A wire around the book, and three sparks of current that run along it.
+  return film(36, (f, turn, { back, front, set }) => {
+    // Three sparks of current that run along the edge of the book, and nothing further out
+    // than a couple of pixels.
     way.forEach(([x, y], i) => {
-      const behind = ((i / way.length - turn / 3 + 1) * 3) % 1;
-      const tail = 1 - behind;
+      const tail = 1 - ((i / way.length - turn / 3 + 1) * 3) % 1;
       const tone = tail < 0.04 ? '#ffffff' : tail < 0.1 ? tones.core : tail < 0.18 ? tones.bright : tail < 0.28 ? tones.glow : undefined;
-      if (tone) {
-        set(front, x, y, tone);
-        if (tail < 0.1) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) set(back, x + dx, y + dy, tones.bright);
-      } else set(back, x, y, tones.edge);
+      if (tone) set(front, x, y, tone);
+      else set(back, x, y, tones.edge);
     });
+    // Tiny arcs that jump off the edge and change place every few pictures.
+    for (let i = 0; i < 4; i++) {
+      const when = Math.floor((f + i * 2) / 4) % 9;
+      const y = 4 + Math.round(noise(i, when, 141) * (h - 10));
+      const out = i % 2 ? 1 : -1;
+      const edge = out > 0 ? contour.right[y] : contour.left[y];
+      for (const [dx, dy] of [[1, 0], [2, 1], [1, 2]]) set(back, edge + out * dx, y + dy, dx > 1 ? '#ffffff' : tones.bright);
+    }
   }, () => layers(w, h, side, rise));
 }
